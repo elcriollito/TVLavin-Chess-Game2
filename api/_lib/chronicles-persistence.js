@@ -19,13 +19,16 @@ export function createChroniclesPublisher({
                     const current = await tx.current();
                     const evidence = await readCanonical(tx, tournamentId);
                     if (!evidence) return { status: 'pending', diagnostics: [{ code: 'NO_CANONICAL_EVIDENCE' }] };
+                    if (evidence.tournament?.id !== tournamentId) {
+                        return { status: 'pending', diagnostics: [{ code: 'CANONICAL_TOURNAMENT_MISMATCH' }] };
+                    }
                     const assembled = assembleFinalTournamentResult(evidence, { capturedAt: now() });
                     if (!assembled.ok) return { status: 'pending', diagnostics: assembled.diagnostics };
                     if (current?.inputDigest === assembled.result.inputDigest) return { status: 'unchanged', snapshot: current };
                     if ((current && (!correction || correction.expectedRevision !== current.revision))
                         || (!current && correction)) return { status: 'conflict' };
 
-                    const snapshot = { ...assembled.result, revision: current ? current.revision + 1 : 1 };
+                    const snapshot = Object.freeze({ ...assembled.result, revision: current ? current.revision + 1 : 1 });
                     await tx.insert(snapshot, correction ?? null);
                     await tx.publish(snapshot.revision);
                     return { status: 'published', snapshot };
@@ -186,4 +189,3 @@ export async function listPostgresChroniclesBackfill(query, { cursor, limit }) {
         order by completed_at, id limit $3`, [cursor?.completedAt ?? null, cursor?.id ?? null, limit]);
     return rows;
 }
-

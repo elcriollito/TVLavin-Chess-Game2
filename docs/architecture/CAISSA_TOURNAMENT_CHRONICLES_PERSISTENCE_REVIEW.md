@@ -1,5 +1,51 @@
 # CAISSA Tournament Chronicles — diseño de persistencia y pruebas
 
+## Candidato local
+
+Ejecutar `node scripts/chronicles-local.mjs` desde el worktree y abrir
+`http://127.0.0.1:4383/tournaments/history`. El servidor solo escucha en loopback y
+marca eventos, podios y cuentas sintéticas. `--empty` permite probar el estado
+normal de datos no disponibles. Los fixtures, scripts y pruebas quedan fuera del
+artefacto público. El selector personal en `/history?view=tournaments` usa el
+mismo documento y contenedor de Game History que `/history`.
+
+El candidato incluye las rutas de lectura y una composición de Postgres por
+inyección. La API normal conserva el estado de datos no disponibles hasta
+conectar esa composición con la conexión, autenticación y políticas de CAISSA
+verificadas. El lector de Postgres restringe la visibilidad por defecto a
+eventos públicos. Antes de publicar los eventos Online con visibilidad
+`private`, identificar qué clases pueden archivarse y conectar el verificador
+de acceso de la ruta real de partidas. Medir la consulta de archivo con datos
+representativos antes de certificar su rendimiento.
+
+La migración del candidato usa dos tablas privadas. La revisión guarda un
+documento JSONB íntegro y el puntero usa una FK compuesta. El escritor recibe la
+evidencia desde las tablas canónicas en una transacción serializable. Los
+alcances, inscripciones y partidas del diseño lógico son registros dentro del
+documento, validados por el ensamblador. Reconsiderar una tabla separada de
+correspondencias cuando se certifique la retención y el borrado de cuentas.
+
+### Ensayo pendiente en PostgreSQL
+
+Usar un clúster PostgreSQL descartable y dedicado en `127.0.0.1`, una base nueva
+`caissa_chronicles_lab_001` y un operador local capaz de crear los roles de
+prueba. El bootstrap crea roles con nombres de Supabase. Usar un clúster
+exclusivo para evitar colisiones. Configurar `CAISSA_CHRONICLES_LAB_URL` con
+esa conexión y `CAISSA_CHRONICLES_PG_DEPS` con un directorio local que tenga el
+driver Node `pg`. Los siguientes comandos quedan para la fase autorizada.
+
+```powershell
+psql -X --dbname $env:CAISSA_CHRONICLES_LAB_URL -f tests/online/chronicles-postgres-setup.sql
+$env:CAISSA_CHRONICLES_LAB_EXECUTE = '1'
+node tests/online/chronicles-postgres.integration.mjs
+```
+
+El ensayo compara puestos Arena y SB Daily con la evidencia canónica y fuerza
+una escritura parcial, dos publicaciones iniciales concurrentes y una
+corrección repetida. La cobertura SQL de Arena estricto requiere una segunda
+cadena de laboratorio con las migraciones Prime Time de `bdcaa64e`, en el
+orden documentado abajo. El caso estricto está cubierto por fixtures JS.
+
 Propuesta para revisión técnica de S003-A. El resultado certificado es una revisión inmutable de la competición. El servidor elige la revisión vigente y resuelve identidad y acceso a partidas al leer. `podium: null` se conserva hasta que el propietario apruebe las reglas de medallas.
 
 ## Evidencia de cierre

@@ -3,7 +3,8 @@ import { createChroniclesReader } from './chronicles-read.js';
 // Compose with a server connection, the verified session resolver, and the
 // current identity and game authorization policies.
 export function createPostgresChroniclesReader({
-    query, authenticate, mayShowTournament = async row => row.visibility === 'public', permissions, readGame
+    query, authenticate = async () => null,
+    mayShowTournament = async row => row.visibility === 'public', permissions, readGame
 }) {
     return createChroniclesReader({
         async getSubject(req) {
@@ -20,7 +21,8 @@ export function createPostgresChroniclesReader({
                     t.starts_at as "startsAt", t.completed_at as "completedAt", t.cancelled_at as "cancelledAt",
                     t.registration_closes_at as "registrationClosesAt", t.days_per_move as "daysPerMove",
                     t.group_size as "groupSize", t.qualifiers_per_group as "qualifiersPerGroup",
-                    case when t.play_category = 'daily' then t.days_per_move || ' days per move'
+                    case when t.play_category = 'daily' then t.days_per_move || case when t.days_per_move = 1
+                          then ' day per move' else ' days per move' end
                         else initcap(t.pool) end as pace, (c.revision is not null) as certified
                 from public.caissa_online_tournaments t
                 left join public.caissa_online_tournament_series s on s.id = t.series_id
@@ -64,4 +66,3 @@ export function createPostgresChroniclesReader({
         readGame
     });
 }
-

@@ -1132,6 +1132,12 @@
             <!-- SECTION: HISTORY (Game Management) -->
             <section id="historySection" class="content-section">
                 <div class="history-container">
+                <div class="chronicles-actions" role="group" aria-label="History view">
+                    <button class="chronicles-button" type="button" data-chronicles-tab="games" aria-controls="chronicles-game-history" aria-pressed="true">Game History</button>
+                    <button class="chronicles-button" type="button" data-chronicles-tab="mine" aria-controls="chronicles-personal" aria-pressed="false">My Tournaments</button>
+                </div>
+                <div id="chronicles-personal" hidden></div>
+                <div id="chronicles-game-history">
                     <div class="history-hero">
                         <i class="fas fa-history" style="font-size: 64px; color: var(--primary-color); margin-bottom: 20px;"></i>
                         <h1>Game History</h1>
@@ -1172,6 +1178,7 @@
                             </button>
                         </div>
                     </div>
+                </div>
                 </div>
             </section>
 
@@ -5400,6 +5407,8 @@
     <script src="js/arena-section.js?v=1.0.0"></script>
     <script src="js/insights-section.js?v=2.0.0"></script>
     <script src="js/history-section.js?v=1.0.0"></script>
+    <link rel="stylesheet" href="/css/tournament-chronicles.css">
+    <script type="module" src="/js/tournament-chronicles.js"></script>
     <script src="js/play/fair-play-policy.js?v=1.0.0"></script>
     <script src="js/play/engine-request-isolation.js?v=1.0.0"></script>
     <script src="js/play/clock-service.js?v=1.0.0"></script>

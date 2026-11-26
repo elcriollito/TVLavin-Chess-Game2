@@ -69,8 +69,9 @@ function standingDetails(row, format) {
 function authorizedGames(games, resolveGameRef) {
     const authorized = [];
     for (const game of games) {
-        const ref = resolveGameRef?.(game.gameId);
-        if (typeof ref !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/u.test(ref)) continue;
+        const permission = resolveGameRef?.(game.gameId);
+        const ref = typeof permission === 'string' && /^[A-Za-z0-9_-]{1,128}$/u.test(permission) ? permission : null;
+        if (!ref && permission?.summary !== true) continue;
         authorized.push({
             ref, roundNumber: game.roundNumber, completedAt: game.completedAt,
             result: game.result, termination: game.termination

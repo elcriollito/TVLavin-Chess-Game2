@@ -81,4 +81,3 @@ begin
     raise exception 'Expected a completed Arena';
   end if;
 end $$;
-

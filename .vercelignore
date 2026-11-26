@@ -491,6 +491,9 @@
 !/api/_lib/beta-program-policy.js
 !/api/_lib/beta-program-service.js
 !/api/_lib/beta-program-store.js
+!/api/_lib/chronicles-persistence.js
+!/api/_lib/chronicles-postgres-read.js
+!/api/_lib/chronicles-read.js
 !/api/_lib/clerk-migration-verifiers.js
 !/api/_lib/credit-offers.js
 !/api/_lib/economic-event-validator.js
@@ -525,6 +528,8 @@
 !/api/_lib/online-recurring-scheduler.js
 !/api/_lib/online-request-source.js
 !/api/_lib/online-service.js
+!/api/_lib/online-tournament-chronicles-projection.js
+!/api/_lib/online-tournament-chronicles.js
 !/api/_lib/online-weekly-scheduler.js
 !/api/_lib/pgn-player-offers.js
 !/api/_lib/play-beta-policy.js
@@ -707,6 +712,7 @@
 !/api/stripe/webhook.js
 !/api/tablebase/shared-limiter.js
 !/api/tablebase/standard.js
+!/api/tournament-chronicles.js
 !/api/user/identity-migration/activate.js
 !/api/user/identity-migration/challenge.js
 !/api/user/identity-migration/owner/complete.js
@@ -922,6 +928,7 @@
 !/css/puzzles.css
 !/css/registration-paused.css
 !/css/spectator-tv-2.css
+!/css/tournament-chronicles.css
 !/css/yahoo-classic.css
 !/data/blog-article.schema.json
 !/data/blog-articles.json
@@ -1409,6 +1416,7 @@
 !/js/spectator-tv-state.js
 !/js/tablebase/model.js
 !/js/tablebase/page.js
+!/js/tournament-chronicles.js
 !/js/yahoo-classic-section.js
 !/knowledge/README.md
 !/knowledge/generated/graph-indexes.json
@@ -2253,6 +2261,7 @@
 !/signup.html
 !/stockfish-worker.js
 !/styles.css
+!/tournament-chronicles.html
 !/vault.html
 !/vercel.json
 !/worker/stats-worker.js

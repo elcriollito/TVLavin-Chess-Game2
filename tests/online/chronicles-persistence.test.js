@@ -125,4 +125,3 @@ test('Postgres adapter binds values, rolls back failed writes and releases its c
     assert.equal(calls.at(-1)[0], 'ROLLBACK');
     assert.equal(released, true);
 });
-
