@@ -66,9 +66,13 @@ export function assembleFinalTournamentResult(input, { capturedAt = new Date().t
         },
         rules: {
             finishingPolicy: tournament.finishingPolicy || (format === 'arena' ? 'finish_active_games' : null),
+            endsAt: tournament.endsAt == null ? null : utc(tournament.endsAt, diagnostics, 'tournament.endsAt'),
             authority: 'persisted-final-rank'
         },
         identity,
+        registrations: participants.map(row => ({
+            participantId: row.userId, state: row.state ?? null
+        })).sort((a, b) => String(a.participantId).localeCompare(String(b.participantId))),
         standings,
         games,
         podium: null,
@@ -102,11 +106,19 @@ export function validateFinalTournamentResult(result) {
     } else if (result.standings.every(scope => !Array.isArray(scope.rows) || scope.rows.length === 0)) {
         add(diagnostics, 'EMPTY_STANDINGS', 'standings');
     }
-    for (const [scopeIndex, scope] of (result?.standings || []).entries()) {
+    const standings = Array.isArray(result?.standings) ? result.standings : [];
+    const games = Array.isArray(result?.games) ? result.games : [];
+    const registrations = Array.isArray(result?.registrations) ? result.registrations : [];
+    const participantIds = new Set(registrations.map(row => row.participantId));
+    if (participantIds.size !== registrations.length || [...participantIds].some(id => !id)) {
+        add(diagnostics, 'REGISTRATION_ID_INVALID', 'registrations');
+    }
+    if (result?.format === 'daily') validateDailyProgression(standings, games, participantIds, diagnostics);
+    for (const [scopeIndex, scope] of standings.entries()) {
         const ranks = new Set();
         const users = new Set();
-        const gameTotals = aggregateGames(result.games || [], scope);
-        const tieBreaks = scope.scope === 'group' ? dailyTieBreaks(result.games || [], scope, gameTotals) : null;
+        const gameTotals = aggregateGames(games, scope);
+        const tieBreaks = scope.scope === 'group' ? dailyTieBreaks(games, scope, gameTotals) : null;
         const scale = result.format === 'arena' ? 2 : 1;
         for (const [rowIndex, row] of (scope.rows || []).entries()) {
             const path = `standings[${scopeIndex}].rows[${rowIndex}]`;
@@ -204,10 +216,65 @@ function buildDailyStandings(groups, diagnostics) {
             roundNumber: integer(group.roundNumber),
             groupId: group.id,
             groupNumber: integer(group.groupNumber),
+            qualifierCount: integer(group.qualifierCount),
             completedAt: utc(group.completedAt, diagnostics, `groups[${groupIndex}].completedAt`),
             rows: canonicalRows(rows)
         };
     });
+}
+
+function validateDailyProgression(standings, games, participantIds, diagnostics) {
+    const rounds = new Map();
+    const groupIds = new Set();
+    const matchups = new Map();
+    for (const game of games.filter(game => game.counted)) {
+        const groupGames = matchups.get(game.groupId) || new Map();
+        const pair = JSON.stringify([game.whiteParticipantId, game.blackParticipantId]);
+        groupGames.set(pair, (groupGames.get(pair) || 0) + 1);
+        matchups.set(game.groupId, groupGames);
+    }
+    for (const [index, group] of standings.entries()) {
+        const path = `standings[${index}]`;
+        if (!group.groupId || groupIds.has(group.groupId) || !(group.roundNumber > 0)
+            || !(group.groupNumber > 0)) {
+            add(diagnostics, 'DAILY_GROUP_IDENTITY_INVALID', path);
+        }
+        groupIds.add(group.groupId);
+        const round = rounds.get(group.roundNumber) || { members: new Set(), qualifiers: new Set(), groups: new Set() };
+        if (round.groups.has(group.groupNumber)) add(diagnostics, 'DAILY_GROUP_NUMBER_DUPLICATE', path);
+        round.groups.add(group.groupNumber);
+        rounds.set(group.roundNumber, round);
+
+        if (!(group.qualifierCount > 0) || group.qualifierCount >= group.rows.length) {
+            add(diagnostics, 'DAILY_QUALIFIER_COUNT_INVALID', path);
+        }
+        const groupGames = matchups.get(group.groupId) || new Map();
+        if (groupGames.size !== group.rows.length * (group.rows.length - 1)
+            || [...groupGames.values()].some(count => count !== 1)) {
+            add(diagnostics, 'DAILY_PAIRINGS_INCOMPLETE', path);
+        }
+        for (const row of group.rows) {
+            if (!participantIds.has(row.participantId) || round.members.has(row.participantId)) {
+                add(diagnostics, 'DAILY_ROUND_MEMBERSHIP_INVALID', path);
+            }
+            round.members.add(row.participantId);
+            if (row.qualified !== (row.rank <= group.qualifierCount)) {
+                add(diagnostics, 'DAILY_QUALIFICATION_MISMATCH', path);
+            }
+            if (row.qualified) round.qualifiers.add(row.participantId);
+        }
+    }
+    for (let roundNumber = 1; roundNumber <= rounds.size; roundNumber += 1) {
+        const round = rounds.get(roundNumber);
+        const previous = rounds.get(roundNumber - 1);
+        if (!round || (roundNumber > 1 && (!previous || previous.qualifiers.size !== round.members.size
+            || [...previous.qualifiers].some(id => !round.members.has(id))))) {
+            add(diagnostics, 'DAILY_ROUND_ADVANCEMENT_MISMATCH', `rounds[${roundNumber}]`);
+        }
+    }
+    if (rounds.get(rounds.size)?.qualifiers.size > 1) {
+        add(diagnostics, 'DAILY_NEXT_ROUND_REQUIRED', 'standings');
+    }
 }
 
 function normalizeStanding(row, { diagnostics, path, includeJoinedAt = false, includeDaily = false }) {
@@ -260,6 +327,7 @@ function normalizeGames(source, tournament, groups, participantIds, diagnostics)
         const allowed = arena ? participantIds : new Set(group?.members?.map(row => row.userId));
         if (!allowed.has(game.whiteUserId) || !allowed.has(game.blackUserId)
             || game.whiteUserId === game.blackUserId
+            || (game.tournamentId != null && game.tournamentId !== tournament.id)
             || (arena ? game.groupId != null || game.roundNumber != null
                 : !group || integer(game.roundNumber) !== integer(group.roundNumber))) {
             add(diagnostics, 'GAME_SCOPE_MISMATCH', path);
@@ -287,6 +355,7 @@ function normalizeGames(source, tournament, groups, participantIds, diagnostics)
             signature,
             row: {
                 gameId: game.id,
+                tournamentId: tournament.id,
                 groupId: game.groupId || null,
                 roundNumber: game.roundNumber ?? null,
                 whiteParticipantId: game.whiteUserId,
@@ -295,9 +364,9 @@ function normalizeGames(source, tournament, groups, participantIds, diagnostics)
                 termination: game.termination || null,
                 completedAt,
                 counted,
+                scoredAt: counted ? utc(game.scoredAt, diagnostics, `${path}.scoredAt`) : null,
                 whitePointsHalfUnits: game.whitePoints == null ? null : game.whitePoints * (arena ? 2 : 1),
-                blackPointsHalfUnits: game.blackPoints == null ? null : game.blackPoints * (arena ? 2 : 1),
-                publicGameRef: game.publicGameRef || null
+                blackPointsHalfUnits: game.blackPoints == null ? null : game.blackPoints * (arena ? 2 : 1)
             }
         });
     }
@@ -332,11 +401,7 @@ function normalizeTimeControl(tournament, format) {
 
 function digestResult(result) {
     const { capturedAt, revision, inputDigest, podium, podiumPolicy, ...evidence } = result || {};
-    const canonicalEvidence = {
-        ...evidence,
-        games: (evidence.games || []).map(({ publicGameRef, ...game }) => game)
-    };
-    return createHash('sha256').update(stableStringify(canonicalEvidence)).digest('hex');
+    return createHash('sha256').update(stableStringify(evidence)).digest('hex');
 }
 
 function canonicalRows(rows) {
@@ -350,7 +415,8 @@ function groupOrder(a, b) {
 
 function pickGameEvidence(game) {
     return {
-        id: game.id, groupId: game.groupId || null, roundNumber: game.roundNumber ?? null, whiteUserId: game.whiteUserId,
+        id: game.id, tournamentId: game.tournamentId ?? null, groupId: game.groupId || null,
+        roundNumber: game.roundNumber ?? null, whiteUserId: game.whiteUserId,
         blackUserId: game.blackUserId, result: game.result ?? null, status: game.status,
         termination: game.termination || null, completedAt: game.completedAt,
         scoredAt: game.scoredAt || null, whitePoints: game.whitePoints ?? null,
