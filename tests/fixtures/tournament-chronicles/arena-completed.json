@@ -1,0 +1,37 @@
+{
+  "tournament": {
+    "id": "arena-001",
+    "version": 8,
+    "status": "completed",
+    "format": "arena",
+    "source": "community",
+    "name": "Autumn Arena",
+    "startsAt": "2026-11-20T18:00:00Z",
+    "completedAt": "2026-11-20T19:00:00Z",
+    "pool": "blitz",
+    "baseMs": 180000,
+    "incrementMs": 2000,
+    "rated": true,
+    "capacity": 16,
+    "finishingPolicy": "finish_active_games",
+    "scoringContract": "arena-s001-2-1-0"
+  },
+  "identity": {
+    "classification": "community",
+    "source": "community",
+    "seriesId": null,
+    "seriesKind": null,
+    "organizerRef": "organizer-internal-1"
+  },
+  "sourceCompletionRef": "arena-complete:arena-001",
+  "participants": [
+    { "userId": "user-c", "rank": 3, "score": 1, "gamesPlayed": 2, "wins": 0, "draws": 1, "losses": 1, "joinedAt": "2026-11-20T17:42:00Z" },
+    { "userId": "user-a", "rank": 1, "score": 4, "gamesPlayed": 2, "wins": 2, "draws": 0, "losses": 0, "joinedAt": "2026-11-20T17:40:00Z" },
+    { "userId": "user-b", "rank": 2, "score": 1, "gamesPlayed": 2, "wins": 0, "draws": 1, "losses": 1, "joinedAt": "2026-11-20T17:41:00Z" }
+  ],
+  "games": [
+    { "id": "arena-game-2", "whiteUserId": "user-a", "blackUserId": "user-c", "status": "completed", "result": "1-0", "termination": "checkmate", "completedAt": "2026-11-20T18:30:00Z", "scoredAt": "2026-11-20T18:30:01Z", "whitePoints": 2, "blackPoints": 0, "publicGameRef": null },
+    { "id": "arena-game-1", "whiteUserId": "user-a", "blackUserId": "user-b", "status": "completed", "result": "1-0", "termination": "resignation", "completedAt": "2026-11-20T18:20:00Z", "scoredAt": "2026-11-20T18:20:01Z", "whitePoints": 2, "blackPoints": 0, "publicGameRef": "public-game-1" },
+    { "id": "arena-game-3", "whiteUserId": "user-b", "blackUserId": "user-c", "status": "completed", "result": "1/2-1/2", "termination": "agreement", "completedAt": "2026-11-20T18:40:00Z", "scoredAt": "2026-11-20T18:40:01Z", "whitePoints": 1, "blackPoints": 1, "publicGameRef": "public-game-3" }
+  ]
+}

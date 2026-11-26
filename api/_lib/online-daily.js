@@ -150,18 +150,20 @@ export function calculateDailyStandings(members, games) {
     const completeGames = [...(games || [])].filter(game => game?.id
         && ['1-0', '0-1', '1/2-1/2'].includes(game.result));
     const seen = new Set();
+    const canonicalGames = [];
     for (const game of completeGames) {
         if (seen.has(game.id)) continue;
         seen.add(game.id);
         const white = rows.get(game.whiteUserId);
         const black = rows.get(game.blackUserId);
         if (!white || !black) continue;
+        canonicalGames.push(game);
         const whiteScore = game.result === '1-0' ? 1 : game.result === '0-1' ? 0 : 0.5;
         const blackScore = 1 - whiteScore;
         applyScore(white, whiteScore);
         applyScore(black, blackScore);
     }
-    for (const game of completeGames) {
+    for (const game of canonicalGames) {
         const white = rows.get(game.whiteUserId);
         const black = rows.get(game.blackUserId);
         if (!white || !black) continue;

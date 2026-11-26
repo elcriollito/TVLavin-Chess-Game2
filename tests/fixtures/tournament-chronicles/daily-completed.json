@@ -1,0 +1,51 @@
+{
+  "tournament": {
+    "id": "daily-001",
+    "version": 14,
+    "status": "completed",
+    "format": "daily",
+    "source": "official",
+    "name": "CAISSA Daily Championship",
+    "startsAt": "2026-11-01T12:00:00Z",
+    "completedAt": "2026-11-24T16:00:00Z",
+    "daysPerMove": 3,
+    "rated": false,
+    "capacity": 16,
+    "scoringContract": "daily-rr-1-0.5-0-v1"
+  },
+  "identity": {
+    "classification": "official",
+    "source": "official",
+    "seriesId": "series-daily-001",
+    "seriesKind": "official",
+    "organizerRef": "system:daily-001"
+  },
+  "sourceCompletionRef": "daily-group-complete:daily-group-final",
+  "participants": [
+    { "userId": "user-a" },
+    { "userId": "user-b" },
+    { "userId": "user-c" }
+  ],
+  "groups": [
+    {
+      "id": "daily-group-final",
+      "roundNumber": 2,
+      "groupNumber": 1,
+      "state": "completed",
+      "completedAt": "2026-11-24T16:00:00Z",
+      "members": [
+        { "userId": "user-b", "seed": 2, "rank": 2, "score": 2, "tieBreak": 3.5, "gamesPlayed": 4, "wins": 1, "draws": 2, "losses": 1, "qualified": false },
+        { "userId": "user-c", "seed": 3, "rank": 3, "score": 1.5, "tieBreak": 3.5, "gamesPlayed": 4, "wins": 1, "draws": 1, "losses": 2, "qualified": false },
+        { "userId": "user-a", "seed": 1, "rank": 1, "score": 2.5, "tieBreak": 4.5, "gamesPlayed": 4, "wins": 2, "draws": 1, "losses": 1, "qualified": true }
+      ]
+    }
+  ],
+  "games": [
+    { "id": "daily-ab-1", "groupId": "daily-group-final", "roundNumber": 2, "whiteUserId": "user-a", "blackUserId": "user-b", "status": "completed", "result": "1-0", "termination": "checkmate", "completedAt": "2026-11-05T12:00:00Z", "scoredAt": "2026-11-05T12:00:01Z", "whitePoints": 2, "blackPoints": 0 },
+    { "id": "daily-ab-2", "groupId": "daily-group-final", "roundNumber": 2, "whiteUserId": "user-b", "blackUserId": "user-a", "status": "completed", "result": "1/2-1/2", "termination": "agreement", "completedAt": "2026-11-08T12:00:00Z", "scoredAt": "2026-11-08T12:00:01Z", "whitePoints": 1, "blackPoints": 1 },
+    { "id": "daily-ac-1", "groupId": "daily-group-final", "roundNumber": 2, "whiteUserId": "user-a", "blackUserId": "user-c", "status": "completed", "result": "0-1", "termination": "resignation", "completedAt": "2026-11-11T12:00:00Z", "scoredAt": "2026-11-11T12:00:01Z", "whitePoints": 0, "blackPoints": 2 },
+    { "id": "daily-ac-2", "groupId": "daily-group-final", "roundNumber": 2, "whiteUserId": "user-c", "blackUserId": "user-a", "status": "completed", "result": "0-1", "termination": "resignation", "completedAt": "2026-11-14T12:00:00Z", "scoredAt": "2026-11-14T12:00:01Z", "whitePoints": 0, "blackPoints": 2 },
+    { "id": "daily-bc-1", "groupId": "daily-group-final", "roundNumber": 2, "whiteUserId": "user-b", "blackUserId": "user-c", "status": "completed", "result": "1-0", "termination": "timeout", "completedAt": "2026-11-18T12:00:00Z", "scoredAt": "2026-11-18T12:00:01Z", "whitePoints": 2, "blackPoints": 0 },
+    { "id": "daily-bc-2", "groupId": "daily-group-final", "roundNumber": 2, "whiteUserId": "user-c", "blackUserId": "user-b", "status": "completed", "result": "1/2-1/2", "termination": "agreement", "completedAt": "2026-11-24T15:59:00Z", "scoredAt": "2026-11-24T16:00:00Z", "whitePoints": 1, "blackPoints": 1 }
+  ]
+}
