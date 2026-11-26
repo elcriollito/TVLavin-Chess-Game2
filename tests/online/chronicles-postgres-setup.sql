@@ -2,13 +2,18 @@
 
 do $$
 begin
-  if current_database() !~ '^caissa_chronicles_lab_[a-z0-9_]+$' then
+  if current_database() !~ '^caissa_chronicles_lab_[a-z0-9_]+$'
+     or inet_server_addr() is distinct from '127.0.0.1'::inet then
     raise exception 'Use an isolated caissa_chronicles_lab_* database';
   end if;
 end $$;
 
 \ir tournament-expansion-postgres-base.sql
+\if :{?chronicles_expansion_sql}
+\i :chronicles_expansion_sql
+\else
 \ir ../../supabase/migrations/20261121042618_caissa_tournaments_expansion_weekly_daily_s001.sql
+\endif
 \ir ../../supabase/migrations/20261121052600_caissa_tournaments_expansion_fk_indexes.sql
 \ir ../../supabase/migrations/20261121054500_caissa_tournament_creation_ux_hfx_002.sql
 \ir ../../supabase/migrations/20261121055000_caissa_daily_legacy_deadline_rpc_revoke.sql
@@ -19,11 +24,11 @@ end $$;
 \ir ../../supabase/migrations/20261126023746_caissa_tournament_chronicles_s003.sql
 
 insert into public.users(clerk_id,email,role)
-select 'chronicles_test_'||n, 'chronicles'||n||'@example.test', 'user' from generate_series(1,4) n;
+select 'chronicles_test_'||n, 'chronicles'||n||'@example.test', 'user' from generate_series(1,8) n;
 do $$
 declare n integer;
 begin
-  for n in 1..4 loop
+  for n in 1..8 loop
     perform public.caissa_public_identity_get_or_create('chronicles_test_'||n);
     perform public.caissa_online_heartbeat('chronicles_test_'||n, 'Chronicles Player '||n);
   end loop;
@@ -34,7 +39,7 @@ select public.caissa_online_daily_create(
   'Chronicles parity fixture',clock_timestamp()+interval '2 minutes',7,3,1,4,false
 );
 select public.caissa_online_arena_create(
-  'chronicles_test_1','arena-create:chronicles-lab','Chronicles Arena Lab',
+  'chronicles_test_5','arena-create:chronicles-lab','Chronicles Arena Lab',
   clock_timestamp()+interval '2 minutes',60,'blitz',300000,0,16,true,false
 );
 do $$
@@ -44,7 +49,7 @@ begin
   select id into arena_id from public.caissa_online_tournaments where creation_event_id='arena-create:chronicles-lab';
   for n in 1..4 loop
     perform public.caissa_online_daily_join('chronicles_test_'||n,daily_id,'chronicles-daily-join:'||n);
-    perform public.caissa_online_arena_join('chronicles_test_'||n,arena_id,'chronicles-arena-join:'||n);
+    perform public.caissa_online_arena_join('chronicles_test_'||(n+4),arena_id,'chronicles-arena-join:'||n);
   end loop;
   update public.caissa_online_tournaments
     set starts_at=clock_timestamp()-interval '2 seconds',registration_closes_at=clock_timestamp()-interval '1 second'
@@ -69,7 +74,7 @@ begin
   update public.caissa_online_tournaments set starts_at=clock_timestamp()-interval '1 second',
     ends_at=clock_timestamp()+interval '60 minutes',registration_closes_at=clock_timestamp()+interval '60 minutes'
     where id=arena_id;
-  perform public.caissa_online_arena_sync('chronicles_test_1',arena_id);
+  perform public.caissa_online_arena_sync('chronicles_test_5',arena_id);
   update public.caissa_online_tournaments set ends_at=clock_timestamp()-interval '1 millisecond' where id=arena_id;
   for game in select id from public.caissa_online_games where tournament_id=arena_id and status='active' order by id
   loop

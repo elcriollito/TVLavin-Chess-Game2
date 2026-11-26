@@ -113,10 +113,13 @@ export function createPostgresChroniclesTransaction(pool) {
 }
 
 export async function readCanonicalTournament(tx, id) {
+    // Read timestamps as UTC text before the pg driver can round them to milliseconds.
+    const utcText = column => `to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
     const { rows: [source] } = await tx.query(`
         select t.id, t.version, t.status, t.name, t.source, t.rated, t.capacity,
             case when t.play_category = 'daily' then 'daily' else 'arena' end as format,
-            t.starts_at as "startsAt", t.ends_at as "endsAt", t.completed_at as "completedAt",
+            ${utcText('t.starts_at')} as "startsAt", ${utcText('t.ends_at')} as "endsAt",
+            ${utcText('t.completed_at')} as "completedAt",
             t.pool, t.base_ms as "baseMs", t.increment_ms as "incrementMs",
             t.days_per_move as "daysPerMove", t.series_id as "seriesId", s.series_kind as "seriesKind",
             t.owner_user_id as "organizerRef", t.finishing_policy as "finishingPolicy",
@@ -130,34 +133,31 @@ export async function readCanonicalTournament(tx, id) {
           or (t.format = 'arena' and t.configuration->>'betaSeason' = 'S001'))`, [id]);
     if (!source || source.status !== 'completed' || !source.completedAt) return null;
     const { rows: participants } = await tx.query(`
-        select user_id as "userId", state, rank, score, joined_at as "joinedAt",
+        select user_id as "userId", state, rank, score, ${utcText('joined_at')} as "joinedAt",
             games_played as "gamesPlayed", wins, draws, losses
         from public.caissa_online_tournament_participants where tournament_id = $1`, [id]);
     const { rows: games } = await tx.query(`
         select g.id, l.tournament_id as "tournamentId", l.daily_group_id as "groupId",
             case when l.daily_group_id is not null then l.round end as "roundNumber",
             g.white_user_id as "whiteUserId", g.black_user_id as "blackUserId", g.status, g.result,
-            g.termination, g.completed_at as "completedAt", l.scored_at as "scoredAt",
+            g.termination, ${utcText('g.completed_at')} as "completedAt", ${utcText('l.scored_at')} as "scoredAt",
             l.white_points as "whitePoints", l.black_points as "blackPoints"
         from public.caissa_online_tournament_games l
         join public.caissa_online_games g on g.id = l.game_id
         where l.tournament_id = $1`, [id]);
     const groups = source.format === 'daily' ? (await tx.query(`
         select g.id, g.round_number as "roundNumber", g.group_number as "groupNumber",
-            g.qualifier_count as "qualifierCount", g.state, g.completed_at as "completedAt",
+            g.qualifier_count as "qualifierCount", g.state, ${utcText('g.completed_at')} as "completedAt",
             (select coalesce(jsonb_agg(jsonb_build_object(
                 'userId', m.user_id, 'seed', m.seed, 'rank', m.rank, 'score', m.score,
                 'tieBreak', m.tie_break, 'gamesPlayed', m.games_played, 'wins', m.wins,
                 'draws', m.draws, 'losses', m.losses, 'qualified', m.qualified)), '[]'::jsonb)
              from public.caissa_online_daily_group_members m where m.group_id = g.id) as members
         from public.caissa_online_daily_groups g where g.tournament_id = $1`, [id])).rows : [];
-    // Normalize the driver Date objects before the digest or deadline comparisons.
-    const dates = row => Object.fromEntries(Object.entries(row).map(([key, value]) =>
-        [key, value instanceof Date ? value.toISOString() : value]));
     const completionRef = source.completionEvent || (source.format === 'daily'
         ? 'daily-complete:' + source.id + ':' + source.version : null);
     return {
-        tournament: dates(source), participants: participants.map(dates), games: games.map(dates), groups: groups.map(dates),
+        tournament: source, participants, games, groups,
         sourceCompletionRef: completionRef,
         identity: { source: source.source, seriesId: source.seriesId, seriesKind: source.seriesKind, organizerRef: source.organizerRef }
     };

@@ -25,14 +25,15 @@ alcances, inscripciones y partidas del diseño lógico son registros dentro del
 documento, validados por el ensamblador. Reconsiderar una tabla separada de
 correspondencias cuando se certifique la retención y el borrado de cuentas.
 
-### Ensayo pendiente en PostgreSQL
+### Ensayo local en PostgreSQL
 
 Usar un clúster PostgreSQL descartable y dedicado en `127.0.0.1`, una base nueva
 `caissa_chronicles_lab_001` y un operador local capaz de crear los roles de
 prueba. El bootstrap crea roles con nombres de Supabase. Usar un clúster
 exclusivo para evitar colisiones. Configurar `CAISSA_CHRONICLES_LAB_URL` con
 esa conexión y `CAISSA_CHRONICLES_PG_DEPS` con un directorio local que tenga el
-driver Node `pg`. Los siguientes comandos quedan para la fase autorizada.
+driver Node `pg`. Verificar host, puerto, nombre de la base, directorio de
+datos e identificador de clúster antes de ejecutar los siguientes comandos.
 
 ```powershell
 psql -X --dbname $env:CAISSA_CHRONICLES_LAB_URL -f tests/online/chronicles-postgres-setup.sql
@@ -40,11 +41,34 @@ $env:CAISSA_CHRONICLES_LAB_EXECUTE = '1'
 node tests/online/chronicles-postgres.integration.mjs
 ```
 
-El ensayo compara puestos Arena y SB Daily con la evidencia canónica y fuerza
-una escritura parcial, dos publicaciones iniciales concurrentes y una
-corrección repetida. La cobertura SQL de Arena estricto requiere una segunda
-cadena de laboratorio con las migraciones Prime Time de `bdcaa64e`, en el
-orden documentado abajo. El caso estricto está cubierto por fixtures JS.
+El ensayo compara puestos Arena y SB Daily con la evidencia canónica. Fuerza
+una escritura parcial y verifica mediante `pg_locks` que dos sesiones
+independientes compiten por la publicación inicial. Comprueba el puntero antes
+y después de una corrección y valida que su repetición recupera la misma revisión.
+
+En PostgreSQL 17.11 para Windows, el instalador carece de `pg_cron`. Para
+repetir el ensayo en ese entorno, copiar temporalmente la migración
+`20261121042618` y retirar en la copia exclusivamente los dos bloques
+`DO` finales que instalan la extensión y registran el job. Pasar la ruta
+absoluta de esa copia con `psql -v chronicles_expansion_sql=RUTA`; conservar
+el SQL original. El ensayo invoca directamente las funciones canónicas de
+procesamiento y cierre.
+
+Para Arena estricto, aplicar las siete migraciones Online posteriores a
+`20261122002401` de `bdcaa64e`, de `20261122183216` a `20261123232049`
+en orden de nombre. Ejecutar las aserciones de
+`tests/online/prime-time-deadline-postgres-assertions.sql` de ese mismo SHA,
+luego el fixture Chronicles y el mismo ensayo en modo estricto.
+
+```powershell
+psql -X --dbname $env:CAISSA_CHRONICLES_LAB_URL -f tests/online/chronicles-postgres-strict.sql
+node tests/online/chronicles-postgres.integration.mjs --strict
+```
+
+El fixture termina una partida un microsegundo antes del corte y aborta otra
+sin puntuar. La captura conserva ambas marcas UTC a la precisión de
+PostgreSQL. El reintento de cierre mantiene el resultado certificado y el
+puntero. La prueba de registro automático del cron queda pendiente.
 
 Propuesta para revisión técnica de S003-A. El resultado certificado es una revisión inmutable de la competición. El servidor elige la revisión vigente y resuelve identidad y acceso a partidas al leer. `podium: null` se conserva hasta que el propietario apruebe las reglas de medallas.
 
@@ -77,7 +101,7 @@ Mantener claves de competición privadas y definir su vínculo con Account Contr
 
 1. Abrir una transacción de servidor. Para Arena usar la misma llave de bloqueo de cierre del baseline objetivo, `hashtextextended(tournament_id::text, 701101)` en el `main` revisado, antes de bloquear filas. Verificar el orden de cada vía de cierre con la cadena efectiva. Daily actualmente toma bloqueos de juego, vínculo y grupo. Para Daily, leer en `SERIALIZABLE` con reintento de transacción completa y una vía de escritura de Chronicles que serialice sus capturas por torneo. Probar el cruce con el escritor de cierre y comprobar todas las condiciones terminales en esa misma lectura. Si en implementación se decide compartir un bloqueo con Daily, incorporarlo en todas sus vías de cierre con un único orden de adquisición.
 2. Leer versión y estado terminal, conjuntos completos y puntero vigente. Ensamblar y validar en la misma transacción mediante un adaptador de conexión de servidor. Varias llamadas REST consecutivas no proporcionan esta transacción compartida. Evitar llamadas de red auxiliares durante el bloqueo.
-3. Comparar el digest canónico con el vigente. La misma evidencia devuelve su revisión original. Excluir hora de captura, revisión y datos dinámicos. La canonicalización del adaptador debe fijar orden, nulos, precisión temporal y versiones. El fixture ya incluye estado de inscripción, hora de contabilización y límite Arena en la evidencia. Antes de persistir, decidir la precisión de `timestamptz` para evitar perder diferencias por truncamiento a milisegundos.
+3. Comparar el digest canónico con el vigente. La misma evidencia devuelve su revisión original. Excluir hora de captura, revisión y datos dinámicos. El adaptador lee `timestamptz` como texto UTC para conservar microsegundos. El fixture incluye estado de inscripción, hora de contabilización y límite Arena en la evidencia.
 4. Ausencia de vigente permite insertar revisión 1, alcances, filas, referencias e índice, y luego su puntero, en un único commit. Evidencia distinta devuelve conflicto salvo que una corrección autorizada incluya predecesor esperado y procedencia. La corrección inserta una nueva revisión y cambia el puntero de forma atómica. Un identificador único de solicitud de corrección hace que un reintento de esa operación recupere su resultado incluso si el puntero avanzó.
 5. Ante `40001` o `40P01`, deshacer y reintentar desde una transacción nueva con límite y espera breve. Un conflicto de unicidad en la carrera inicial requiere volver a leer en una transacción nueva y clasificar como repetición o divergencia. Después de una respuesta perdida, la misma solicitud recupera el resultado ya confirmado.
 

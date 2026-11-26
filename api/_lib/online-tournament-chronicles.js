@@ -343,7 +343,8 @@ function normalizeGames(source, tournament, groups, participantIds, diagnostics)
         if (counted && (!expected || expected[0] !== game.whitePoints || expected[1] !== game.blackPoints)) {
             add(diagnostics, 'GAME_POINTS_MISMATCH', path);
         }
-        if (strictDeadline && counted && cutoff && completedAt >= cutoff) {
+        if (strictDeadline && counted && cutoff && completedAt
+            && timestampOrderKey(completedAt) >= timestampOrderKey(cutoff)) {
             add(diagnostics, 'GAME_AT_OR_AFTER_DEADLINE', path);
         }
         if (game.status === 'aborted' && (!strictDeadline || !cutoff || completedAt !== cutoff
@@ -449,7 +450,18 @@ function utc(value, diagnostics, path) {
         add(diagnostics, 'INVALID_TIMESTAMP', path);
         return null;
     }
-    return new Date(timestamp).toISOString();
+    const iso = new Date(timestamp).toISOString();
+    // Date preserves milliseconds. Keep PostgreSQL's remaining three digits
+    // while still canonicalizing the timezone and millisecond-only evidence.
+    const fraction = typeof value === 'string'
+        ? value.match(/T\d{2}:\d{2}:\d{2}\.\d{3}(\d{1,3})(?=Z$|[+-]\d{2}:?\d{2}$)/u)?.[1]
+        : null;
+    const micros = fraction?.padEnd(3, '0');
+    return micros && micros !== '000' ? iso.slice(0, -1) + micros + 'Z' : iso;
+}
+
+function timestampOrderKey(value) {
+    return value.replace(/\.(\d+)Z$/u, (_, fraction) => '.' + fraction.padEnd(6, '0') + 'Z');
 }
 
 function stableStringify(value) {

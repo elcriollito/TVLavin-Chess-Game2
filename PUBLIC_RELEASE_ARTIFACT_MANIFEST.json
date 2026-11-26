@@ -40,7 +40,7 @@
     },
     {
       "path": "api/_lib/chronicles-persistence.js",
-      "sha256": "9852813457e7a53db1dc88e56d6a82f0d972a949c8e07c67ea6a5cd603491a86"
+      "sha256": "ca98644cb446fec7ffd182bfe4521a5dde50a982558fcd71a475bdb503397915"
     },
     {
       "path": "api/_lib/chronicles-postgres-read.js",
@@ -192,7 +192,7 @@
     },
     {
       "path": "api/_lib/online-tournament-chronicles.js",
-      "sha256": "ac3ce2c5e9de1cbf2f1dea22b2269adbb6b3fc5d82f714c6312126dc4ccf0fcb"
+      "sha256": "f08f552bd60ffdd5a9cdd96aa23d5f8a3b5d895ac15a18fb7c71415f58589f02"
     },
     {
       "path": "api/_lib/online-weekly-scheduler.js",

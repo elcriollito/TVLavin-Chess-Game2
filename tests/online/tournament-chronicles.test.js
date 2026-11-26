@@ -180,6 +180,25 @@ test('Arena deadline aborts are audit-preserved and never scored', () => {
     assert.ok(codes(assemble(source)).includes('GAME_AT_OR_AFTER_DEADLINE'));
 });
 
+test('Arena strict admits a persisted game one microsecond before the deadline', () => {
+    const source = fixture('arena-completed');
+    source.tournament.finishingPolicy = 'abort_at_deadline';
+    source.tournament.endsAt = '2026-11-20T18:55:00.100500Z';
+    source.games[0].completedAt = '2026-11-20T13:55:00.100499-05:00';
+    source.games[0].scoredAt = '2026-11-20T18:55:00.101Z';
+    const assembled = assemble(source);
+    assert.equal(assembled.ok, true, JSON.stringify(assembled.diagnostics));
+    assert.equal(assembled.result.games.find(game => game.gameId === source.games[0].id).completedAt,
+        '2026-11-20T18:55:00.100499Z');
+    assert.equal(assembled.result.rules.endsAt, '2026-11-20T18:55:00.100500Z');
+    source.games[0].completedAt = '2026-11-20T18:55:00.100498Z';
+    assert.notEqual(assemble(source).result.inputDigest, assembled.result.inputDigest);
+    source.games[0].completedAt = '2026-11-20T18:55:00.100499Z';
+    assert.equal(assemble(source).result.inputDigest, assembled.result.inputDigest);
+    source.games[0].completedAt = '2026-11-20T18:55:00.100500Z';
+    assert.ok(codes(assemble(source)).includes('GAME_AT_OR_AFTER_DEADLINE'));
+});
+
 test('official classification conflicts and unverified series block certification', () => {
     const conflict = fixture('daily-completed');
     conflict.identity.source = 'community';
