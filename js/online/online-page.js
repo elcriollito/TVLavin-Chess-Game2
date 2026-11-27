@@ -2024,9 +2024,11 @@ function renderDailyGames(daily) {
         const name = document.createElement('strong'); name.textContent = opponent || 'CAISSA player';
         const meta = document.createElement('small');
         const lastMove = game.moves?.at?.(-1)?.san;
-        meta.textContent = active
+        const side = color === 'white' ? 'White' : color === 'black' ? 'Black' : '';
+        const summary = active
             ? `${formatDailyDeadline(game.move_deadline_at)}${lastMove ? ` · Last move ${lastMove}` : ''}`
             : `${resultLabel(game.termination)} · ${game.result || 'Complete'}`;
+        meta.textContent = side ? side + ' · ' + summary : summary;
         row.append(status, name, meta);
         row.addEventListener('click', () => void openDailyGame(game));
         list.append(row);

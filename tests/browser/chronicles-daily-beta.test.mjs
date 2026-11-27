@@ -82,7 +82,9 @@ test('two isolated Daily profiles play, reopen, resign and adjudicate a separate
         if (hub) await page.getByRole('link', { name: 'Open My Daily games' }).click();
         else await page.goto(origin + '/online?games=daily', { waitUntil: 'domcontentloaded' });
         await expect(page.locator('#connection-label')).toHaveText('Connected');
-        const result = await command(page, 'daily.sync', () => page.locator('.daily-game-row[data-game-id="' + id + '"]').press('Enter'));
+        const row = page.locator('.daily-game-row[data-game-id="' + id + '"]');
+        await expect(row).toContainText(page === white.page ? 'White ·' : 'Black ·');
+        const result = await command(page, 'daily.sync', () => row.press('Enter'));
         await expect(page.locator('#game-view')).toBeVisible();
         return result.data.data.state.daily.game;
     }

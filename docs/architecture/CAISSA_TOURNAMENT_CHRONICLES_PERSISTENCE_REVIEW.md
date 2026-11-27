@@ -31,8 +31,9 @@ y `/__daily/session/b` en otro. En el Hub, ambos pulsan **Join Daily tournament*
 Hay cuatro plazas y dos cuentas auxiliares ya inscritas. A puede pulsar
 **Start lab tournament** para adelantar la hora de inicio de la prueba y ejecutar
 manualmente el procesador canónico una vez. **Open My Daily games** abre la lista
-de partidas de Online. A identifica las partidas contra **Daily Beta B** y B las
-partidas contra **Daily Beta A**. La prueba automatizada crea un torneo independiente.
+de partidas de Online. Para abrir la misma partida, A elige **Daily Beta B**
+con **White** y B elige **Daily Beta A** con **Black**. La prueba automatizada
+crea un torneo independiente.
 
 Para reiniciar el servidor sobre el mismo clúster, definir
 `CAISSA_CHRONICLES_LAB_PATH` y `CAISSA_CHRONICLES_PG_DEPS` con las rutas
