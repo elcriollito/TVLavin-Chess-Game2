@@ -197,7 +197,7 @@ export async function startChroniclesDailyBeta({ port = 4384, run = 'human', res
             query, authenticate: authorize, mayShowTournament: async row => row.tournamentId === tournament.id
         });
         const server = await startChroniclesLocal({
-            port, fixtures: false,
+            port, fixtures: false, localControls: true,
             transformDocument(mapped, html) {
                 if (!['online.html', 'tournament-chronicles.html'].includes(mapped)) return html;
                 const withAuth = html.replace(/\s*<script src="\/js\/(auth-config|caissa-auth)\.js" defer><\/script>/gu, '')

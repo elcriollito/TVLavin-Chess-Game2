@@ -6,7 +6,8 @@ const STATUS = { registration_open: 'open', scheduled: 'upcoming', active: 'acti
 
 export function createChroniclesReader({
     readEvents, readSnapshot, getSubject = async () => null,
-    permissions = async () => ({}), readGame = async () => null, readDailyParticipation = async () => new Map()
+    permissions = async () => ({}), readGame = async () => null, readDailyParticipation = async () => new Map(),
+    dailyPlayable = false
 }) {
     return async (req, url) => {
         if (req.method !== 'GET') return error(405, 'Use GET to read Chronicles.');
@@ -33,6 +34,7 @@ export function createChroniclesReader({
             const rows = records.filter(row => row.format === 'daily' && Object.hasOwn(STATUS, row.status));
             const own = subject ? await readDailyParticipation(subject, rows.map(row => row.tournamentId)) : new Map();
             return ok({ events: rows.map(row => ({ ...eventSummary(row), lifecycle: STATUS[row.status],
+                ...(dailyPlayable ? { playable: true } : {}),
                 participationState: own.get(row.tournamentId) ?? null })) });
         }
         if (view === 'personal') {

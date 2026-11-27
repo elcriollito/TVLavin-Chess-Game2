@@ -493,6 +493,7 @@
 !/api/_lib/beta-program-store.js
 !/api/_lib/chronicles-persistence.js
 !/api/_lib/chronicles-postgres-read.js
+!/api/_lib/chronicles-preview.js
 !/api/_lib/chronicles-read.js
 !/api/_lib/clerk-migration-verifiers.js
 !/api/_lib/credit-offers.js

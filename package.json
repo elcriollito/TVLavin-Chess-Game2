@@ -249,16 +249,17 @@
     "lint:insights": "node --check app.js && node --check js/insights/core.js && node --check js/insights/engine-analysis.js && node --check js/insights/account-client.js && node --check js/insights/report-model.js && node --check js/insights/report-view.js && node --check js/insights-section.js && node --check api/_lib/insights-handlers.js && node --check api/_lib/insights-validation.js"
   },
   "dependencies": {
-    "qrcode": "1.5.4",
     "@clerk/backend": "^2.33.6",
-    "@vercel/functions": "3.9.9",
     "@mliebelt/pgn-parser": "1.4.19",
     "@supabase/supabase-js": "^2.93.1",
+    "@vercel/functions": "3.9.9",
     "adm-zip": "0.6.1",
     "chess-openings": "^0.1.1",
     "chess.js": "^1.4.0",
     "js-dos": "^8.3.20",
     "onnxruntime-node": "1.30.0",
+    "pg": "8.16.3",
+    "qrcode": "1.5.4",
     "stripe": "^20.2.0",
     "ws": "^8.21.1"
   },

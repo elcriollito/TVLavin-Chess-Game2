@@ -1,5 +1,6 @@
 const page = document.querySelector('#chronicles-page');
 const personal = document.querySelector('#chronicles-personal');
+const localControls = globalThis.CAISSA_CHRONICLES_LOCAL;
 
 function element(tag, text, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -16,8 +17,14 @@ const date = value => value ? new Date(value).toLocaleDateString(undefined, { da
 const notice = text => element('p', text, { role: 'status', class: 'chronicles-notice' });
 
 async function read(params, signal) {
+    const headers = new Headers();
+    if (['daily', 'personal', 'game'].includes(params.view) && globalThis.CAISSA_AUTH) {
+        await globalThis.CAISSA_AUTH.whenReady();
+        const token = await globalThis.CAISSA_AUTH.getToken();
+        if (token) headers.set('Authorization', 'Bearer ' + token);
+    }
     const response = await fetch('/api/tournament-chronicles?' + new URLSearchParams(params), {
-        signal, credentials: 'same-origin', cache: 'no-store'
+        headers, signal, credentials: 'same-origin', cache: 'no-store'
     });
     const data = await response.json();
     if (!response.ok) throw Object.assign(new Error(data.error || 'Unable to load tournaments.'), { status: response.status });
@@ -25,15 +32,7 @@ async function read(params, signal) {
 }
 
 function fixtureBanner(data) {
-    if (!data.fixture) return element('span');
-    const actions = element('nav', '', { class: 'chronicles-actions', 'aria-label': 'Local test accounts' }, [
-        ...[['Ada', 'ada'], ['Bela', 'bela'], ['Anonymous', 'anonymous']].map(([label, id]) =>
-            link(label, '/__chronicles/session/' + id)),
-        link(data.revoked ? 'Restore sample permissions' : 'Revoke sample permissions', '/__chronicles/permissions')
-    ]);
-    return element('aside', '', { class: 'chronicles-notice' }, [
-        element('strong', 'Local fixtures · synthetic events and accounts'), actions
-    ]);
+    return localControls?.banner(data, { element, link }) ?? document.createDocumentFragment();
 }
 
 function stateText(row) {
@@ -77,27 +76,13 @@ function cards(rows, daily = false) {
                     await createOnlineApi().command('daily.join', { tournamentId: row.tournamentId });
                     await showDaily();
                 } catch (error) {
-                    feedback.textContent = error.code === 'AUTH_REQUIRED' ? 'Open a test session to join.' : error.message;
+                    feedback.textContent = error.code === 'AUTH_REQUIRED' ? 'Sign in to join.' : error.message;
                     join.disabled = false;
                 }
             });
             info.push(join, feedback);
         }
-        if (daily && row.canStart && row.lifecycle === 'open') {
-            const begin = element('button', 'Start lab tournament', { type: 'button', class: 'chronicles-button' });
-            const feedback = notice('');
-            begin.addEventListener('click', async () => {
-                begin.disabled = true;
-                try {
-                    await globalThis.CAISSA_DAILY_BETA.start(row.tournamentId);
-                    await showDaily();
-                } catch (error) {
-                    feedback.textContent = error.message;
-                    begin.disabled = false;
-                }
-            });
-            info.push(begin, feedback);
-        }
+        if (daily) info.push(...(localControls?.actions(row, { element, notice, showDaily }) ?? []));
         if (daily && !hasDetail) info.push(link(row.playable ? 'Open My Daily games' : 'Open CAISSA Online',
             row.playable ? '/online?games=daily' : '/online/tournaments'));
         return element('li', '', { class: 'chronicles-result' }, info);
@@ -204,13 +189,13 @@ function standings(scope, format) {
 
 function podium(data) {
     const heading = element('h2', 'Hall of Fame');
-    const rows = data.fixture ? data.fixturePodium : data.podium;
+    const rows = localControls?.podiumRows(data) ?? data.podium;
     if (Array.isArray(rows) && rows.length) {
         const medals = ['Gold', 'Silver', 'Bronze'];
         return [heading, element('ol', '', { class: 'chronicles-podium' },
             rows.map(row => element('li', medals[row.place - 1] + ' · ' + row.displayName)))];
     }
-    return [heading, notice(data.fixturePodiumState === 'absent' ? 'No podium for this event.' : 'Medal recognition is pending.')];
+    return [heading, notice(localControls?.podiumNotice(data) ?? 'Medal recognition is pending.')];
 }
 
 function games(rows) {
@@ -286,10 +271,9 @@ function bindPersonal() {
             if (!active.signal.aborted) {
                 personal.replaceChildren(heading, archiveLink, notice(error.message));
                 if (error.status === 401) personal.append(link('Sign in', '/signin?redirect_url=%2Fhistory%3Fview%3Dtournaments'));
-                if (location.hostname === '127.0.0.1') {
-                    // The test server advertises fixtures through the public archive API.
+                if (localControls) {
                     read({ view: 'archive' }, active.signal).then(data => {
-                        if (data.fixture && !active.signal.aborted) personal.append(fixtureBanner(data));
+                        if (!active.signal.aborted) personal.append(fixtureBanner(data));
                     }).catch(() => {});
                 }
             }

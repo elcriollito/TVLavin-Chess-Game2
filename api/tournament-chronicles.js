@@ -1,4 +1,4 @@
 import { createChroniclesHandler } from './_lib/chronicles-read.js';
+import { getChroniclesPreview } from './_lib/chronicles-preview.js';
 
-// The canonical reader is wired at the server composition boundary after PostgreSQL QA.
-export default createChroniclesHandler();
+export default createChroniclesHandler({ reader: getChroniclesPreview()?.reader });

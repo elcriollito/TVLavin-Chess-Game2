@@ -4,8 +4,10 @@ import { createChroniclesReader } from './chronicles-read.js';
 // current identity and game authorization policies.
 export function createPostgresChroniclesReader({
     query, authenticate = async () => null,
-    mayShowTournament = async row => row.visibility === 'public', permissions, readGame
+    mayShowTournament = async row => row.visibility === 'public', permissions, readGame, dailyPlayable,
+    allowedTournamentIds
 }) {
+    const scope = allowedTournamentIds ? [...allowedTournamentIds] : null;
     return createChroniclesReader({
         async getSubject(req) {
             const session = await authenticate(req);
@@ -29,12 +31,13 @@ export function createPostgresChroniclesReader({
                 left join caissa_online_private.chronicles_current c on c.tournament_id = t.id
                 left join caissa_online_private.chronicles_revision r
                     on r.tournament_id = c.tournament_id and r.revision = c.revision
-                where (t.play_category = 'daily' or (t.format = 'arena' and t.configuration->>'betaSeason' = 'S001'))
+                where ($3::uuid[] is null or t.id = any($3::uuid[]))
+                  and (t.play_category = 'daily' or (t.format = 'arena' and t.configuration->>'betaSeason' = 'S001'))
                   and case when $1 = 'personal' then
                     (r.snapshot->'registrations') @> jsonb_build_array(jsonb_build_object('participantId', $2::text))
                     when $1 = 'daily' then t.play_category = 'daily'
                     else t.status in ('completed', 'cancelled') end
-                order by coalesce(t.completed_at, t.cancelled_at, t.starts_at) desc, t.id desc`, [view, subject]);
+                order by coalesce(t.completed_at, t.cancelled_at, t.starts_at) desc, t.id desc`, [view, subject, scope]);
             const visible = [];
             for (const row of rows) {
                 const identityMatches = (row.classification === 'official') === (row.seriesKind === 'official');
@@ -53,6 +56,7 @@ export function createPostgresChroniclesReader({
             return new Map(rows.map(row => [row.tournament_id, row.state]));
         },
         async readSnapshot(id, subject) {
+            if (allowedTournamentIds && !allowedTournamentIds.has(id)) return null;
             if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu.test(id)) return null;
             const { rows: [row] } = await query(`
                 select r.snapshot, t.visibility, t.id as "tournamentId", t.source as classification
@@ -62,7 +66,7 @@ export function createPostgresChroniclesReader({
                 where c.tournament_id = $1`, [id]);
             return row && (subject || await mayShowTournament(row)) ? row.snapshot : null;
         },
-        permissions,
+        permissions, dailyPlayable,
         readGame
     });
 }

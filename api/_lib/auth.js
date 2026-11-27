@@ -156,10 +156,21 @@ function normalizeIssuer(value) {
     try { return new URL(String(value || '')).origin; } catch { return ''; }
 }
 
+export function chroniclesPreviewOrigin(env) {
+    if (env.VERCEL_ENV !== 'preview' || env.CAISSA_CHRONICLES_PREVIEW !== '1'
+        || env.SUPABASE_URL?.replace(/\/$/u, '') !== 'https://imtwlzicxaaqjyvrkdsv.supabase.co'
+        || !/^caissa-arena-s001-beta-isolated-[a-z0-9]+-elcriollitos-projects\.vercel\.app$/u.test(env.VERCEL_URL || '')) {
+        return null;
+    }
+    return 'https://' + env.VERCEL_URL;
+}
+
 function clerkAuthorizedParties(env) {
     const configured = `${env.CAISSA_CLERK_AUTHORIZED_PARTIES || ''},${env.CAISSA_BROWSER_ORIGINS || ''}`;
+    const previewOrigin = chroniclesPreviewOrigin(env);
     return [...new Set([
         'https://www.caissa-chess.org',
+        ...(previewOrigin ? [previewOrigin] : []),
         ...configured.split(',').map(value => value.trim()).filter(Boolean)
     ])];
 }
@@ -188,7 +199,7 @@ export function setCorsHeaders(req, res, methods) {
     const origin = String(req.headers?.origin || '');
     if (!origin) return true;
     const configured = String(process.env.CAISSA_BROWSER_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean);
-    const allowed = new Set(['https://www.caissa-chess.org', ...configured]);
+    const allowed = new Set(['https://www.caissa-chess.org', chroniclesPreviewOrigin(process.env), ...configured]);
     if (origin === 'null' || !allowed.has(origin)) {
         res.status(403).json({ error: 'Request rejected' });
         return false;

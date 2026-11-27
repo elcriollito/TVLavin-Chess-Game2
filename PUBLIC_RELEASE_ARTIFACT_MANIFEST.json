@@ -16,7 +16,7 @@
     },
     {
       "path": "api/_lib/auth.js",
-      "sha256": "6811c8b6d4696fe14b5f3a4c2ee0611511bdad9016699c93b1702a60542b2367"
+      "sha256": "5ca99fda1c25aab9d22ed07de02cd5fdb2b8f3a6c3daa2b0eadfe30ff51172ba"
     },
     {
       "path": "api/_lib/beta-activity-summary.js",
@@ -44,11 +44,15 @@
     },
     {
       "path": "api/_lib/chronicles-postgres-read.js",
-      "sha256": "e45313fb3410e1885db313e2b82669703c1ca5bc7fc972946880fefb4ae4a489"
+      "sha256": "4822615baa4d7b49073a1eb654834d88955ef6a75ca4ffb729fa66c5f0f65a4c"
+    },
+    {
+      "path": "api/_lib/chronicles-preview.js",
+      "sha256": "395664f7a74285da87294b33aa557b2392927a2285bba59aa86d28aa875ae45d"
     },
     {
       "path": "api/_lib/chronicles-read.js",
-      "sha256": "4947e6b30035d1dc4606219c5faf301444709247dbdb639286f4013fe2c578e3"
+      "sha256": "b3201ced0db945f68df0ce6d263858be0b731434aa4ae6ea549884fcc8385456"
     },
     {
       "path": "api/_lib/clerk-migration-verifiers.js",
@@ -772,7 +776,7 @@
     },
     {
       "path": "api/online.js",
-      "sha256": "8d342b6d284e552f565b65fd7982730589be120b7e19385b6d30859f09cba68a"
+      "sha256": "77cdeb58941f88d73a393a96b910a8f807c19ed6c40a2616d51cabbbcb28e8b1"
     },
     {
       "path": "api/opening-trainer/repertoires.js",
@@ -924,7 +928,7 @@
     },
     {
       "path": "api/tournament-chronicles.js",
-      "sha256": "0ee4bf4954e12a237dab5d0fa0f7dd22e93525a14cd7fb577de1bc86e5f9132e"
+      "sha256": "6aee6edf9352140888b918eb924c1d2e5c52f5794139b7843d571ea70d8b7387"
     },
     {
       "path": "api/user/identity-migration/activate.js",
@@ -2948,7 +2952,7 @@
     },
     {
       "path": "js/online/online-page.js",
-      "sha256": "fbff000cc27d3fc09565a85b6154cb6b530319a85e0596649d147bd31bba3de2"
+      "sha256": "806d701fdc4ca15d1f925d15c2834be38e0646f84b13faeadc1972a8520f6753"
     },
     {
       "path": "js/online/online-protocol.js",
@@ -3740,7 +3744,7 @@
     },
     {
       "path": "js/tournament-chronicles.js",
-      "sha256": "dc9b573ebb2b138a551a24a4b4cf78509678649c000d79e9dafdb95d5f7e683a"
+      "sha256": "5f7f3e508381d45558c91629e95167972cc3deb8dc76046a599ce84153642fb5"
     },
     {
       "path": "js/yahoo-classic-section.js",
@@ -4152,7 +4156,7 @@
     },
     {
       "path": "online.html",
-      "sha256": "b9d1c507f9873be9a748a64b706df4ffd86cb4ec6e9a122fd5b5bf379570a7da"
+      "sha256": "62714f6570253677bf61b5c97fb444f5bd6f2c2d8e04d940b6b32a27abb68571"
     },
     {
       "path": "opening-database.html",
@@ -4164,11 +4168,11 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "7b408b855309ef4bb6b4f3cfa516b7849a6aa05274f92d1ddb75169b0f9d3480"
+      "sha256": "d72f3e2311e815c5a1ce82c2d646dda3fc962cfcdb42db9e7387c3d5b2bf671d"
     },
     {
       "path": "package.json",
-      "sha256": "d56638017e9ddec13aee21032741edc7ef8760ce6dc050f96407a38303f8eb6c"
+      "sha256": "e9792ff197be08a7534ed4298a99c5e858291d1a55ad5bddded54c6f3e15118b"
     },
     {
       "path": "pgn-replayer.html",
@@ -7120,7 +7124,7 @@
     },
     {
       "path": "tournament-chronicles.html",
-      "sha256": "8ecd6c167707b6211579cec24659802f9d7c1741b3ba0ab3b803a4970bf5fa12"
+      "sha256": "f635d264a1455dc6b0500f091e3b03959334513695eab7df6fc17ba95371f0a7"
     },
     {
       "path": "vault.html",
