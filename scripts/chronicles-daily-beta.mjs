@@ -87,8 +87,20 @@ export async function connectDailyLab({ labPath = process.env.CAISSA_CHRONICLES_
     }
 }
 
+const participantIds = run => Object.fromEntries(['a', 'b', 'c', 'd']
+    .map(slot => [slot, 'chronicles_daily_beta_' + run + '_' + slot]));
+
+async function resumeTournament(query, run) {
+    const { rows: [tournament] } = await query(`
+        select id, min_players, capacity, status
+        from public.caissa_online_tournaments where creation_event_id=$1 and play_category='daily'`,
+    ['chronicles-daily-beta:' + run]);
+    if (!tournament) throw new Error('Existing Daily tournament required for resume');
+    return { tournament, ids: participantIds(run) };
+}
+
 async function seedTournament(query, service, identityStore, run) {
-    const ids = Object.fromEntries(['a', 'b', 'c', 'd'].map(slot => [slot, 'chronicles_daily_beta_' + run + '_' + slot]));
+    const ids = participantIds(run);
     for (const [slot, id] of Object.entries(ids)) {
         await query("insert into public.users(clerk_id,email,role) values($1,null,'user') on conflict(clerk_id) do nothing", [id]);
         const identity = await service.resolvePublicIdentity(id);
@@ -165,14 +177,16 @@ const banner = '<aside style="background:#203428;color:#fff;padding:.7rem;font:1
     + '<a style="color:inherit" href="/__daily/logout">Sign out</a> · '
     + '<a style="color:inherit" href="/tournaments/daily">Daily Hub</a></aside>';
 
-export async function startChroniclesDailyBeta({ port = 4384, run = 'human' } = {}) {
+export async function startChroniclesDailyBeta({ port = 4384, run = 'human', resume = false } = {}) {
     if (!/^(human|test_[a-f0-9]{12})$/u.test(run)) throw new Error('Invalid lab run');
     const pool = await connectDailyLab();
     try {
         const query = pool.query.bind(pool);
         const db = postgrestForLab(query);
         const service = createOnlineService({ db });
-        const { tournament, ids } = await seedTournament(query, service, createPublicIdentityStore({ db }), run);
+        const { tournament, ids } = resume
+            ? await resumeTournament(query, run)
+            : await seedTournament(query, service, createPublicIdentityStore({ db }), run);
         const env = { CAISSA_ONLINE_ROLLOUT: 'preview', CAISSA_ONLINE_TOURNAMENTS: '1', CAISSA_ONLINE_DAILY: '1' };
         const sessions = new Map();
         const authorize = async req => {
@@ -290,6 +304,6 @@ export async function startChroniclesDailyBeta({ port = 4384, run = 'human' } = 
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    const { server, tournament } = await startChroniclesDailyBeta();
+    const { server, tournament } = await startChroniclesDailyBeta({ resume: process.argv.includes('--resume') });
     console.log('Chronicles Daily beta: http://127.0.0.1:' + server.address().port + '/tournaments/daily · ' + tournament.id);
 }
