@@ -18,6 +18,32 @@ eventos públicos. Antes de publicar los eventos Online con visibilidad
 de acceso de la ruta real de partidas. Medir la consulta de archivo con datos
 representativos antes de certificar su rendimiento.
 
+### Beta Daily jugable en el laboratorio
+
+`scripts/chronicles-daily-beta.mjs` reutiliza el handler y servicio normales de
+CAISSA Online con un adaptador PostgreSQL del laboratorio. El proceso verifica
+el identificador del clúster, la base y la escucha IPv4 local. Las sesiones A y B
+son sintéticas y usan cookies independientes. Las jugadas, el emparejamiento y
+la puntuación se ejecutan por el motor y las funciones SQL canónicas.
+
+La beta escucha en `127.0.0.1:4384`. Abrir `/__daily/session/a` en un perfil
+y `/__daily/session/b` en otro. En el Hub, ambos pulsan **Join Daily tournament**.
+Hay cuatro plazas y dos cuentas auxiliares ya inscritas. A puede pulsar
+**Start lab tournament** para adelantar la hora de inicio de la prueba y ejecutar
+manualmente el procesador canónico una vez. **Open My Daily games** abre la lista
+de partidas de Online. A identifica las partidas contra **Daily Beta B** y B las
+partidas contra **Daily Beta A**. La prueba automatizada crea un torneo independiente.
+
+Para reiniciar el servidor sobre el mismo clúster, definir
+`CAISSA_CHRONICLES_LAB_PATH` y `CAISSA_CHRONICLES_PG_DEPS` con las rutas
+locales. Si las dependencias Node están fuera del repositorio, definir además
+`CAISSA_LOCAL_TEST_DEPS` y usar el cargador de pruebas.
+
+```powershell
+node --import ./tests/fixtures/tournament-chronicles/online-test-preload.mjs ./scripts/chronicles-daily-beta.mjs
+node --import ./tests/fixtures/tournament-chronicles/online-test-preload.mjs --test tests/browser/chronicles-daily-beta.test.mjs
+```
+
 La migración del candidato usa dos tablas privadas. La revisión guarda un
 documento JSONB íntegro y el puntero usa una FK compuesta. El escritor recibe la
 evidencia desde las tablas canónicas en una transacción serializable. Los

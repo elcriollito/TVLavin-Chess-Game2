@@ -101,6 +101,7 @@ bindControls();
 restoreSelectedControlFromLocation();
 selectTab('new');
 selectGamesView('daily');
+if (PAGE_PARAMS.get('games') === 'daily') selectTab('games');
 selectLobbyView('players');
 selectArenaContext('standings');
 selectDirectoryView('current');
@@ -1679,6 +1680,7 @@ async function fetchCanonicalState(reason) {
 
 function applyState(state, options = {}) {
     if (!state) return;
+    const openedDaily = state.daily?.game;
     if (!Object.hasOwn(state, 'arena') && model.arena) state = { ...state, arena: model.arena };
     if (!Object.hasOwn(state, 'daily') && model.daily) state = { ...state, daily: model.daily };
     if (!Object.hasOwn(state, 'recurring') && model.recurring) state = { ...state, recurring: model.recurring };
@@ -1690,11 +1692,14 @@ function applyState(state, options = {}) {
         ? state.recentGames?.find?.(game => game.id === priorGame.id)
             || dailyGames.find(game => game.id === priorGame.id)
         : null;
-    const retainedCompleted = !state.game && !state.ticket && recentPrior?.status === 'completed' ? recentPrior : null;
+    // The general Online state may carry a different correspondence game.
+    // Only an explicit Daily snapshot or the already selected Daily board should open it.
+    const liveGame = state.game?.pool === 'daily' ? null : state.game;
+    const retainedCompleted = !liveGame && !state.ticket && recentPrior?.status === 'completed' ? recentPrior : null;
     const retainedDaily = priorGame?.pool === 'daily'
         ? dailyGames.find(game => game.id === priorGame.id && game.status === 'active') || null
         : null;
-    let nextGame = state.game || state.daily?.game || retainedDaily || retainedCompleted || null;
+    let nextGame = openedDaily || liveGame || retainedDaily || retainedCompleted || null;
     let preservePendingPresentation = false;
     let resolvedPendingMove = false;
 
@@ -2013,6 +2018,7 @@ function renderDailyGames(daily) {
         const active = game.status === 'active';
         const ours = active && game.turn === color;
         const row = document.createElement('button'); row.type = 'button'; row.className = 'daily-game-row';
+        row.dataset.gameId = game.id;
         const status = document.createElement('span'); status.className = 'daily-game-row__status';
         status.textContent = active ? (ours ? 'YOUR MOVE' : 'OPPONENT MOVE') : (game.result || 'FINISHED');
         const name = document.createElement('strong'); name.textContent = opponent || 'CAISSA player';

@@ -18,6 +18,7 @@ if (process.env.CAISSA_LOCAL_TEST_DEPS) {
 const connect = net.Socket.prototype.connect;
 net.Socket.prototype.connect = function (...args) {
     const options = Array.isArray(args[0]) ? args[0][0] : args[0];
-    if (options?.host !== '127.0.0.1') throw new Error('Chronicles QA allows only loopback HTTP test connections.');
+    const host = typeof options === 'number' ? args[1] : options?.host;
+    if (host !== '127.0.0.1') throw new Error('Chronicles QA allows only IPv4 loopback connections.');
     return connect.apply(this, args);
 };

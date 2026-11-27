@@ -99,7 +99,7 @@ async function fixtureStore() {
 const cookie = (req, key) => Object.fromEntries((req.headers.cookie || '').split(';').map(part => part.trim().split('=')))[key];
 const revoked = req => cookie(req, 'fixture_permissions') === 'revoked';
 
-export async function startChroniclesLocal({ port = 4383, fixtures = true } = {}) {
+export async function startChroniclesLocal({ port = 4383, fixtures = true, handleRequest, transformDocument } = {}) {
     const store = fixtures ? await fixtureStore() : { snapshots: new Map(), events: [] };
     const server = http.createServer(async (req, res) => {
         try {
@@ -111,6 +111,7 @@ export async function startChroniclesLocal({ port = 4383, fixtures = true } = {}
             res.setHeader('Cache-Control', 'no-store');
             res.setHeader('X-Robots-Tag', 'noindex, nofollow');
             res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'");
+            if (await handleRequest?.(req, res, url)) return;
             if (fixtures && controlPaths.has(url.pathname)) {
                 const user = url.pathname.split('/').at(-1);
                 const setting = user === 'permissions' ? 'fixture_permissions=' + (revoked(req) ? 'allowed' : 'revoked') : 'fixture_subject=' + user;
@@ -164,9 +165,11 @@ export async function startChroniclesLocal({ port = 4383, fixtures = true } = {}
                 res.writeHead(404).end();
                 return;
             }
-            const bytes = await readFile(target);
+            let bytes = await readFile(target);
+            if (extension === 'html' && transformDocument) bytes = transformDocument(mapped, bytes.toString('utf8'));
             res.writeHead(200, { 'Content-Type': mime[extension] + (['html', 'js', 'css', 'json'].includes(extension) ? '; charset=utf-8' : '') }).end(bytes);
         } catch (error) {
+            if (res.headersSent) { res.end(); return; }
             res.writeHead(error.code === 'ENOENT' ? 404 : 500).end();
         }
     });

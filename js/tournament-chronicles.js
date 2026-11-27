@@ -67,7 +67,39 @@ function cards(rows, daily = false) {
             + ({ withdrawn: 'Withdrawn', playing: row.status === 'completed' ? 'Played' : 'In progress',
                 registered: 'Registered' }[row.participationState] || 'Joined')));
         if (row.lifecycle === 'open' && row.registrationClosesAt) info.push(element('p', 'Registration closes ' + date(row.registrationClosesAt)));
-        if (daily && !row.certified && row.lifecycle !== 'completed') info.push(link('Open CAISSA Online', '/online/tournaments'));
+        if (daily && row.playable && row.lifecycle === 'open' && row.participationState !== 'registered') {
+            const join = element('button', 'Join Daily tournament', { type: 'button', class: 'chronicles-button' });
+            const feedback = notice('');
+            join.addEventListener('click', async () => {
+                join.disabled = true;
+                try {
+                    const { createOnlineApi } = await import('./online/online-api.js');
+                    await createOnlineApi().command('daily.join', { tournamentId: row.tournamentId });
+                    await showDaily();
+                } catch (error) {
+                    feedback.textContent = error.code === 'AUTH_REQUIRED' ? 'Open a test session to join.' : error.message;
+                    join.disabled = false;
+                }
+            });
+            info.push(join, feedback);
+        }
+        if (daily && row.canStart && row.lifecycle === 'open') {
+            const begin = element('button', 'Start lab tournament', { type: 'button', class: 'chronicles-button' });
+            const feedback = notice('');
+            begin.addEventListener('click', async () => {
+                begin.disabled = true;
+                try {
+                    await globalThis.CAISSA_DAILY_BETA.start(row.tournamentId);
+                    await showDaily();
+                } catch (error) {
+                    feedback.textContent = error.message;
+                    begin.disabled = false;
+                }
+            });
+            info.push(begin, feedback);
+        }
+        if (daily && !hasDetail) info.push(link(row.playable ? 'Open My Daily games' : 'Open CAISSA Online',
+            row.playable ? '/online?games=daily' : '/online/tournaments'));
         return element('li', '', { class: 'chronicles-result' }, info);
     }));
 }
@@ -149,6 +181,11 @@ async function daily() {
                 element('h2', label, { id: 'daily-' + key }), rows.length ? cards(rows, true) : notice('No events in this state.')
             ]);
         }));
+}
+
+async function showDaily() {
+    page.setAttribute('aria-busy', 'true');
+    try { await daily(); } finally { page.setAttribute('aria-busy', 'false'); }
 }
 
 function standings(scope, format) {

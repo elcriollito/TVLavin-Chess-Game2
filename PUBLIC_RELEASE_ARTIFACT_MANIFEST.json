@@ -2948,7 +2948,7 @@
     },
     {
       "path": "js/online/online-page.js",
-      "sha256": "3769733992de5e7b9569328cbde603ae8d778953e8aa718b384ae5ba1c1004d3"
+      "sha256": "3ae627b93e99ed8997705d42d2f543176b2508088ed81ccebc551ae7806ff4ff"
     },
     {
       "path": "js/online/online-protocol.js",
@@ -3740,7 +3740,7 @@
     },
     {
       "path": "js/tournament-chronicles.js",
-      "sha256": "4194267c68c22ff89a78320660ba82059acbe1570bcebd33909bc438acb77d1b"
+      "sha256": "dc9b573ebb2b138a551a24a4b4cf78509678649c000d79e9dafdb95d5f7e683a"
     },
     {
       "path": "js/yahoo-classic-section.js",
