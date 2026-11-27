@@ -77,6 +77,52 @@ test('two isolated Daily profiles play, reopen, resign and adjudicate a separate
           or (white_clerk_id=$3 and black_clerk_id=$2))
         order by (white_clerk_id=$2) desc`, [tournament.id, ids.a, ids.b]);
     assert.ok(main && reverse);
+    const { rows: [other] } = await pool.query(`
+        select id from public.caissa_online_games
+        where tournament_id=$1 and white_clerk_id not in ($2,$3) and black_clerk_id not in ($2,$3)
+        limit 1`, [tournament.id, ids.a, ids.b]);
+    assert.ok(other);
+
+    const anonymous = await browser.newContext({ serviceWorkers: 'block' });
+    await anonymous.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
+    const anonymousPage = await anonymous.newPage();
+    await anonymousPage.goto(origin + '/online?games=daily');
+    await expect(anonymousPage.getByText('Sign in to see your Daily games')).toBeVisible();
+    await expect(anonymousPage.locator('.daily-game-row')).toHaveCount(0);
+    const anonymousState = await anonymous.request.get(origin + '/api/online?action=state');
+    assert.equal(anonymousState.status(), 401);
+    assert.equal((await anonymousState.json()).code, 'AUTH_REQUIRED');
+    const syncBody = id => ({ protocolVersion: '1.0.0', eventType: 'daily.sync',
+        eventId: 'daily-auth-test:' + randomBytes(8).toString('hex'), clientSentAt: Date.now(),
+        gameId: null, payload: { tournamentId: tournament.id, gameId: id } });
+    const anonymousSync = await anonymous.request.post(origin + '/api/online', {
+        headers: { Origin: origin }, data: syncBody(main.id)
+    });
+    assert.equal(anonymousSync.status(), 401);
+    assert.equal((await anonymousSync.json()).code, 'AUTH_REQUIRED');
+    await anonymous.close();
+
+    const authHeaders = {
+        Origin: origin,
+        Authorization: 'Bearer ' + await white.page.evaluate(() => window.CAISSA_AUTH.getToken())
+    };
+    const sendAsWhite = (eventType, payload, gameId = null) => white.context.request.post(origin + '/api/online', {
+        headers: authHeaders,
+        data: { protocolVersion: '1.0.0', eventType, eventId: 'daily-auth-test:' + randomBytes(8).toString('hex'),
+            clientSentAt: Date.now(), gameId, payload }
+    });
+    const otherBefore = await readGame(other.id);
+    const otherSync = await sendAsWhite('daily.sync', { tournamentId: tournament.id, gameId: other.id });
+    assert.equal(otherSync.status(), 200, await otherSync.text());
+    const { daily: visibleDaily } = (await otherSync.json()).data.state;
+    assert.equal(visibleDaily.game, null);
+    assert.ok(![...visibleDaily.games, ...visibleDaily.recentGames].some(game => game.id === other.id));
+    const otherMove = await sendAsWhite('game.move', { from: 'e2', to: 'e4', expectedVersion: otherBefore.version }, other.id);
+    assert.equal(otherMove.status(), 403, await otherMove.text());
+    assert.equal((await otherMove.json()).data.reasonCode, 'NOT_A_PARTICIPANT');
+    assert.deepEqual(await readGame(other.id), otherBefore);
+    t.diagnostic('Simulated lab sessions: anonymous Online state and game reads require auth. Nonparticipant cannot see or move the other pairing.');
+
     async function open(page, id = main.id) {
         const hub = page.url().endsWith('/tournaments/daily');
         if (hub) await page.getByRole('link', { name: 'Open My Daily games' }).click();
@@ -84,6 +130,7 @@ test('two isolated Daily profiles play, reopen, resign and adjudicate a separate
         await expect(page.locator('#connection-label')).toHaveText('Connected');
         const row = page.locator('.daily-game-row[data-game-id="' + id + '"]');
         await expect(row).toContainText(page === white.page ? 'White ·' : 'Black ·');
+        await expect(page.locator('#games-panel-daily').getByText('Not enabled', { exact: true })).toBeHidden();
         const result = await command(page, 'daily.sync', () => row.press('Enter'));
         await expect(page.locator('#game-view')).toBeVisible();
         return result.data.data.state.daily.game;
@@ -108,6 +155,9 @@ test('two isolated Daily profiles play, reopen, resign and adjudicate a separate
     assert.ok(Date.parse(stored.move_deadline_at) > Date.now());
 
     await black.page.getByRole('link', { name: 'Sign out' }).click();
+    await black.page.goto(origin + '/online?games=daily');
+    await expect(black.page.getByText('Sign in to see your Daily games')).toBeVisible();
+    await expect(black.page.locator('.daily-game-row')).toHaveCount(0);
     await black.context.close();
     black = await profile('b');
     for (const { page } of [white, black]) {

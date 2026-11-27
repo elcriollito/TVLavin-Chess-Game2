@@ -64,7 +64,7 @@ const model = {
     signInPromptOpener: null, signInRedirecting: false,
     guestSession: null, guestStarting: false, pendingGameCommand: null,
     selectedTab: 'new', selectedLobbyView: 'players', muteInvitationPopups: false, preferenceEpoch: 0,
-    setupOpener: null, arena: null, daily: null, recurring: null, weeklySeries: null, selectedTournamentId: null, directoryOpener: null,
+    setupOpener: null, arena: null, daily: null, dailyLoad: 'loading', recurring: null, weeklySeries: null, selectedTournamentId: null, directoryOpener: null,
     tournamentRealtime: null, tournamentRealtimeId: null, tournamentRealtimeEpoch: 0,
     selectedArenaContext: 'standings', selectedDirectoryView: 'current', arenaBusy: false,
     tournamentIntent: location.pathname === '/online/tournaments' && PAGE_PARAMS.get('directory') === '1',
@@ -118,7 +118,10 @@ async function boot() {
     setConnection('reconnecting', 'Connecting');
     try {
         model.config = await api.config();
-        if (!model.config.enabled) return renderUnavailable('Online play is not available right now.');
+        if (!model.config.enabled) {
+            renderDailyGames();
+            return renderUnavailable('Online play is not available right now.');
+        }
         configureCapabilities(model.config.capabilities || {});
         if (model.config.capabilities?.guestPlay === true) {
             model.guestSession = await createOnlineGuestSession(model.config.realtime);
@@ -137,6 +140,8 @@ async function boot() {
         await loadLobbyPreferences(memberAuth);
         renderSignedOut();
     } catch (error) {
+        model.dailyLoad = 'error';
+        renderDailyGames();
         handleError(error, 'The playing room could not be reached.');
     } finally {
         model.bootSettled = true;
@@ -172,9 +177,7 @@ function configureCapabilities(capabilities) {
     const arenaEnabled = capabilities.arenaS001 === true;
     ui.arenaDirectory.hidden = !arenaEnabled;
     const dailyEnabled = capabilities.dailyTournaments === true;
-    $('games-daily-status').textContent = dailyEnabled ? 'Available' : 'Disabled';
-    $('games-daily-unavailable').hidden = dailyEnabled;
-    $('games-daily-list').hidden = !dailyEnabled;
+    renderDailyGames();
     const dailyOption = $('arena-create-type').querySelector('option[value="daily"]');
     dailyOption.disabled = !dailyEnabled;
     const ratedOption = $('arena-create-rating').querySelector('option[value="rated"]');
@@ -201,6 +204,11 @@ async function handleAuthChange(nextAuth) {
 
     const previousUserId = previousAuth?.isSignedIn ? previousAuth.userId : null;
     const nextUserId = nextAuth?.isSignedIn ? nextAuth.userId : null;
+    if (previousUserId !== nextUserId) {
+        model.daily = null;
+        model.dailyLoad = nextUserId ? 'loading' : 'signed-out';
+        renderDailyGames();
+    }
     if (!nextUserId) {
         stopPolling();
         await disconnectRealtime();
@@ -217,6 +225,8 @@ async function handleAuthChange(nextAuth) {
         try {
             await activateIdentity(nextAuth, 'auth-change');
         } catch (error) {
+            model.dailyLoad = 'error';
+            renderDailyGames();
             handleError(error, 'The playing room could not be reached.');
         }
         return;
@@ -1665,13 +1675,23 @@ async function syncState(reason = 'poll') {
 }
 
 async function fetchCanonicalState(reason) {
+    const auth = model.auth;
     if (reason !== 'poll') setConnection('reconnecting', 'Syncing');
     try {
         const envelope = await api.state();
-        applyState(envelope.data?.state);
+        if (auth?.userId !== model.auth?.userId) return false;
+        const state = envelope.data?.state;
+        if (model.config?.capabilities?.dailyTournaments && !auth?.isGuest && !state?.daily) {
+            model.dailyLoad = 'error';
+            renderDailyGames();
+        }
+        applyState(state);
         setConnection('online', 'Connected');
         return true;
     } catch (error) {
+        if (auth?.userId !== model.auth?.userId) return false;
+        model.dailyLoad = 'error';
+        renderDailyGames();
         setConnection('offline', 'Offline');
         if (reason !== 'poll') handleError(error, 'Connection lost. Your board will resync automatically.');
         return false;
@@ -1681,6 +1701,7 @@ async function fetchCanonicalState(reason) {
 function applyState(state, options = {}) {
     if (!state) return;
     const openedDaily = state.daily?.game;
+    if (state.daily && model.auth?.isSignedIn) model.dailyLoad = 'ready';
     if (!Object.hasOwn(state, 'arena') && model.arena) state = { ...state, arena: model.arena };
     if (!Object.hasOwn(state, 'daily') && model.daily) state = { ...state, daily: model.daily };
     if (!Object.hasOwn(state, 'recurring') && model.recurring) state = { ...state, recurring: model.recurring };
@@ -1731,7 +1752,7 @@ function applyState(state, options = {}) {
     model.recurring = state.recurring || null;
     configureTournamentPermissions(state.permissions);
     renderArena(model.arena);
-    renderDailyGames(model.daily);
+    renderDailyGames();
     updateReturnToGameControl();
     renderPlayers(state.players || [], state.challenges || []);
     renderChallengeNotice(state.challenges || []);
@@ -1999,19 +2020,46 @@ function renderGames(games) {
     });
 }
 
-function renderDailyGames(daily) {
+function renderDailyGames() {
     const list = $('games-daily-list');
-    if (!list || list.hidden) return;
-    const games = [...(daily?.games || []), ...(daily?.recentGames || [])];
-    list.replaceChildren();
-    if (!games.length) {
+    const status = $('games-daily-status');
+    const enabled = model.config?.capabilities?.dailyTournaments === true;
+    status.textContent = model.config ? (enabled ? 'Available' : 'Disabled')
+        : model.dailyLoad === 'error' ? 'Unavailable' : 'Loading';
+
+    function showMessage(title, copy, kicker) {
         const empty = document.createElement('div'); empty.className = 'games-state';
         const icon = document.createElement('span'); icon.setAttribute('aria-hidden', 'true'); icon.textContent = '▷';
-        const kicker = document.createElement('p'); kicker.textContent = 'NO DAILY GAMES';
-        const title = document.createElement('h3'); title.textContent = 'Your correspondence board is clear';
-        const copy = document.createElement('small'); copy.textContent = 'Join a Daily tournament to receive group pairings.';
-        empty.append(icon, kicker, title, copy); list.append(empty); return;
+        const heading = document.createElement('h3'); heading.textContent = title;
+        empty.append(icon);
+        if (kicker) {
+            const label = document.createElement('p'); label.textContent = kicker; empty.append(label);
+        }
+        empty.append(heading);
+        if (copy) {
+            const detail = document.createElement('small'); detail.textContent = copy; empty.append(detail);
+        }
+        list.classList.remove('daily-games-list');
+        list.replaceChildren(empty);
     }
+
+    if (model.config && !enabled) {
+        return showMessage('Daily Games', 'Daily tournaments are disabled on this server.', 'Not enabled');
+    }
+    if (model.dailyLoad === 'signed-out' || model.auth?.isGuest) {
+        return showMessage('Sign in to see your Daily games');
+    }
+    if (model.dailyLoad === 'error') {
+        return showMessage('Daily games could not be loaded', 'Try again when the connection is restored.');
+    }
+    if (model.dailyLoad !== 'ready') return showMessage('Loading Daily games');
+
+    const games = [...(model.daily?.games || []), ...(model.daily?.recentGames || [])];
+    if (!games.length) {
+        return showMessage('No Daily games', 'Join a Daily tournament to receive group pairings.');
+    }
+    list.classList.add('daily-games-list');
+    list.replaceChildren();
     games.forEach(game => {
         const color = playerColor(game);
         const opponent = color === 'white' ? game.black_display_name : game.white_display_name;
@@ -2449,6 +2497,8 @@ function renderSignedOut() {
     clearAccessDenied();
     clearTimeout(model.challengeExpiryTimer);
     model.state = null;
+    model.daily = null;
+    model.dailyLoad = 'signed-out';
     model.game = null;
     model.pendingMove = null;
     model.signInRedirecting = false;
@@ -2607,6 +2657,9 @@ function renderAccessDenied(error) {
     model.state = null;
     model.game = null;
     model.arena = null;
+    model.daily = null;
+    model.dailyLoad = 'error';
+    renderDailyGames();
     model.pendingMove = null;
     stopPolling();
     void disconnectRealtime();

@@ -140,14 +140,15 @@
 
                     <section id="panel-games" role="tabpanel" aria-labelledby="tab-games" data-panel="games" hidden>
                         <div class="games-subtabs" role="tablist" aria-label="Game categories">
-                            <button id="games-tab-daily" role="tab" aria-selected="true" aria-controls="games-panel-daily" data-games-tab="daily">Daily Games <small id="games-daily-status">Disabled</small></button>
+                            <button id="games-tab-daily" role="tab" aria-selected="true" aria-controls="games-panel-daily" data-games-tab="daily">Daily Games <small id="games-daily-status">Loading</small></button>
                             <button id="games-tab-history" role="tab" aria-selected="false" aria-controls="games-panel-history" data-games-tab="history" tabindex="-1">Game History</button>
                             <button id="games-tab-watch" role="tab" aria-selected="false" aria-controls="games-panel-watch" data-games-tab="watch" tabindex="-1">Watch Games <small id="games-watch-status">Coming soon</small></button>
                         </div>
                         <div class="games-context">
                             <section id="games-panel-daily" role="tabpanel" aria-labelledby="games-tab-daily" data-games-panel="daily">
-                                <div id="games-daily-unavailable" class="games-state"><span aria-hidden="true">▷</span><p>NOT ENABLED</p><h3>Daily Games</h3><small>Correspondence tournaments are independently gated in this environment.</small></div>
-                                <div id="games-daily-list" class="daily-games-list" hidden aria-live="polite"></div>
+                                <div id="games-daily-list" aria-live="polite">
+                                    <div class="games-state"><h3>Loading Daily games</h3></div>
+                                </div>
                             </section>
                             <section id="games-panel-history" role="tabpanel" aria-labelledby="games-tab-history" data-games-panel="history" hidden>
                                 <div id="games-list" class="empty-state empty-state--compact"><strong>No games yet</strong><p>Your first online game will be saved automatically.</p></div>
