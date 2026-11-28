@@ -756,8 +756,8 @@
         en: Object.freeze({
             'openingdb.metaTitle': 'Chess Opening Explorer & Database | CAISSA Chess',
             'openingdb.metaDescription': 'Explore chess openings on an interactive board with real-game continuation statistics, Stockfish analysis, ECO identification, and line-based game discovery.',
-            'openingdb.eyebrow': 'Study • Compare • Understand', 'openingdb.title': 'Opening Explorer',
-            'openingdb.intro': 'Play a line on the board to compare real-game continuations, identify its ECO family, and examine the position with Stockfish.',
+            'openingdb.eyebrow': 'Study • Compare • Understand', 'openingdb.title': 'Chess Opening Explorer',
+            'openingdb.intro': 'Explore our free online chess database move by move with the CAISSA Opening Explorer. Compare game statistics for each continuation, discover opening variations, and study chess openings with ECO codes and Stockfish analysis.',
             'openingdb.aria.boardSection': 'Opening board', 'openingdb.aria.board': 'Opening database board',
             'openingdb.aria.workspace': 'Opening explorer workspace', 'openingdb.aria.ecoBrowse': 'Browse ECO opening codes',
             'openingdb.aria.workspaceTabs': 'Opening workspace', 'openingdb.aria.engineControls': 'Engine analysis controls',
@@ -929,8 +929,8 @@
         es: Object.freeze({
             'openingdb.metaTitle': 'Explorador y base de datos de aperturas | CAISSA Chess',
             'openingdb.metaDescription': 'Explora aperturas en un tablero interactivo con estadísticas de partidas reales, análisis Stockfish, identificación ECO y búsqueda de partidas por línea.',
-            'openingdb.eyebrow': 'Estudia • Compara • Comprende', 'openingdb.title': 'Explorador de aperturas',
-            'openingdb.intro': 'Juega una línea en el tablero para comparar continuaciones de partidas reales, identificar su familia ECO y examinar la posición con Stockfish.',
+            'openingdb.eyebrow': 'Estudia • Compara • Comprende', 'openingdb.title': 'Explorador de aperturas de ajedrez',
+            'openingdb.intro': 'Explora nuestra base de datos de ajedrez online gratuita jugada a jugada con el Explorador de Aperturas de CAISSA. Compara las estadísticas de cada continuación, descubre variantes y estudia aperturas con códigos ECO y análisis de Stockfish.',
             'openingdb.aria.boardSection': 'Tablero de aperturas', 'openingdb.aria.board': 'Tablero de la base de datos de aperturas',
             'openingdb.aria.workspace': 'Área del explorador de aperturas', 'openingdb.aria.ecoBrowse': 'Explorar códigos de aperturas ECO',
             'openingdb.aria.workspaceTabs': 'Área de trabajo de aperturas', 'openingdb.aria.engineControls': 'Controles de análisis del motor',
@@ -1102,8 +1102,8 @@
         pt: Object.freeze({
             'openingdb.metaTitle': 'Explorador e banco de dados de aberturas | CAISSA Chess',
             'openingdb.metaDescription': 'Explore aberturas em um tabuleiro interativo com estatísticas de partidas reais, análise Stockfish, identificação ECO e busca de partidas por linha.',
-            'openingdb.eyebrow': 'Estude • Compare • Compreenda', 'openingdb.title': 'Explorador de aberturas',
-            'openingdb.intro': 'Jogue uma linha no tabuleiro para comparar continuações de partidas reais, identificar sua família ECO e examinar a posição com o Stockfish.',
+            'openingdb.eyebrow': 'Estude • Compare • Compreenda', 'openingdb.title': 'Explorador de aberturas de xadrez',
+            'openingdb.intro': 'Explore nosso banco de dados de xadrez online gratuito lance a lance com o Explorador de Aberturas da CAISSA. Compare as estatísticas de cada continuação, descubra variantes e estude aberturas com códigos ECO e análise do Stockfish.',
             'openingdb.aria.boardSection': 'Tabuleiro de aberturas', 'openingdb.aria.board': 'Tabuleiro do banco de dados de aberturas',
             'openingdb.aria.workspace': 'Área do explorador de aberturas', 'openingdb.aria.ecoBrowse': 'Explorar códigos de aberturas ECO',
             'openingdb.aria.workspaceTabs': 'Área de trabalho de aberturas', 'openingdb.aria.engineControls': 'Controles de análise do motor',

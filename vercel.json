@@ -1,6 +1,7 @@
 {
   "outputDirectory": ".",
   "functions": {
+    "api/legacy-shell.js": { "includeFiles": "index.html" },
     "api/insights/**/*.js": { "maxDuration": 30, "includeFiles": "index.html" },
     "api/stripe/webhook.js": {
       "maxDuration": 10
@@ -49,6 +50,8 @@
     { "source": "/home.html", "destination": "/", "permanent": true },
     { "source": "/blog/", "destination": "/blog", "permanent": true },
     { "source": "/blog/:slug/", "destination": "/blog/:slug", "permanent": true },
+    { "source": "/blog/:slug/index.html", "destination": "/blog/:slug", "permanent": true },
+    { "source": "/online/", "destination": "/online", "permanent": true },
     { "source": "/yahoo-classic/", "destination": "/yahoo-classic", "permanent": true },
     { "source": "/play/beta", "destination": "/play", "permanent": true },
     { "source": "/play/beta/games", "destination": "/play/games", "permanent": true },
@@ -126,15 +129,15 @@
     { "source": "/game-library/champions/replay", "destination": "/championship-replay.html" },
     { "source": "/game-library/champions", "destination": "/game-library-champions.html" },
     { "source": "/game-library/champions/", "destination": "/game-library-champions.html" },
-    { "source": "/academy", "destination": "/index.html" },
+    { "source": "/academy", "destination": "/api/legacy-shell?route=academy" },
     { "source": "/insights", "destination": "/index.html" },
-    { "source": "/fics", "destination": "/index.html" },
-    { "source": "/analyze", "destination": "/index.html" },
-    { "source": "/spectator-tv", "destination": "/index.html" },
-    { "source": "/arena", "destination": "/index.html" },
-    { "source": "/cheater-insight", "destination": "/index.html" },
+    { "source": "/fics", "destination": "/api/legacy-shell?route=fics" },
+    { "source": "/analyze", "destination": "/api/legacy-shell?route=analyze" },
+    { "source": "/spectator-tv", "destination": "/api/legacy-shell?route=spectator-tv" },
+    { "source": "/arena", "destination": "/api/legacy-shell?route=arena" },
+    { "source": "/cheater-insight", "destination": "/api/legacy-shell?route=cheater-insight" },
     { "source": "/game-library", "destination": "/game-library.html" },
-    { "source": "/history", "destination": "/index.html" },
+    { "source": "/history", "destination": "/api/legacy-shell?route=history" },
     { "source": "/dos-chess", "destination": "/index.html" },
     { "source": "/play/beta/invite", "destination": "/play-v2-unavailable.html" },
     { "source": "/play/beta/:path*", "destination": "/play-v2-unavailable.html" },
@@ -300,7 +303,7 @@
       "headers": [
         { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://*.clerk.accounts.dev https://clerk.caissa-chess.org https://challenges.cloudflare.com https://*.protect.clerk.com; script-src-elem 'self' https://cdn.jsdelivr.net https://*.clerk.accounts.dev https://clerk.caissa-chess.org https://*.protect.clerk.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://img.clerk.com https://images.clerk.dev; font-src 'self'; connect-src 'self' https://*.clerk.accounts.dev https://clerk.caissa-chess.org https://api.clerk.com https://clerk-telemetry.com https://*.protect.clerk.com:* https://*.supabase.co wss://*.supabase.co; frame-src 'self' https://*.clerk.accounts.dev https://clerk.caissa-chess.org https://challenges.cloudflare.com https://*.protect.clerk.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" },
         { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "X-Robots-Tag", "value": "index, follow" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "no-referrer" }
       ]
@@ -321,7 +324,7 @@
         { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; script-src-elem 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' https://img.clerk.com data:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' https://api.chess.com https://lichess.org https://caissa-game-fetcher.elcriollito.workers.dev https://*.clerk.accounts.dev https://clerk.caissa-chess.org https://api.clerk.com https://clerk-telemetry.com; frame-src 'self' https://*.clerk.accounts.dev https://clerk.caissa-chess.org; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "X-Robots-Tag", "value": "index, follow" },
         { "key": "Referrer-Policy", "value": "no-referrer" }
       ]
     },

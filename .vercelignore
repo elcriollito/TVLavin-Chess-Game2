@@ -505,6 +505,7 @@
 !/api/_lib/insights-handlers.js
 !/api/_lib/insights-runtime.js
 !/api/_lib/insights-validation.js
+!/api/_lib/legacy-route-metadata.js
 !/api/_lib/lichess-games.js
 !/api/_lib/logger.js
 !/api/_lib/mentor-canary-policy.js
@@ -531,6 +532,7 @@
 !/api/_lib/play-beta-service.js
 !/api/_lib/play-beta-store.js
 !/api/_lib/play-gameplay-preview-config.js
+!/api/_lib/play-route-metadata.js
 !/api/_lib/play-v2-public-beta-document.js
 !/api/_lib/polyglot-builder.js
 !/api/_lib/public-identity.js
@@ -662,6 +664,7 @@
 !/api/insights/reports.js
 !/api/insights/reports/\[id\].js
 !/api/insights/status.js
+!/api/legacy-shell.js
 !/api/library/delete.js
 !/api/library/pull.js
 !/api/library/push.js

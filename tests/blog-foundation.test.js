@@ -107,6 +107,7 @@ test('Book Creator v0.3.1 release article preserves verified claims and authenti
   const pagePath = `blog/${slug}/index.html`;
   assert.ok(fs.existsSync(path.join(root, pagePath)), 'Book Creator article route is missing');
   const $ = load(read(pagePath));
+  assert.equal($('.blog-article-header > img').attr('class'), 'blog-article-image--uncropped');
   assert.equal($('link[rel="canonical"]').attr('href'), `${production}/blog/${slug}`);
   assert.equal($('a[href="/downloads"]').length >= 1, true);
   assert.equal($('a[href="/tools/polyglot"]').length >= 1, true);

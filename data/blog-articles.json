@@ -20,6 +20,7 @@
       "publishedDate": "2026-11-09",
       "modifiedDate": "2026-11-09",
       "featuredImage": "/assets/blog/caissa-book-creator-v031-carlsen.webp",
+      "featuredImageClass": "blog-article-image--uncropped",
       "featuredImageAlt": "CAISSA Book Creator v0.3.1 generating a Polyglot BIN opening book from a Carlsen PGN collection, showing completed progress and build statistics",
       "featuredImageWidth": 1920,
       "featuredImageHeight": 1020,

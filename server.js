@@ -14,6 +14,8 @@ import {
   injectPlayGameplayPreviewMarker,
   resolvePlayGameplayDeploymentConfig
 } from './api/_lib/play-gameplay-preview-config.js';
+import { applyPlayRouteMetadata } from './api/_lib/play-route-metadata.js';
+import { applyLegacyRouteMetadata, legacyRouteHeaders } from './api/_lib/legacy-route-metadata.js';
 import { createScannerBetaHttpAdapter } from './tools/scanner-beta-feedback/http-adapter.mjs';
 import { createBetaProgramService } from './api/_lib/beta-program-service.js';
 import { renderBetaCenter, renderBetaDenied } from './api/_lib/beta-center-document.js';
@@ -745,6 +747,12 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/blog') {
     filePath = './blog/index.html';
   }
+  const blogIndexAlias = pathname.match(/^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)\/index\.html$/);
+  if (blogIndexAlias && (req.method === 'GET' || req.method === 'HEAD')) {
+    res.writeHead(308, { Location: `/blog/${blogIndexAlias[1]}`, 'Cache-Control': 'public, max-age=3600' });
+    res.end();
+    return;
+  }
   if (pathname === '/scanner' || pathname === '/scanner/') {
     filePath = './scanner/index.html';
   }
@@ -775,12 +783,18 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/mentor' || pathname === '/mentor/') {
     filePath = './mentor.html';
   }
+  if (pathname === '/online/' && (req.method === 'GET' || req.method === 'HEAD')) {
+    res.writeHead(308, { Location: '/online', 'Cache-Control': 'public, max-age=3600' });
+    res.end();
+    return;
+  }
   if (pathname === '/online' || pathname === '/online/'
     || pathname === '/online/tournament-demo' || pathname === '/online/tournaments') {
     filePath = './online.html';
     res.setHeader('Content-Security-Policy', ONLINE_CSP);
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    res.setHeader('X-Robots-Tag', pathname === '/online' || pathname === '/online/'
+      ? 'index, follow' : 'noindex, nofollow, noarchive');
   }
   if (pathname === '/puzzles' || pathname === '/puzzles/') {
     filePath = './puzzles.html';
@@ -818,6 +832,10 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/fics' && mobileHqaFicsRelayEnabled) {
       res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     }
+  }
+  const legacyMetadataHeaders = legacyRouteHeaders(pathname);
+  if (legacyMetadataHeaders) {
+    for (const [name, value] of Object.entries(legacyMetadataHeaders)) res.setHeader(name, value);
   }
   if (pathname === '/game-library' || pathname === '/game-library/') {
     filePath = './game-library.html';
@@ -933,6 +951,12 @@ const server = http.createServer(async (req, res) => {
       let servedContent = betaEntry.authorized && mimeType === 'text/html'
         ? injectPlayGameplayPreviewMarker(content.toString('utf8'), resolvePlayGameplayDeploymentConfig(process.env))
         : content;
+      if (betaEntry.authorized && mimeType === 'text/html') {
+        servedContent = applyPlayRouteMetadata(servedContent.toString('utf8'), pathname);
+      }
+      if (legacyMetadataHeaders && mimeType === 'text/html') {
+        servedContent = applyLegacyRouteMetadata(servedContent.toString('utf8'), pathname);
+      }
       if (pathname === '/fics' && mimeType === 'text/html') {
         servedContent = injectMobileHqaFicsRelayMarker(servedContent.toString('utf8'), mobileHqaFicsRelayEnabled);
       }

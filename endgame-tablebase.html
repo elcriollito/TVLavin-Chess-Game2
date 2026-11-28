@@ -4,9 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b111b">
-  <meta name="description" content="Explore chess endgames and analyze positions with Syzygy tablebases.">
-  <meta name="robots" content="noindex, nofollow">
-  <title>CAISSA Endgame Tablebase</title>
+  <meta name="description" content="Analyze chess endgames with Syzygy tablebases, inspect winning, drawing, and losing moves, and explore exact play for positions with seven pieces or fewer.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.caissa-chess.org/endgame-tablebase">
+  <title>Chess Endgame Tablebase | Syzygy Analysis | CAISSA</title>
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.caissa-chess.org/endgame-tablebase">
+  <meta property="og:title" content="Chess Endgame Tablebase | Syzygy Analysis | CAISSA">
+  <meta property="og:description" content="Explore exact Syzygy results and moves for chess endgames with seven pieces or fewer.">
+  <meta property="og:image" content="https://www.caissa-chess.org/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Chess Endgame Tablebase | Syzygy Analysis | CAISSA">
+  <meta name="twitter:description" content="Explore exact Syzygy results and moves for chess endgames with seven pieces or fewer.">
   <link rel="icon" href="/favicon.ico?v=4">
   <link rel="stylesheet" href="/styles.css?v=2.0.16">
   <link rel="stylesheet" href="/css/caissa-standalone-sidebar.css?v=1.2.0">
@@ -25,7 +34,7 @@
     </div>
     <div class="caissa-standalone-content">
       <main class="tb-main">
-        <header class="tb-header"><div><p class="tb-eyebrow">Endgame lab · Syzygy</p><h1>CAISSA Endgame Tablebase</h1></div><span class="tb-coverage">Syzygy · 7 pieces or fewer</span></header>
+        <header class="tb-header"><div><p class="tb-eyebrow">Endgame lab · Syzygy</p><h1>CAISSA Endgame Tablebase</h1><p class="tb-intro">Set up or load a position to see whether it is won, drawn, or lost and compare exact tablebase moves for endgames with seven pieces or fewer.</p></div><span class="tb-coverage">Syzygy · 7 pieces or fewer</span></header>
         <form id="fen-form" class="tb-fen-form"><label for="fen-input">Position FEN</label><div><input id="fen-input" name="fen" spellcheck="false" autocomplete="off" aria-describedby="fen-error"><button type="submit">Load position</button></div><p id="fen-error" role="alert"></p></form>
         <section class="tb-workspace" aria-label="Endgame tablebase workspace">
           <div class="tb-board-column"><div class="tb-board-head"><span id="side-to-move">White to move</span><button id="flip-board" type="button">Flip board</button></div><div id="tablebase-board" class="tb-board-frame"></div><div class="tb-board-foot"><span>Play a legal move or choose one from Moves.</span><span id="piece-count">—</span></div></div>
