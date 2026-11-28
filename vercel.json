@@ -28,10 +28,12 @@
     },
     "api/scanner/beta/recognize.js": {
       "maxDuration": 30,
+      "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32,linux/arm64}/**",
       "includeFiles": "{api/_private/scanner-beta-model/**,node_modules/onnxruntime-node/{package.json,dist/**,bin/napi-v6/linux/x64/**},node_modules/onnxruntime-common/{package.json,dist/cjs/**}}"
     },
     "api/scanner/public/recognize.js": {
       "maxDuration": 30,
+      "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32,linux/arm64}/**",
       "includeFiles": "{api/_private/scanner-beta-model/**,node_modules/onnxruntime-node/{package.json,dist/**,bin/napi-v6/linux/x64/**},node_modules/onnxruntime-common/{package.json,dist/cjs/**}}"
     },
     "api/scanner/feedback-review/page.js": {

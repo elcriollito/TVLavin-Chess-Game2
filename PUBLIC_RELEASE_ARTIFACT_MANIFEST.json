@@ -7096,7 +7096,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "150f98979a043b4805e4a68a9e34348295334bcf4e10a91153106768a1462690"
+      "sha256": "477ab99bf427e98264e85d73daa7e6012a28e3ac13f6e520cbc79b8ca5924e38"
     },
     {
       "path": "worker/stats-worker.js",
