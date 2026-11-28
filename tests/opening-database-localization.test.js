@@ -76,3 +76,8 @@ test('page adapter loads after the global catalog and runtime subscribes without
   assert.match(refreshBody, /renderGamesRows\(state\.gamesResults\)/);
   assert.match(refreshBody, /renderMoveReview\(\)/);
 });
+
+test('Opening Explorer keeps the same default meta description after localization', () => {
+  const htmlDescription = read('opening-database.html').match(/<meta name="description" content="([^"]+)"/)[1];
+  assert.equal(loadI18n().t('openingdb.metaDescription'), htmlDescription);
+});
