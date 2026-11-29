@@ -1,4 +1,5 @@
 {
+  "installCommand": "ONNXRUNTIME_NODE_INSTALL=skip npm ci",
   "outputDirectory": ".",
   "functions": {
     "api/legacy-shell.js": { "includeFiles": "index.html" },
