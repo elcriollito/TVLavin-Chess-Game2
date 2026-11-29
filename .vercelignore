@@ -493,6 +493,7 @@
 !/api/_lib/beta-program-store.js
 !/api/_lib/clerk-migration-verifiers.js
 !/api/_lib/credit-offers.js
+!/api/_lib/eco-catalog-route.js
 !/api/_lib/economic-event-validator.js
 !/api/_lib/economic-registry.js
 !/api/_lib/http-content-disposition.js
@@ -659,6 +660,7 @@
 !/api/cron/mentor-economic-maintenance.js
 !/api/eae011.js
 !/api/eae016.js
+!/api/eco-catalog.js
 !/api/insights/datasets.js
 !/api/insights/engine-check.js
 !/api/insights/reports.js
@@ -1336,6 +1338,8 @@
 !/js/play/performance/play-prefetch-policy.js
 !/js/play/play-board-projection.js
 !/js/play/play-route-controller.js
+!/js/play/play-route-document.js
+!/js/play/play-route-metadata.js
 !/js/play/play-share-dialog.js
 !/js/play/play-v2-beta-entry-gate.js
 !/js/play/play-v2-beta-entry.js

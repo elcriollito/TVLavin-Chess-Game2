@@ -3,6 +3,7 @@ import {
   serializeCanonicalText,
   writeCanonicalText
 } from './lib/canonical-text.mjs';
+import { PLAY_ROUTE_METADATA, renderPlayRouteHeading } from '../api/_lib/play-route-metadata.js';
 
 const sourcePath = new URL('../index.html', import.meta.url);
 const outputPath = new URL('../play-v2.html', import.meta.url);
@@ -10,8 +11,7 @@ const publicBetaOutputPath = new URL('../play-v2-public-beta.html', import.meta.
 const publicBetaDocumentModulePath = new URL('../api/_lib/play-v2-public-beta-document.js', import.meta.url);
 const unavailableOutputPath = new URL('../play-v2-unavailable.html', import.meta.url);
 const promotionQaOutputPath = new URL('../play-v2-promotion-qa.html', import.meta.url);
-const publicPlayTitle = 'Play Chess Online | CAISSA Chess';
-const publicPlayDescription = 'Play chess online with CAISSA Games, Bots and Coach modes, then review your game and continue training.';
+const { title: publicPlayTitle, description: publicPlayDescription } = PLAY_ROUTE_METADATA['/play'];
 const publicPlayUrl = 'https://www.caissa-chess.org/play';
 const publicPlayImage = 'https://www.caissa-chess.org/og-image.png';
 const publicPlayStructuredData = `<script type="application/ld+json">
@@ -210,12 +210,15 @@ const publicBetaHtml = html
     `    <meta name="twitter:image" content="${publicPlayImage}">`)
   .replace('<meta name="robots" content="noindex, nofollow">', '<meta name="robots" content="index, follow">')
   .replace('data-caissa-play-v2-entry="qa-only"', 'data-caissa-play-v2-entry="official"')
+  .replace(/<(\/?)h1\b/g, '<$1h2')
+  .replace('<main id="mainContent" class="content-area" tabindex="-1">', match => `${match}\n            ${renderPlayRouteHeading('/play')}`)
   .replaceAll('data-navigation-mode="application"', 'data-navigation-mode="routes"')
   .replace('<script src="js/play/play-v2-beta-entry.js?v=1.0.0"></script>',
     '<script src="js/play/play-v2-public-beta-policy.js?v=1.0.0"></script>')
   .replace(/\s*<script src="js\/play\/play-v2-invite-client\.js\?v=1\.0\.0"><\/script>/, '')
   .replace('</head>', `    ${publicPlayStructuredData}\n    <script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script>\n</head>`)
-  .replace('</body>', '    <script src="js/play/play-v2-public-beta-ui.js?v=1.0.0"></script>\n</body>')
+  .replace('</body>', '    <script src="js/play/play-v2-public-beta-ui.js?v=1.0.0"></script>\n' +
+    '    <script type="module" src="/js/play/play-route-document.js"></script>\n</body>')
   .replace(/[ \t]+(?=\r?$)/gm, '');
 for (const required of ['data-caissa-play-v2-entry="official"', `href="${publicPlayUrl}"`, `property="og:url" content="${publicPlayUrl}"`,
   `name="twitter:url" content="${publicPlayUrl}"`, `"@id": "${publicPlayUrl}#webpage"`, 'play-v2-public-beta-policy.js', 'play-v2-public-beta-ui.js']) {

@@ -1,0 +1,34 @@
+export const PLAY_ROUTE_METADATA = Object.freeze({
+  '/play': Object.freeze({
+    mode: 'play',
+    heading: 'Play Chess Online',
+    intro: 'Choose Games, Bots, or Coach and start playing on the CAISSA board.',
+    title: 'Play Chess Online | CAISSA Chess',
+    description: 'Play chess online with CAISSA Games, Bots and Coach modes, then review your game and continue training.'
+  }),
+  '/play/games': Object.freeze({
+    mode: 'games',
+    heading: 'Play Chess Games',
+    intro: 'Choose your game settings and start a chess game.',
+    title: 'Play Chess Online | CAISSA Chess',
+    description: 'Start a chess game in CAISSA Games, choose your settings, play on the board, and continue to a post-game review.'
+  }),
+  '/play/bots': Object.freeze({
+    mode: 'bots',
+    heading: 'Play Chess Against Bots',
+    intro: 'Pick a bot and difficulty, then review your game move by move.',
+    title: 'Play Chess Bots Online | CAISSA Chess',
+    description: 'Play chess against CAISSA bots with selectable strength and game settings, then review the completed game move by move.'
+  }),
+  '/play/coach': Object.freeze({
+    mode: 'coach',
+    heading: 'Play Chess with Coach',
+    intro: 'Play a guided game and review key positions in Analyzer.',
+    title: 'Play Chess with Coach Guidance | CAISSA Chess',
+    description: 'Play a guided chess game with CAISSA Coach prompts, then review key moments and continue the position in Analyzer.'
+  })
+});
+
+export function playRouteCanonical(pathname) {
+  return `https://www.caissa-chess.org${pathname === '/play/games' ? '/play' : pathname}`;
+}
