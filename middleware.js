@@ -14,13 +14,11 @@ import {
     resolvePlayGameplayDeploymentConfig
 } from './api/_lib/play-gameplay-preview-config.js';
 import { applyPlayRouteMetadata } from './api/_lib/play-route-metadata.js';
-import { isEcoCatalogPath } from './api/_lib/eco-catalog-route.js';
 
 export const config = {
     matcher: [
         '/',
         '/api/endgame/private-run-availability',
-        '/eco/:code*',
         '/play',
         '/play/:path*',
         '/play/beta/:path*',
@@ -68,12 +66,6 @@ function resolveVercelPlayEnvironment(environment) {
 
 export default function middleware(request) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/eco/') && !isEcoCatalogPath(url.pathname)) {
-        return new Response('ECO code not found', {
-            status: 404,
-            headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, follow' }
-        });
-    }
     if ((url.pathname === '/index.html' || url.pathname === '/home.html')
         && (request.method === 'GET' || request.method === 'HEAD')) {
         return Response.redirect(new URL('/', url), 308);

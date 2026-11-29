@@ -3,6 +3,7 @@
   "outputDirectory": ".",
   "functions": {
     "api/legacy-shell.js": { "includeFiles": "index.html" },
+    "api/eco-catalog.js": { "includeFiles": "{eco.html,public/data/eco/eco_codes.json}" },
     "api/insights/**/*.js": { "maxDuration": 30, "includeFiles": "index.html" },
     "api/stripe/webhook.js": {
       "maxDuration": 10
@@ -107,7 +108,7 @@
     { "source": "/endgame-tablebase", "destination": "/endgame-tablebase.html" },
     { "source": "/endgame-tablebase/", "destination": "/endgame-tablebase.html" },
     { "source": "/eco", "destination": "/eco.html" },
-    { "source": "/eco/:code([A-Ea-e][0-9][0-9])", "destination": "/eco.html" },
+    { "source": "/eco/:code", "destination": "/api/eco-catalog?code=:code" },
     { "source": "/tools/polyglot", "destination": "/polyglot.html" },
     { "source": "/gif-maker", "destination": "/gif-maker.html" },
     { "source": "/gif-maker/", "destination": "/gif-maker.html" },

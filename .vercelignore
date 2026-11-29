@@ -660,6 +660,7 @@
 !/api/cron/mentor-economic-maintenance.js
 !/api/eae011.js
 !/api/eae016.js
+!/api/eco-catalog.js
 !/api/insights/datasets.js
 !/api/insights/engine-check.js
 !/api/insights/reports.js

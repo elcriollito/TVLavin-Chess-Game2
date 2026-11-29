@@ -48,7 +48,7 @@
     },
     {
       "path": "api/_lib/eco-catalog-route.js",
-      "sha256": "a0c7e204dba864ac27488adbdfa152d19afda1aef26bbc4e85a687c45ee4185e"
+      "sha256": "ebd63e92fcfcad81db4bfb9ef0e2616984ba47a7e574e9a689f1a36603c9bfb4"
     },
     {
       "path": "api/_lib/economic-event-validator.js",
@@ -713,6 +713,10 @@
     {
       "path": "api/eae016.js",
       "sha256": "69558e1cb675e31f206373402ecc7642f6c945cb4826bc84685aeafd487c509e"
+    },
+    {
+      "path": "api/eco-catalog.js",
+      "sha256": "2f8d822bff98524a97ab0f3bb462ea8da27e7188dc6c395d6d47b850459f9ea4"
     },
     {
       "path": "api/insights/datasets.js",
@@ -4144,7 +4148,7 @@
     },
     {
       "path": "middleware.js",
-      "sha256": "bd844202afeff09e09310a8d9307b192b5b2741c5e32999aaa84bf3369dbaff7"
+      "sha256": "a77fbbd70229ef41208f8d659915beec4c07d83fad3b7b1cd2075cfb69db0da7"
     },
     {
       "path": "online.html",
@@ -7120,7 +7124,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "eb4b430e6fe8ae7c853a8cb7645f048cb3cb31802c50b375c90703cca4f40318"
+      "sha256": "3bf2b270372a5491cc008bff5a15f728b217a246ad8b4fbd3fb27e43590db475"
     },
     {
       "path": "worker/stats-worker.js",
