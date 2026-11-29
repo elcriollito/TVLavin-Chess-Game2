@@ -35,8 +35,13 @@ test('Opening Database catalogs have exact EN ES PT key parity and no empty valu
   for (const locale of ['en', 'es', 'pt']) {
     for (const key of english) assert.ok(String(i18n.catalogs[locale][key]).trim(), `${locale}:${key}`);
   }
-  assert.equal(i18n.catalogs.es['openingdb.title'], 'Explorador de aperturas');
-  assert.equal(i18n.catalogs.pt['openingdb.title'], 'Explorador de aberturas');
+  assert.equal(i18n.catalogs.en['openingdb.title'], 'Chess Opening Explorer');
+  assert.equal(i18n.catalogs.es['openingdb.title'], 'Explorador de aperturas de ajedrez');
+  assert.equal(i18n.catalogs.pt['openingdb.title'], 'Explorador de aberturas de xadrez');
+  for (const locale of ['en', 'es', 'pt']) {
+    assert.match(i18n.catalogs[locale]['openingdb.intro'], /CAISSA/);
+    assert.match(i18n.catalogs[locale]['openingdb.intro'], /Stockfish/);
+  }
 });
 
 test('every Opening Database HTML and runtime translation reference resolves in all enabled catalogs', () => {
@@ -70,4 +75,9 @@ test('page adapter loads after the global catalog and runtime subscribes without
   assert.doesNotMatch(refreshBody, /initBoard|destroyBoard|startEngineAnalysis|loadDatasets|updatePositionView/);
   assert.match(refreshBody, /renderGamesRows\(state\.gamesResults\)/);
   assert.match(refreshBody, /renderMoveReview\(\)/);
+});
+
+test('Opening Explorer keeps the same default meta description after localization', () => {
+  const htmlDescription = read('opening-database.html').match(/<meta name="description" content="([^"]+)"/)[1];
+  assert.equal(loadI18n().t('openingdb.metaDescription'), htmlDescription);
 });

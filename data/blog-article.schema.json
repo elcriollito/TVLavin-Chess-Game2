@@ -20,6 +20,7 @@
     "publishedDate": {"type": "string", "format": "date"},
     "modifiedDate": {"type": ["string", "null"], "format": "date"},
     "featuredImage": {"type": "string", "pattern": "^/"},
+    "featuredImageClass": {"enum": ["blog-article-image--uncropped"]},
     "featuredImageAlt": {"type": "string", "minLength": 20, "maxLength": 180},
     "featuredImageWidth": {"type": "integer", "minimum": 600},
     "featuredImageHeight": {"type": "integer", "minimum": 400},

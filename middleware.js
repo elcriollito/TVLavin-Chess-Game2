@@ -13,6 +13,7 @@ import {
     injectPlayGameplayPreviewMarker,
     resolvePlayGameplayDeploymentConfig
 } from './api/_lib/play-gameplay-preview-config.js';
+import { applyPlayRouteMetadata } from './api/_lib/play-route-metadata.js';
 
 export const config = {
     matcher: [
@@ -125,7 +126,8 @@ export default function middleware(request) {
         const build = /^[a-f0-9]{7,40}$/i.test(process.env.VERCEL_GIT_COMMIT_SHA || '')
             ? process.env.VERCEL_GIT_COMMIT_SHA.toLowerCase() : 'unknown';
         const gameplayPreview = resolvePlayGameplayDeploymentConfig(process.env);
-        const document = injectPlayGameplayPreviewMarker(PLAY_V2_PUBLIC_BETA_DOCUMENT.replace(
+        const routeDocument = applyPlayRouteMetadata(PLAY_V2_PUBLIC_BETA_DOCUMENT, url.pathname);
+        const document = injectPlayGameplayPreviewMarker(routeDocument.replace(
             '</head>', `    <meta name="caissa-build" content="${build}">\n</head>`
         ), gameplayPreview);
         const headers = { ...playHeaders, 'X-Caissa-Gameplay-Provider': gameplayPreview.providerKey };

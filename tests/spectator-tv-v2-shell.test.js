@@ -13,7 +13,7 @@ const routePolicy = read('js/legacy-canonical-section-route-policy.js');
 const section = html.match(/<!-- SECTION: Spectator TV -->([\s\S]*?)<!-- SECTION: FICS/)[1];
 
 test('visible identity is Chess TV while the spectator-tv contract remains canonical', () => {
-    assert.match(section, /<h2 class="spectator-title">[\s\S]*?Chess TV<\/h2>/);
+    assert.match(section, /<h1 class="spectator-title">[\s\S]*?Chess TV<\/h1>/);
     assert.match(section, /aria-label="Chess TV controls"/);
     assert.doesNotMatch(section, /aria-label="Spectator TV/);
 
@@ -23,7 +23,7 @@ test('visible identity is Chess TV while the spectator-tv contract remains canon
     assert.match(navigationLinks[0], />Chess TV<\/span>/);
     assert.match(navigation, /id: 'spectator', label: 'Chess TV',[^\r\n]*route: '\/spectator-tv'/);
     assert.doesNotMatch(navigation, /route: '\/chess-tv'/);
-    assert.match(routePolicy, /'\/spectator-tv':[^\r\n]*title: 'Chess TV \| CAISSA Chess'/);
+    assert.match(routePolicy, /'\/spectator-tv':[^\r\n]*title: 'Watch Live Chess on FICS \| CAISSA Chess TV'/);
     assert.doesNotMatch(routePolicy, /'\/chess-tv'/);
 
     for (const id of ['spectatorSection', 'spectatorStage', 'spectatorWorkspace', 'spectatorBoard']) {
