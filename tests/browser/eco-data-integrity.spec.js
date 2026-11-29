@@ -108,6 +108,7 @@ test('FIRST/PREV/NEXT/LAST, keyboard, flip, and rapid navigation preserve exact 
   await expect(page.locator('#ecoReplayStatus')).toHaveText('1. d4 — Ply 1 of 10');
   await expect(page.locator('#ecoDetailMoves [aria-current="step"]')).toHaveText('d4');
 
+  await expect(board).toHaveAttribute('data-fen', 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1');
   const fenBeforeFlip = await board.getAttribute('data-fen');
   await page.locator('[data-action="flip"]').click();
   await expect(board).toHaveAttribute('data-fen', fenBeforeFlip);

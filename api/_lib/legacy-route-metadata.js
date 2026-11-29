@@ -1,6 +1,18 @@
 const origin = 'https://www.caissa-chess.org';
 
 export const LEGACY_ROUTE_METADATA = Object.freeze({
+  '/insights': Object.freeze({
+    title: 'Personal Chess Reports & Game Insights | CAISSA Chess',
+    description: 'Sign in to import games from Chess.com, Lichess, or a PGN file and generate a personal chess report with results and coaching recommendations.',
+    robots: 'noindex, follow',
+    initialSection: 'insightsSection'
+  }),
+  '/dos-chess': Object.freeze({
+    title: 'Classic MS-DOS Chess Games | CAISSA Chess',
+    description: 'Browse and filter a catalog of classic MS-DOS chess games, then open individual titles through external archive links to play in your browser.',
+    robots: 'index, follow',
+    initialSection: 'dosChessSection'
+  }),
   '/analyze': Object.freeze({
     title: 'Analyze Chess Games with Stockfish | CAISSA Chess',
     description: 'Import a PGN, set up a position, explore variations, and analyze chess games with Stockfish on the CAISSA analysis board.',
@@ -71,6 +83,11 @@ export function applyLegacyRouteMetadata(html, pathname) {
   output = replaceMeta(output, ['name', 'twitter:title'], metadata.title);
   output = replaceMeta(output, ['name', 'twitter:description'], metadata.description);
   output = replaceMeta(output, ['name', 'twitter:url'], canonical);
+  if (metadata.initialSection) {
+    output = output
+      .replace('id="yahooClassicSection" class="content-section active"', 'id="yahooClassicSection" class="content-section"')
+      .replace(`id="${metadata.initialSection}" class="content-section"`, `id="${metadata.initialSection}" class="content-section active"`);
+  }
   return replaceCanonical(output, canonical);
 }
 

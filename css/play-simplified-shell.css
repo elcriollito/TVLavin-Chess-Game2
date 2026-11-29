@@ -78,6 +78,22 @@ body[data-caissa-play-v2-entry="official"].caissa-simplified-play-active .conten
     padding-block: 0;
 }
 
+.play-route-heading {
+    padding: 0.25rem 1rem 0;
+}
+
+body .play-route-heading .caissa-simplified-shell__purpose {
+    margin: 0;
+    font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+    line-height: 1.2;
+}
+
+.play-route-heading p {
+    margin: 0.1rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.3;
+}
+
 @media (min-width: 769px) and (max-width: 1180px) {
     body[data-caissa-play-v2-entry="official"].caissa-simplified-play-active .app-container {
         grid-template-columns: 72px minmax(0, 1fr);

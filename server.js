@@ -16,6 +16,7 @@ import {
 } from './api/_lib/play-gameplay-preview-config.js';
 import { applyPlayRouteMetadata } from './api/_lib/play-route-metadata.js';
 import { applyLegacyRouteMetadata, legacyRouteHeaders } from './api/_lib/legacy-route-metadata.js';
+import { isEcoCatalogPath } from './api/_lib/eco-catalog-route.js';
 import { createScannerBetaHttpAdapter } from './tools/scanner-beta-feedback/http-adapter.mjs';
 import { createBetaProgramService } from './api/_lib/beta-program-service.js';
 import { renderBetaCenter, renderBetaDenied } from './api/_lib/beta-center-document.js';
@@ -626,6 +627,19 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  const canonicalAlias = {
+    '/opening-database.html': '/opening-database',
+    '/opening-database/': '/opening-database',
+    '/puzzles.html': '/puzzles',
+    '/online.html': '/online',
+    '/blog/index.html': '/blog'
+  }[pathname];
+  if (canonicalAlias) {
+    res.writeHead(308, { Location: canonicalAlias + url.search });
+    res.end();
+    return;
+  }
+
   if (pathname === '/yahoo-classic/' || (pathname === '/' && url.searchParams.get('section') === 'yahooClassic')) {
     res.writeHead(308, { Location: '/yahoo-classic' });
     res.end();
@@ -749,7 +763,7 @@ const server = http.createServer(async (req, res) => {
   }
   const blogIndexAlias = pathname.match(/^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)\/index\.html$/);
   if (blogIndexAlias && (req.method === 'GET' || req.method === 'HEAD')) {
-    res.writeHead(308, { Location: `/blog/${blogIndexAlias[1]}`, 'Cache-Control': 'public, max-age=3600' });
+    res.writeHead(308, { Location: `/blog/${blogIndexAlias[1]}${url.search}`, 'Cache-Control': 'public, max-age=3600' });
     res.end();
     return;
   }
@@ -904,7 +918,12 @@ const server = http.createServer(async (req, res) => {
     res.end();
     return;
   }
-  if (pathname === '/eco' || pathname.startsWith('/eco/')) {
+  if (pathname.startsWith('/eco/') && !isEcoCatalogPath(pathname)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, follow' });
+    res.end('ECO code not found');
+    return;
+  }
+  if (isEcoCatalogPath(pathname)) {
     filePath = './eco.html';
   }
   if (pathname === '/opening-database' || pathname === '/opening-database/') {

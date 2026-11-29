@@ -158,10 +158,10 @@
 
             const preview = element(betaEntry ? 'header' : 'div', 'caissa-simplified-shell__preview');
             if (betaEntry) {
-                const purpose = element('h1', 'caissa-simplified-shell__purpose');
-                purpose.textContent = 'Play';
-                preview.append(purpose);
                 if (!officialEntry) {
+                    const purpose = element('h1', 'caissa-simplified-shell__purpose');
+                    purpose.textContent = 'Play';
+                    preview.append(purpose);
                     const stageLabel = element('span', 'caissa-simplified-shell__stage');
                     stageLabel.textContent = 'Internal preview';
                     preview.append(stageLabel);

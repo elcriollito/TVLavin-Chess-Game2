@@ -5,7 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="js/play/mobile-initial-paint.js?v=1.0.0"></script>
-    <script src="js/mobile2-destination-header.js?v=1.2.0"></script>
     <meta name="caissa-production-release" content="caissa-production-2026-09-05">
 
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; script-src-elem 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' https://img.clerk.com data:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' https://api.chess.com https://lichess.org https://caissa-game-fetcher.elcriollito.workers.dev https://*.clerk.accounts.dev https://api.clerk.com https://clerk-telemetry.com; frame-src 'self' https://*.clerk.accounts.dev; object-src 'none'; base-uri 'self';">
@@ -73,8 +72,7 @@
     <link rel="stylesheet" href="/assets/vendor/font-awesome/css/all-6.4.0.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="styles.css?v=2.0.23">
     <link rel="stylesheet" href="css/caissa-standalone-sidebar.css?v=1.3.0">
-    <link rel="stylesheet" href="css/play-simplified-shell.css?v=1.49.0">
-    <link rel="stylesheet" href="css/mobile2-destination-header.css?v=1.2.0">
+    <link rel="stylesheet" href="css/play-simplified-shell.css?v=1.50.1">
     <link rel="stylesheet" href="css/play-visual-tokens.css?v=1.2.1">
     <link rel="stylesheet" href="css/play-visual-components.css?v=1.2.0">
     <link rel="stylesheet" href="css/mentor-floating-shell.css?v=1.0.0">
@@ -90,6 +88,8 @@
     <link rel="stylesheet" href="css/caissa-mobile-foundation.css?v=1.0.6">
     <link rel="stylesheet" href="css/caissa-primary-navigation-transition.css?v=1.0.0">
     <link rel="stylesheet" href="css/insights-account.css?v=2.0.0">
+    <link rel="stylesheet" href="css/mobile2-destination-header.css?v=1.2.0">
+    <script src="js/mobile2-destination-header.js?v=1.2.0"></script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -115,14 +115,14 @@
     <div id="app" class="app-container caissa-application-sidebar-host">
 
         <!-- Minimal Header (auth only - navigation lives in left sidebar) -->
-        <header class="header header-minimal">
+        <header class="header header-minimal" data-caissa-mobile2-header-host>
             <div class="header-content">
                 <!-- Empty left spacer for grid alignment -->
                 <div class="header-spacer"></div>
 
                 <!-- Center: Page context (optional, shown on mobile) -->
                 <div class="header-center">
-                    <span class="header-section-name" id="headerSectionName">CAISSA Classic</span>
+                    <span class="header-section-name" id="headerSectionName">CAISSA</span>
                 </div>
 
                 <!-- Right: Auth area -->
@@ -201,7 +201,7 @@
 
             <div class="nav-items" data-caissa-sidebar-body data-caissa-primary-groups data-caissa-sidebar-adapter="application" data-navigation-mode="routes"><div class="nav-destination-list" role="list"><div class="nav-list-item" role="listitem"><a href="/" class="nav-item" data-nav-key="home" aria-label="Home" data-caissa-i18n-aria-label="nav.item.home"><i class="fas fa-home" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.home">Home</span></a></div></div><section class="nav-group" aria-labelledby="caissa-nav-group-0">
                 <h2 class="nav-group-heading nav-label" id="caissa-nav-group-0" data-caissa-i18n="nav.group.playAndCompete">Play & Compete</h2>
-                <div class="nav-destination-list" role="list"><div class="nav-list-item" role="listitem"><a href="/play" class="nav-item active" data-nav-key="play" aria-label="Play" data-caissa-i18n-aria-label="nav.item.play" aria-current="page"><i class="fas fa-play-circle" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.play">Play</span></a></div><div class="nav-list-item" role="listitem"><a href="/online" class="nav-item" data-nav-key="online" aria-label="CAISSA Online" data-caissa-i18n-aria-label="nav.item.online"><i class="fas fa-users" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.online">CAISSA Online</span></a></div><div class="nav-list-item" role="listitem"><a href="/yahoo-classic" class="nav-item" data-nav-key="yahooClassic" aria-label="CAISSA Classic" data-caissa-i18n-aria-label="nav.item.yahooClassic"><i class="fas fa-window-restore" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.yahooClassic">CAISSA Classic</span></a></div><div class="nav-list-item" role="listitem"><a href="/fics" class="nav-item" data-nav-key="fics" aria-label="FICS" data-caissa-i18n-aria-label="nav.item.fics"><i class="fas fa-globe" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.fics">FICS</span></a></div><div class="nav-list-item" role="listitem"><a href="/play-online/playchess" class="nav-item" data-nav-key="playchess" aria-label="Playchess" data-caissa-i18n-aria-label="nav.item.playchess"><i class="fas fa-chess-board" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.playchess">Playchess</span></a></div><div class="nav-list-item" role="listitem"><a href="/play-online/fritz" class="nav-item" data-nav-key="fritz" aria-label="Fritz" data-caissa-i18n-aria-label="nav.item.fritz"><i class="fas fa-chess-knight" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.fritz">Fritz</span></a></div></div>
+                <div class="nav-destination-list" role="list"><div class="nav-list-item" role="listitem"><a href="/play" class="nav-item" data-nav-key="play" aria-label="Play" data-caissa-i18n-aria-label="nav.item.play"><i class="fas fa-play-circle" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.play">Play</span></a></div><div class="nav-list-item" role="listitem"><a href="/online" class="nav-item" data-nav-key="online" aria-label="CAISSA Online" data-caissa-i18n-aria-label="nav.item.online"><i class="fas fa-users" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.online">CAISSA Online</span></a></div><div class="nav-list-item" role="listitem"><a href="/yahoo-classic" class="nav-item" data-nav-key="yahooClassic" aria-label="CAISSA Classic" data-caissa-i18n-aria-label="nav.item.yahooClassic"><i class="fas fa-window-restore" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.yahooClassic">CAISSA Classic</span></a></div><div class="nav-list-item" role="listitem"><a href="/fics" class="nav-item" data-nav-key="fics" aria-label="FICS" data-caissa-i18n-aria-label="nav.item.fics"><i class="fas fa-globe" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.fics">FICS</span></a></div><div class="nav-list-item" role="listitem"><a href="/play-online/playchess" class="nav-item" data-nav-key="playchess" aria-label="Playchess" data-caissa-i18n-aria-label="nav.item.playchess"><i class="fas fa-chess-board" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.playchess">Playchess</span></a></div><div class="nav-list-item" role="listitem"><a href="/play-online/fritz" class="nav-item" data-nav-key="fritz" aria-label="Fritz" data-caissa-i18n-aria-label="nav.item.fritz"><i class="fas fa-chess-knight" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.fritz">Fritz</span></a></div></div>
             </section><div class="nav-divider" aria-hidden="true"></div><section class="nav-group" aria-labelledby="caissa-nav-group-1">
                 <h2 class="nav-group-heading nav-label" id="caissa-nav-group-1" data-caissa-i18n="nav.group.learnAndImprove">Learn & Improve</h2>
                 <div class="nav-destination-list" role="list"><div class="nav-list-item" role="listitem"><a href="/puzzles" class="nav-item" data-nav-key="puzzles" aria-label="Puzzles" data-caissa-i18n-aria-label="nav.item.puzzles"><i class="fas fa-puzzle-piece" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.puzzles">Puzzles</span></a></div><div class="nav-list-item" role="listitem"><a href="/chess-gym" class="nav-item" data-nav-key="chess-gym" aria-label="Chess Gym" data-caissa-i18n-aria-label="nav.item.chess-gym"><i class="fas fa-dumbbell" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.chess-gym">Chess Gym</span></a></div><div class="nav-list-item" role="listitem"><a href="/opening-trainer" class="nav-item" data-nav-key="opening-trainer" aria-label="Opening Trainer" data-caissa-i18n-aria-label="nav.item.opening-trainer"><i class="fas fa-book-open-reader" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.opening-trainer">Opening Trainer</span></a></div><div class="nav-list-item" role="listitem"><a href="/academy" class="nav-item" data-nav-key="academy" aria-label="Academy" data-caissa-i18n-aria-label="nav.item.academy"><i class="fas fa-graduation-cap" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.academy">Academy</span></a></div><div class="nav-list-item" role="listitem"><a href="/mentor" class="nav-item" data-nav-key="mentor" aria-label="CAISSA Mentor" data-caissa-i18n-aria-label="nav.item.mentor"><i class="fas fa-chess-queen" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.mentor">CAISSA Mentor</span></a></div><div class="nav-list-item" role="listitem"><a href="/endgame-trainer" class="nav-item" data-nav-key="endgame-trainer" aria-label="Endgame Trainer" data-caissa-i18n-aria-label="nav.item.endgame-trainer"><i class="fas fa-chess-pawn" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.endgame-trainer">Endgame Trainer</span></a></div><div class="nav-list-item" role="listitem"><a href="/endgame-library" class="nav-item" data-nav-key="endgame-library" aria-label="Endgame Library" data-caissa-i18n-aria-label="nav.item.endgame-library"><i class="fas fa-book-reader" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.endgame-library">Endgame Library</span></a></div><div class="nav-list-item" role="listitem"><a href="/endgame-tablebase" class="nav-item" data-nav-key="endgame-tablebase" aria-label="Endgame Tablebase" data-caissa-i18n-aria-label="nav.item.endgame-tablebase"><i class="fas fa-chess-board" aria-hidden="true"></i><span class="nav-label" data-caissa-i18n="nav.item.endgame-tablebase">Endgame Tablebase</span></a></div></div>
@@ -234,6 +234,10 @@
 
         <!-- Content Area (replaces main-content) -->
         <main id="mainContent" class="content-area" tabindex="-1">
+            <header class="play-route-heading" id="playRouteHeading">
+                <h1 class="caissa-simplified-shell__purpose" data-caissa-i18n="play.route.play.heading">Play Chess Online</h1>
+                <p data-caissa-i18n="play.route.play.intro">Choose Games, Bots, or Coach and start playing on the CAISSA board.</p>
+            </header>
 
             <!-- SECTION: PLAY (wraps existing content) -->
             <section id="playSection" class="content-section">
@@ -793,7 +797,7 @@
                     <header class="arena-page-header">
                         <span class="arena-page-icon" aria-hidden="true"><i class="fas fa-bolt"></i></span>
                         <span>
-                            <strong>CAISSA Engine Arena</strong>
+                            <h2>CAISSA Engine Arena</h2>
                             <small>Engine matches, tournaments and analysis</small>
                         </span>
                     </header>
@@ -1671,6 +1675,7 @@
                         <div>
                             <span class="spectator-eyebrow">CAISSA LIVE</span>
                             <h2 class="spectator-title"><i class="fas fa-tv" aria-hidden="true"></i> Chess TV</h2>
+                            <p class="caissa-route-lede">Browse live FICS channels, choose a game, and follow every move on the CAISSA broadcast board.</p>
                         </div>
                         <span id="spectatorFeaturedBadge" class="caissa-ui-badge caissa-ui-badge--info">Featured</span>
                     </header>
@@ -2752,7 +2757,7 @@
     <section id="cheater-insightSection" class="content-section cheater-insight-section" data-section="cheater-insight" aria-labelledby="cheaterInsightTitle">
         <div class="cheater-insight-page">
             <header class="cheater-insight-header">
-                <h1 id="cheaterInsightTitle"><i class="fas fa-user-shield"></i> Cheater Insight (Chess.com)</h1>
+                <h2 id="cheaterInsightTitle"><i class="fas fa-user-shield"></i> Cheater Insight (Chess.com)</h2>
             </header>
             <div class="cheater-insight-body">
                 <!-- Disclaimer -->
@@ -2868,7 +2873,7 @@
                 <i class="fas fa-book-open"></i>
                 <i class="fas fa-chess-knight"></i>
             </div>
-            <h1 id="caissaLibraryConstructionTitle" tabindex="-1" data-caissa-i18n="library.title">Game Library</h1>
+            <h2 id="caissaLibraryConstructionTitle" tabindex="-1" data-caissa-i18n="library.title">Game Library</h2>
             <p class="caissa-library-construction-status" data-caissa-i18n="library.status">Under Construction</p>
             <p data-caissa-i18n="library.copyPrimary">We’re building your personal chess library.</p>
             <p data-caissa-i18n="library.copySecondary">Soon you’ll be able to save positions, games and analysis here.</p>
@@ -3064,9 +3069,9 @@
     <script src="js/play/play-v2-public-beta-policy.js?v=1.0.0"></script>
     <script src="js/play/play-v2-invite-policy.js?v=1.0.0"></script>
     <script src="js/play/play-route-controller.js?v=1.1.0"></script>
-    <script src="js/caissa-i18n.js?v=1.1.0"></script><script src="js/caissa-first-party-localization.js?v=1.0.0"></script><script src="js/caissa-primary-navigation.js?v=1.22.0"></script>
+    <script src="js/caissa-i18n.js?v=1.2.0"></script><script src="js/caissa-first-party-localization.js?v=1.0.0"></script><script src="js/caissa-primary-navigation.js?v=1.22.0"></script>
     <script src="js/caissa-primary-navigation-transition-policy.js?v=1.0.0"></script>
-    <script src="js/caissa-navigation.js?v=1.0.9"></script>
+    <script src="js/caissa-navigation.js?v=1.0.10"></script>
     <script src="js/caissa-game-library-presentation.js?v=1.0.0"></script>
     <script src="js/yahoo-classic-section.js?v=1.1.0"></script>
     <script src="js/caissa-ui-refactor.js?v=1.0.0"></script>
@@ -3142,7 +3147,7 @@
     <script src="js/play/play-v2-post-game-policy.js?v=1.1.0"></script>
     <script src="js/play/post-game-core.js?v=1.5.2"></script>
     <script src="js/play/play-share-dialog.js?v=1.0.0"></script>
-    <script src="js/play/simplified-play-shell.js?v=1.41.0"></script>
+    <script src="js/play/simplified-play-shell.js?v=1.42.0"></script>
 
     <!-- Auth Scripts -->
     <script src="js/auth-config.js?v=1.0.3"></script>
@@ -3191,5 +3196,6 @@
         }
     </style>
     <script src="js/play/play-v2-public-beta-ui.js?v=1.0.0"></script>
+    <script type="module" src="/js/play/play-route-document.js"></script>
 </body>
 </html>
