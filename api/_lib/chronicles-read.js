@@ -3,9 +3,10 @@ import { projectPersonalTournamentResult, projectPublicTournamentResult } from '
 const ID = /^[a-z0-9][a-z0-9-]{0,79}$/iu;
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
 const STATUS = { registration_open: 'open', scheduled: 'upcoming', active: 'active', finishing: 'active', completed: 'completed' };
+const UNAVAILABLE = 'Tournament Chronicles is temporarily unavailable.';
 
 export function createChroniclesReader({
-    readEvents, readSnapshot, getSubject = async () => null,
+    readEvents, readSnapshot, getViewer = async () => null,
     permissions = async () => ({}), readGame = async () => null, readDailyParticipation = async () => new Map(),
     dailyPlayable = false
 }) {
@@ -13,8 +14,13 @@ export function createChroniclesReader({
         if (req.method !== 'GET') return error(405, 'Use GET to read Chronicles.');
         const view = url.searchParams.get('view') || 'archive';
         if (!['archive', 'daily', 'personal', 'detail', 'game'].includes(view)) return error(400, 'Unknown view.');
-        const subject = ['personal', 'game', 'daily'].includes(view) ? await getSubject(req) : null;
-        if (view === 'personal' && !subject) return error(401, 'Sign in to see My Tournaments.');
+        const viewer = ['personal', 'game', 'daily'].includes(view) ? await getViewer(req) : null;
+        const subject = viewer?.participantId ?? null;
+        if (view === 'personal') {
+            if (!viewer) return error(401, 'Sign in to see My Tournaments.');
+            if (viewer.unavailable) return error(503, UNAVAILABLE);
+            if (!subject) return ok({ events: [] });
+        }
         if (view === 'detail' || view === 'game') {
             const id = url.searchParams.get('id');
             if (!ID.test(id || '')) return error(400, 'Invalid reference.');
@@ -105,7 +111,7 @@ export function createChroniclesHandler({ reader } = {}) {
                 : error(503, 'Tournament Chronicles data is unavailable in this environment.');
             sendChronicles(res, response);
         } catch {
-            sendChronicles(res, error(503, 'Tournament Chronicles is temporarily unavailable.'));
+            sendChronicles(res, error(503, UNAVAILABLE));
         }
     };
 }

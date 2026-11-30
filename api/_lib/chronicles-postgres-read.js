@@ -9,11 +9,12 @@ export function createPostgresChroniclesReader({
 }) {
     const scope = allowedTournamentIds ? [...allowedTournamentIds] : null;
     return createChroniclesReader({
-        async getSubject(req) {
+        async getViewer(req) {
             const session = await authenticate(req);
+            if (session?.status === 503) return { unavailable: true };
             if (!session?.authenticated || !session.userId) return null;
             const { rows } = await query('select id from public.users where clerk_id = $1', [session.userId]);
-            return rows[0]?.id ?? null;
+            return { participantId: rows[0]?.id ?? null };
         },
         async readEvents({ view, subject }) {
             const { rows } = await query(`

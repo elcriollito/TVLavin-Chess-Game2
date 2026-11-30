@@ -1,7 +1,86 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { startChroniclesLocal } from '../../scripts/chronicles-local.mjs';
-import { createChroniclesReader } from '../../api/_lib/chronicles-read.js';
+import { createChroniclesHandler, createChroniclesReader } from '../../api/_lib/chronicles-read.js';
+import { createPostgresChroniclesReader } from '../../api/_lib/chronicles-postgres-read.js';
+import { assembleFinalTournamentResult } from '../../api/_lib/online-tournament-chronicles.js';
+
+async function personalHistory({ authenticate, query, params = '' }) {
+    const reader = createPostgresChroniclesReader({ authenticate, query });
+    const res = {
+        setHeader() {},
+        end(body) { this.body = JSON.parse(body); }
+    };
+    await createChroniclesHandler({ reader })({
+        method: 'GET', url: '/api/tournament-chronicles?view=personal' + params
+    }, res);
+    return { status: res.statusCode, data: res.body };
+}
+
+test('personal history returns an empty result for a verified session with no visible participant', async () => {
+    const queries = [];
+    const response = await personalHistory({
+        authenticate: async () => ({ authenticated: true, userId: 'clerk-a' }),
+        query: async (_sql, values) => {
+            queries.push(values);
+            return { rows: [] };
+        },
+        params: '&subject=clerk-b&participantId=user-b'
+    });
+    assert.deepEqual(response, { status: 200, data: { events: [] } });
+    assert.deepEqual(queries, [['clerk-a']]);
+});
+
+test('personal history denies missing and invalid sessions without querying PostgreSQL', async () => {
+    for (const session of [null, { authenticated: false, status: 401, code: 'INVALID_TOKEN' }]) {
+        assert.deepEqual(await personalHistory({
+            authenticate: async () => session,
+            query: async () => assert.fail('Unauthenticated history must not touch PostgreSQL'),
+            params: '&subject=clerk-b&participantId=user-b'
+        }), { status: 401, data: { error: 'Sign in to see My Tournaments.' } });
+    }
+});
+
+test('personal history preserves service errors from verification, identity lookup and result lookup', async () => {
+    for (const failure of ['verification', 'identity', 'results']) {
+        const response = await personalHistory({
+            authenticate: async () => failure === 'verification'
+                ? { authenticated: false, status: 503 }
+                : { authenticated: true, userId: 'clerk-a' },
+            query: async (_sql, values) => {
+                if (failure === 'identity' || values[0] === 'personal') throw new Error('Private database error');
+                return { rows: [{ id: 'user-a' }] };
+            }
+        });
+        assert.deepEqual(response, {
+            status: 503, data: { error: 'Tournament Chronicles is temporarily unavailable.' }
+        });
+    }
+});
+
+test('personal history uses the verified participant in both SQL and the final projection', async () => {
+    const fixture = JSON.parse(readFileSync(new URL('../fixtures/tournament-chronicles/arena-completed.json', import.meta.url), 'utf8'));
+    const { result: snapshot } = assembleFinalTournamentResult(fixture, { capturedAt: '2026-11-25T15:00:00Z' });
+    const tournamentId = '010e17bb-0dc4-4b66-9bb4-7e90d281bfa3';
+    const queries = [];
+    const response = await personalHistory({
+        authenticate: async () => ({ authenticated: true, userId: 'clerk-a' }),
+        query: async (sql, values) => {
+            queries.push(values);
+            if (values[0] === 'clerk-a') return { rows: [{ id: 'user-a' }] };
+            if (values[0] === 'personal') {
+                assert.match(sql, /jsonb_build_object\('participantId', \$2::text\)/u);
+                return { rows: [{ tournamentId }] };
+            }
+            return { rows: [{ snapshot }] };
+        },
+        params: '&subject=clerk-b&participantId=user-b&userId=user-b'
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(queries, [['clerk-a'], ['personal', 'user-a', null], [tournamentId]]);
+    assert.deepEqual(response.data.events.map(event => event.standings[0].rank), [1]);
+});
 
 test('fixture archive filters before paging and isolates private responses by session', async t => {
     const server = await startChroniclesLocal({ port: 0 });

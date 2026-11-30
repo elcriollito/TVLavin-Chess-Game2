@@ -44,7 +44,7 @@
     },
     {
       "path": "api/_lib/chronicles-postgres-read.js",
-      "sha256": "4822615baa4d7b49073a1eb654834d88955ef6a75ca4ffb729fa66c5f0f65a4c"
+      "sha256": "f64da5eb1e2f7f7b9e054fea5d954e0b62a20cc15aac6070827562f602c2bcb5"
     },
     {
       "path": "api/_lib/chronicles-preview.js",
@@ -52,7 +52,7 @@
     },
     {
       "path": "api/_lib/chronicles-read.js",
-      "sha256": "b3201ced0db945f68df0ce6d263858be0b731434aa4ae6ea549884fcc8385456"
+      "sha256": "bf9aad30baadceacf73b864c0cfd7a276e8b3d69e7bb8baca3f408dda89e9d2c"
     },
     {
       "path": "api/_lib/clerk-migration-verifiers.js",

@@ -133,8 +133,10 @@ export async function startChroniclesLocal({ port = 4383, fixtures = true, local
                 const reader = createChroniclesReader({
                     readEvents: async () => store.events,
                     readSnapshot: async id => store.snapshots.get(id),
-                    getSubject: async request => Object.hasOwn(account, cookie(request, 'fixture_subject'))
-                        ? account[cookie(request, 'fixture_subject')] : null,
+                    getViewer: async request => {
+                        const name = cookie(request, 'fixture_subject');
+                        return Object.hasOwn(account, name) ? { participantId: account[name] } : null;
+                    },
                     readDailyParticipation: async subject => new Map(subject === 'user-a'
                         ? [['daily-001', 'playing'], ['daily-open', 'registered']] : [['daily-001', 'playing']]),
                     permissions: async () => ({
