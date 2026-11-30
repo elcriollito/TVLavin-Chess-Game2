@@ -701,3 +701,14 @@ body.online-page{position:relative;overflow-x:hidden}
     #setup-dialog form{padding:17px}
     .setup-switch{gap:10px}
 }
+.online-chronicles-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem 1rem;
+    padding-bottom: .65rem;
+}
+.online-chronicles-navigation a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}

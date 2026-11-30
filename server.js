@@ -23,6 +23,7 @@ import { renderBetaCenter, renderBetaDenied } from './api/_lib/beta-center-docum
 import { fetchLichessGames } from './api/_lib/lichess-games.js';
 import tablebaseHandler from './api/tablebase/standard.js';
 import onlineHandler from './api/online.js';
+import chroniclesHandler from './api/tournament-chronicles.js';
 import pgnOpeningHandler from './api/pgn/opening.js';
 import pgnMentorHandler from './api/pgn/pgnmentor.js';
 import { MODEL, expandPlacement, squareAt } from './scanner/beta/scanner-beta-contract.js';
@@ -494,6 +495,8 @@ const server = http.createServer(async (req, res) => {
   try { decodedPathname = decodeURIComponent(pathname); } catch (_) { /* malformed paths remain unavailable */ }
   const normalizedPathname = decodedPathname.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
 
+  if (pathname === '/api/tournament-chronicles') return chroniclesHandler(req, res);
+
   if (pathname === '/api/online') {
     let statusCode = 200;
     let body = {};
@@ -809,6 +812,9 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('X-Robots-Tag', pathname === '/online' || pathname === '/online/'
       ? 'index, follow' : 'noindex, nofollow, noarchive');
+  }
+  if (/^\/tournaments\/[a-z0-9-]+\/?$/iu.test(pathname)) {
+    filePath = './tournament-chronicles.html';
   }
   if (pathname === '/puzzles' || pathname === '/puzzles/') {
     filePath = './puzzles.html';

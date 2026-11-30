@@ -9,6 +9,9 @@ test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-11-23T17:00:00-05:00'));
     const harness = {
         commands: [],
+        beforeConfig: async () => {},
+        beforeState: async () => {},
+        stateFailure: false,
         capabilities: {
             matchmaking: true, rated: false, tournaments: true, arenaS001: true,
             tournamentCreation: true, dailyTournamentCreation: true, publicTournamentDirectory: false,
@@ -32,10 +35,15 @@ test.beforeEach(async ({ page }) => {
         const request = route.request();
         const url = new URL(request.url());
         if (request.method() === 'GET' && url.searchParams.get('action') === 'config') {
+            await harness.beforeConfig();
             return route.fulfill({ json: {
                 protocolVersion: '1.0.0', rollout: 'preview', enabled: true,
                 capabilities: harness.capabilities, realtime: null
             } });
+        }
+        if (url.searchParams.get('action') === 'state') {
+            await harness.beforeState();
+            if (harness.stateFailure) return route.fulfill({ status: 503, json: { code: 'ONLINE_SERVICE_UNAVAILABLE' } });
         }
         if (request.method() === 'POST') {
             const command = request.postDataJSON();
@@ -61,6 +69,72 @@ test.beforeEach(async ({ page }) => {
             serverTimestamp: new Date().toISOString(), data: { state: harness.state }
         } });
     });
+});
+
+test('Daily Games shows one authorized state while loading, restoring and signing out', async ({ page }) => {
+    const harness = harnesses.get(page);
+    const config = Promise.withResolvers();
+    const state = Promise.withResolvers();
+    harness.beforeConfig = () => config.promise;
+    harness.beforeState = () => state.promise;
+    harness.state.daily.games = [dailyGame()];
+    const panel = page.locator('#games-panel-daily');
+    const notice = panel.getByText('Not enabled', { exact: true });
+    const row = panel.getByRole('button', { name: /YOUR MOVE.*Opponent/i });
+
+    await page.goto('/online?games=daily', { waitUntil: 'domcontentloaded' });
+    try {
+        await expect(panel.getByText('Loading Daily games')).toBeVisible();
+        await expect(notice).toBeHidden();
+    } finally {
+        config.resolve();
+    }
+    try {
+        await expect(page.locator('#games-daily-status')).toHaveText('Available');
+        await expect(panel.getByText('Loading Daily games')).toBeVisible();
+        await expect(row).toBeHidden();
+        await expect(notice).toBeHidden();
+    } finally {
+        state.resolve();
+    }
+    await expect(row).toBeVisible();
+    await expect(notice).toBeHidden();
+    await page.reload();
+    await expect(row).toBeVisible();
+    await expect(notice).toBeHidden();
+
+    await page.evaluate(() => {
+        window.CAISSA_AUTH.isSignedIn = false;
+        window.dispatchEvent(new CustomEvent('caissa-auth-change', { detail: { isLoaded: true, isSignedIn: false } }));
+    });
+    await expect(panel.getByText('Sign in to see your Daily games')).toBeVisible();
+    await expect(row).toHaveCount(0);
+    await expect(page.locator('#account-link')).toHaveText('Sign in');
+});
+
+test('Daily Games displays the server gate even when a snapshot includes a pairing', async ({ page }) => {
+    const harness = harnesses.get(page);
+    harness.capabilities.dailyTournaments = false;
+    harness.state.daily.games = [dailyGame()];
+    await page.goto('/online?games=daily');
+    await expect(page.locator('#connection-label')).toHaveText('Connected');
+    await expect(page.locator('#games-daily-status')).toHaveText('Disabled');
+    await expect(page.locator('#games-panel-daily').getByText('Not enabled', { exact: true })).toBeVisible();
+    await expect(page.locator('.daily-game-row')).toHaveCount(0);
+});
+
+test('Daily Games distinguishes an empty server result from a failed query and recovers', async ({ page }) => {
+    const harness = harnesses.get(page);
+    harness.stateFailure = true;
+    await page.goto('/online?games=daily');
+    const panel = page.locator('#games-panel-daily');
+    await expect(panel.getByText('Daily games could not be loaded')).toBeVisible();
+    await expect(panel.getByText('No Daily games', { exact: true })).toBeHidden();
+    await expect(panel.getByText('Not enabled', { exact: true })).toBeHidden();
+
+    harness.stateFailure = false;
+    await expect(panel.getByText('No Daily games', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Daily games could not be loaded')).toBeHidden();
 });
 
 test('organizer sees the official weekly calendar without public administration controls', async ({ page }, testInfo) => {

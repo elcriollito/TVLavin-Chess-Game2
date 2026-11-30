@@ -31,6 +31,7 @@ import {
 import { isWeeklyArenaEnabled, validateWeeklyAdminAction } from './_lib/online-weekly-scheduler.js';
 import { trustedOnlineSourceKey } from './_lib/online-request-source.js';
 import { getSupabasePublishableKey, getSupabaseUrl } from './_lib/supabase.js';
+import { getChroniclesPreview } from './_lib/chronicles-preview.js';
 
 const ROLLOUTS = new Set(['off', 'internal', 'preview', 'production']);
 
@@ -547,6 +548,7 @@ async function handleDailyTournamentCommand(req, res, auth, service, dependencie
             daily = await service.withdrawDaily({ clerkId: auth.userId, tournamentId: checked.value.tournamentId, eventId: event.eventId });
         } else if (event.eventType === 'daily.sync') {
             daily = await service.getDailyState(auth.userId, checked.value.tournamentId, event.payload?.gameId || null);
+            await getChroniclesPreview()?.captureDaily(daily);
         } else {
             return res.status(501).json({ code: 'EVENT_NOT_ENABLED' });
         }
@@ -690,6 +692,7 @@ function focusCompletedGame(state, gameId) {
 
 async function mergeDailyGameState(service, clerkId, daily, gameId) {
     const base = await service.getState(clerkId);
+    await getChroniclesPreview()?.captureDaily(daily);
     const game = daily?.game
         || daily?.games?.find?.(item => item.id === gameId)
         || daily?.recentGames?.find?.(item => item.id === gameId)

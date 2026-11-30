@@ -83,12 +83,15 @@ test('authorization failures replace Ready and Join with a persistent access-den
     assert.match(onlinePage, /ui\.accessDenied\.hidden = false/);
 });
 
-test('online route is isolated, private-cache, noindex, and keeps the retired play route intact', () => {
+test('canonical Online retains SEO while nested routes remain noindex and responses stay private-cache', () => {
     assert.ok(vercel.rewrites.some(item => item.source === '/online' && item.destination === '/online.html'));
     assert.ok(vercel.rewrites.some(item => item.source === '/play' && item.destination === '/play-v2-unavailable.html'));
     const headers = vercel.headers.find(item => item.source === '/online').headers;
     assert.ok(headers.some(item => item.key === 'Cache-Control' && item.value.includes('no-store')));
-    assert.ok(headers.some(item => item.key === 'X-Robots-Tag' && item.value.includes('noindex')));
+    assert.equal(headers.find(item => item.key === 'X-Robots-Tag')?.value, 'index, follow');
+    const nestedHeaders = vercel.headers.find(item => item.source === '/online/:path*').headers;
+    assert.ok(nestedHeaders.some(item => item.key === 'X-Robots-Tag' && item.value.includes('noindex')));
+    assert.ok(nestedHeaders.some(item => item.key === 'Cache-Control' && item.value.includes('no-store')));
     assert.ok(headers.some(item => item.key === 'Content-Security-Policy' && item.value.includes('wss://*.supabase.co')));
     const csp = headers.find(item => item.key === 'Content-Security-Policy')?.value || '';
     assert.match(csp, /script-src[^;]*https:\/\/\*\.protect\.clerk\.com/);

@@ -20,6 +20,7 @@
     "api/pgn/opening.js": {
       "maxDuration": 30
     },
+    "api/cron/chronicles-s003.js": { "maxDuration": 30 },
     "api/cron/mentor-economic-maintenance.js": {
       "maxDuration": 10
     },
@@ -91,6 +92,9 @@
     { "source": "/online/", "destination": "/online.html" },
     { "source": "/online/tournament-demo", "destination": "/online.html" },
     { "source": "/online/tournaments", "destination": "/online.html" },
+    { "source": "/tournaments/history", "destination": "/tournament-chronicles.html" },
+    { "source": "/tournaments/daily", "destination": "/tournament-chronicles.html" },
+    { "source": "/tournaments/:id([a-zA-Z0-9-]+)", "destination": "/tournament-chronicles.html" },
     { "source": "/beta", "destination": "/api/beta/page" },
     { "source": "/beta/", "destination": "/api/beta/page" },
     { "source": "/scanner/beta", "destination": "/api/beta/scanner" },
