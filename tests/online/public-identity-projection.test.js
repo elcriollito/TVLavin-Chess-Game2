@@ -72,3 +72,14 @@ test('PGN redaction escapes tag values and never changes movetext', () => {
     assert.match(sanitized, /\[White "Safe Knight"\]/);
     assert.equal(sanitized.endsWith('1. d4 d5 2. c4 e6 *'), true);
 });
+
+test('the lobby shows public aliases for live and Daily challengers', async () => {
+    const item = { ownerId: identities.member_a.userId, ownerClerkId: 'member_a', rating: 1510 };
+    const state = await projectOnlineState({ daily: { offers: [item], liveQueue: [item] } }, async subjects => {
+        assert.deepEqual(subjects, ['member_a']);
+        return identities;
+    });
+    for (const list of [state.daily.offers, state.daily.liveQueue]) {
+        assert.deepEqual(list, [{ displayName: 'PublicKnight', rating: 1510 }]);
+    }
+});

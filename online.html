@@ -104,6 +104,11 @@
                             <div class="lobby-secondary">
                                 <button id="play-friend">Play a Friend</button>
                             </div>
+                            <details id="daily-offer-composer" class="daily-offer-composer" hidden>
+                                <summary>Daily challenge · 1 vs 1</summary>
+                                <label>Days per move <select id="daily-offer-days"><option>1</option><option>3</option><option>5</option><option selected>7</option></select></label>
+                                <button id="daily-offer-create" type="button">Post unrated challenge</button>
+                            </details>
                             <button class="tournament-cta" id="browse-tournaments" type="button" aria-haspopup="dialog" aria-controls="tournament-directory-dialog"><span aria-hidden="true">&#127942;</span><span><strong>Tournaments</strong><small>Browse and join CAISSA Arenas</small></span><span aria-hidden="true">&#8250;</span></button>
                             <p class="trust-note"><span aria-hidden="true">◆</span> Legal moves, clocks and results are verified by CAISSA's server.</p>
                             <div class="lobby-access" id="lobby-access">
@@ -186,17 +191,12 @@
                         </section>
 
                         <section id="lobby-panel-offers" role="tabpanel" aria-labelledby="lobby-tab-offers" data-lobby-panel="offers" hidden>
-                            <section id="daily-offers" hidden aria-labelledby="daily-offers-title">
-                                <h3 id="daily-offers-title">Open Daily games</h3>
-                                <label>Days per move <select id="daily-offer-days"><option>1</option><option>3</option><option>5</option><option selected>7</option></select></label>
-                                <button id="daily-offer-create" type="button">Offer unrated game</button>
-                                <div id="daily-offer-list"></div>
-                            </section>
                             <div id="offers-table-wrap" class="offers-table-wrap">
                                 <table class="offers-table">
-                                    <caption class="sr-only">Local visual fixtures for the future public offers directory</caption>
+                                    <caption class="sr-only">Lobby tables and open offers</caption>
                                     <thead><tr><th scope="col">Name</th><th scope="col">Rating</th><th scope="col">Time</th><th scope="col">Type</th></tr></thead>
                                     <tbody id="offers-table-body"></tbody>
+                                    <tbody id="daily-offer-list"></tbody>
                                 </table>
                             </div>
                             <div id="offers-fixture-banner" class="offers-availability" data-mode="unavailable" role="status">

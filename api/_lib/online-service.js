@@ -15,6 +15,10 @@ export function createOnlineService(options = {}) {
         return projectOnlineArenaState(decorated, clerkIds => resolveIdentityMap(db, clerkIds));
     };
     const safeDailyState = async state => {
+        if (state && (options.env || process.env).CAISSA_ONLINE_DAILY_OFFERS !== '1') {
+            const { offers, liveQueue, ...tournaments } = state;
+            state = tournaments;
+        }
         const decorated = decorateTournamentIdentities(state, await tournamentIdentities(state));
         return (await projectOnlineState(
             { daily: decorated }, clerkIds => resolveIdentityMap(db, clerkIds)

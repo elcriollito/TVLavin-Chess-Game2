@@ -72,7 +72,7 @@ const model = {
     signInPromptOpener: null, signInRedirecting: false,
     guestSession: null, guestStarting: false, pendingGameCommand: null,
     selectedTab: 'new', selectedLobbyView: 'players', muteInvitationPopups: false, preferenceEpoch: 0,
-    setupOpener: null, arena: null, daily: null, dailyLoad: 'loading', recurring: null, selectedTournamentId: null, directoryOpener: null,
+    offerListSnapshot: null, setupOpener: null, arena: null, daily: null, dailyLoad: 'loading', recurring: null, selectedTournamentId: null, directoryOpener: null,
     tournamentRealtime: null, tournamentRealtimeId: null, tournamentRealtimeEpoch: 0,
     selectedArenaContext: 'standings', selectedDirectoryView: 'current', arenaBusy: false,
     tournamentIntent: location.pathname === '/online/tournaments' && PAGE_PARAMS.get('directory') === '1',
@@ -2301,6 +2301,11 @@ async function sendDailyOffer(action, payload) {
     try {
         const reply = await api.command('daily.offer.' + action, payload);
         applyState(reply.data.state);
+        if (action === 'create') {
+            selectTab('lobby');
+            selectLobbyView('offers');
+            $('lobby-tab-offers').focus();
+        }
         if (action === 'accept' && reply.data.state.daily?.game) selectTab('new');
     } catch (error) {
         handleError(error, 'The Daily offer could not be changed.');
@@ -2313,28 +2318,56 @@ async function sendDailyOffer(action, payload) {
 
 function renderDailyOffers() {
     const enabled = !!(model.config?.capabilities?.dailyOffers && model.auth?.isSignedIn && !model.auth.isGuest);
-    $('daily-offers').hidden = !enabled;
-    $('offers-table-wrap').hidden = enabled;
-    $('offers-fixture-banner').hidden = enabled;
+    $('daily-offer-composer').hidden = !enabled;
+    $('games-open-daily').hidden = !enabled;
     const list = $('daily-offer-list');
-    list.replaceChildren();
-    if (!enabled) return;
     const offers = model.daily?.offers;
-    $('daily-offer-create').disabled = !Array.isArray(offers) || !!model.dailyOfferBusy || offers.some(row => row.mine);
-    if (!offers?.length) {
-        list.textContent = Array.isArray(offers) ? 'No open Daily offers.' : 'Loading Daily offers…';
+    const live = model.daily?.liveQueue || [];
+    const busy = !!model.dailyOfferBusy;
+    $('daily-offer-create').disabled = !Array.isArray(offers) || busy || offers.some(row => row.mine);
+    const signature = JSON.stringify([enabled, live, offers, busy, model.dailyLoad]);
+    if (model.offerListSnapshot === signature) return;
+    model.offerListSnapshot = signature;
+    list.replaceChildren();
+    if (!enabled) {
+        renderOffersDirectory();
+        ui.offersFixtureBanner.hidden = false;
         return;
     }
-    for (const offer of offers) {
-        const row = document.createElement('p');
-        row.append(`${offer.daysPerMove} ${offer.daysPerMove === 1 ? 'day' : 'days'} per move · Unrated `);
-        const action = document.createElement('button');
-        action.type = 'button';
-        action.disabled = !!model.dailyOfferBusy;
-        action.textContent = offer.mine ? 'Cancel my offer' : 'Accept offer';
-        action.addEventListener('click', () => sendDailyOffer(offer.mine ? 'cancel' : 'accept', { offerId: offer.id }));
-        row.append(action);
-        list.append(row);
+    ui.offersTableBody.replaceChildren();
+    ui.offersFixtureBanner.hidden = live.length > 0 || !!offers?.length;
+    ui.offersStatus.textContent = Array.isArray(offers) ? 'No open offers' : 'Daily challenges';
+    ui.offersState.textContent = Array.isArray(offers) ? 'Post a Daily challenge from New Game.'
+        : model.dailyLoad === 'error' ? 'Could not load offers.' : 'Loading offers…';
+    function appendOffer(offer, time, type, action) {
+        const row = list.insertRow();
+        const name = row.insertCell();
+        name.textContent = offer.mine ? 'You' : offer.displayName || 'Player';
+        name.title = name.textContent;
+        row.insertCell().textContent = offer.rating ?? '—';
+        row.insertCell().textContent = time;
+        const details = row.insertCell();
+        details.textContent = type;
+        if (action) details.append(action);
+    }
+    function button(label, onClick) {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.textContent = label;
+        el.addEventListener('click', onClick);
+        return el;
+    }
+    for (const ticket of live) {
+        const minutes = ticket.baseMs / 60000;
+        const seconds = ticket.incrementMs / 1000;
+        appendOffer(ticket, minutes + '+' + seconds, ticket.rated ? 'Live · Rated' : 'Live · Casual', null);
+    }
+    for (const offer of offers || []) {
+        const action = button(offer.mine ? 'Cancel' : 'Join', () =>
+            sendDailyOffer(offer.mine ? 'cancel' : 'accept', { offerId: offer.id }));
+        action.disabled = busy;
+        const time = offer.daysPerMove + (offer.daysPerMove === 1 ? ' day' : ' days') + '/move';
+        appendOffer(offer, time, 'Daily · Unrated', action);
     }
 }
 

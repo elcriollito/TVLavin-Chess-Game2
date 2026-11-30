@@ -69,7 +69,7 @@ export default async function handler(req, res, dependencies = {}) {
         return res.status(429).json({ code: 'RATE_LIMITED' });
     }
 
-    const service = dependencies.service || createOnlineService();
+    const service = dependencies.service || createOnlineService({ env });
     try {
         let sourceKey = null;
         if (auth.guest) {
