@@ -23,7 +23,7 @@ import {
     validateArenaCreation,
     validateArenaTournamentId
 } from './_lib/online-arena.js';
-import { isDailyEnabled, validateDailyCreation } from './_lib/online-daily.js';
+import { DAILY_MOVE_CONTROLS, isDailyEnabled, validateDailyCreation } from './_lib/online-daily.js';
 import {
     isRecurringTournamentsEnabled,
     validateRecurringSeriesAction
@@ -69,7 +69,7 @@ export default async function handler(req, res, dependencies = {}) {
         return res.status(429).json({ code: 'RATE_LIMITED' });
     }
 
-    const service = dependencies.service || createOnlineService();
+    const service = dependencies.service || createOnlineService({ env });
     try {
         let sourceKey = null;
         if (auth.guest) {
@@ -392,6 +392,7 @@ function publicConfig(rollout, env) {
             arena100: arenaEnabled && env.CAISSA_ONLINE_ARENA_100 === '1',
             tournamentRated: isArenaRatedEnabled(rollout, env),
             dailyTournaments: dailyEnabled,
+            dailyOffers: dailyEnabled && env.CAISSA_ONLINE_DAILY_OFFERS === '1',
             dailyRated: dailyEnabled && env.CAISSA_ONLINE_DAILY_RATED === '1',
             weeklyArenas: weeklyEnabled,
             recurringTournaments: recurringEnabled,
@@ -529,7 +530,18 @@ async function handleDailyTournamentCommand(req, res, auth, service, dependencie
     if (!isDailyEnabled(rollout, env)) return res.status(404).json({ code: 'DAILY_DISABLED' });
     if (auth.guest) return res.status(403).json({ code: 'ARENA_MEMBER_ACCOUNT_REQUIRED' });
     let daily;
-    if (event.eventType === 'daily.create') {
+    if (event.eventType.startsWith('daily.offer.')) {
+        if (env.CAISSA_ONLINE_DAILY_OFFERS !== '1') return res.status(404).json({ code: 'DAILY_OFFERS_DISABLED' });
+        const action = event.eventType.slice('daily.offer.'.length);
+        const { daysPerMove, offerId } = event.payload;
+        if (action === 'create' ? !DAILY_MOVE_CONTROLS.includes(daysPerMove)
+            : !validateArenaTournamentId({ tournamentId: offerId }).ok) {
+            return res.status(400).json({ code: 'INVALID_DAILY_OFFER' });
+        }
+        const gameId = await service.dailyOffer({ clerkId: auth.userId, eventId: event.eventId,
+            action, daysPerMove: action === 'create' ? daysPerMove : null, offerId: action === 'create' ? null : offerId });
+        daily = await service.getDailyState(auth.userId, null, gameId);
+    } else if (event.eventType === 'daily.create') {
         if (env.CAISSA_ONLINE_DAILY_CREATE !== '1') {
             return res.status(403).json({ code: 'TOURNAMENT_CREATION_DISABLED' });
         }
@@ -707,6 +719,8 @@ function mapError(code) {
     if (value.includes('ARENA_LATE_JOIN_DISABLED')) return { status: 409, code: 'ARENA_LATE_JOIN_DISABLED' };
     if (value.includes('ARENA_COMPLETED')) return { status: 409, code: 'ARENA_COMPLETED' };
     if (value.includes('ARENA_FULL')) return { status: 409, code: 'ARENA_FULL' };
+    if (value.includes('DAILY_OFFER_OPEN')) return { status: 409, code: 'DAILY_OFFER_OPEN' };
+    if (value.includes('DAILY_OFFER_UNAVAILABLE')) return { status: 409, code: 'DAILY_OFFER_UNAVAILABLE' };
     if (value.includes('DAILY_FULL')) return { status: 409, code: 'DAILY_FULL' };
     if (value.includes('DAILY_REGISTRATION_CLOSED')) return { status: 409, code: 'DAILY_REGISTRATION_CLOSED' };
     if (value.includes('DAILY_NOT_FOUND')) return { status: 404, code: 'DAILY_NOT_FOUND' };
@@ -747,7 +761,7 @@ function distributedRatePolicy(req, event) {
         || event?.eventType === 'series.create') {
         return { bucket: 'tournament-create', limit: 6, windowSeconds: 3600 };
     }
-    if (event?.eventType === 'challenge.create' || event?.eventType === 'game.rematch') {
+    if (event?.eventType === 'daily.offer.create' || event?.eventType === 'challenge.create' || event?.eventType === 'game.rematch') {
         return { bucket: 'challenge-create', limit: 20, windowSeconds: 60 };
     }
     return { bucket: 'write', limit: 90, windowSeconds: 60 };

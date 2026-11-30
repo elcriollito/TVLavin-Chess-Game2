@@ -48,7 +48,14 @@ test.beforeEach(async ({ page }) => {
         if (request.method() === 'POST') {
             const command = request.postDataJSON();
             harness.commands.push(command);
-            if (command.eventType === 'daily.join') {
+            if (command.eventType === 'daily.offer.create') {
+                harness.state.daily.offers = [{ id: gameId, mine: true, daysPerMove: command.payload.daysPerMove }];
+            } else if (command.eventType === 'daily.offer.cancel') {
+                harness.state.daily.offers = [];
+            } else if (command.eventType === 'daily.offer.accept') {
+                const game = { ...dailyGame(), tournament_id: null };
+                harness.state.daily = { ...harness.state.daily, offers: [], game, games: [game] };
+            } else if (command.eventType === 'daily.join') {
                 const tournament = { ...dailyTournament(), participantCount: 1, myState: 'registered' };
                 harness.state = {
                     ...harness.state,
@@ -345,6 +352,27 @@ test('2+1 is selectable for New Game and tournament creation stays within a phon
     }
 });
 
+for (const days of [1, 3, 5, 7, null]) {
+    test(`Daily context and directory use the saved move period (${days ?? 'unknown'})`, async ({ page }) => {
+        const state = harnesses.get(page).state;
+        const summary = { ...dailyTournament(), pool: 'daily', myState: 'registered' };
+        delete summary.daysPerMove;
+        state.arena.current = summary;
+        state.arena.tournaments = [summary];
+        state.daily.tournaments = [{ ...summary, daysPerMove: days }];
+        state.daily.current = { ...dailyTournament(), id: weeklyId, daysPerMove: 7 };
+
+        await page.goto('/online');
+        const label = days ? `${days} ${days === 1 ? 'day' : 'days'} / move` : 'Daily';
+        await expect(page.locator('#arena-context-meta')).toHaveText(`${label} · Unrated · Registration open`);
+        await page.goto('/online/tournaments?directory=1');
+        await page.locator('#directory-tab-schedule').click();
+        const cards = page.locator('#arena-schedule-list .arena-card');
+        await expect(cards).toHaveCount(1);
+        await expect(cards).toContainText(label + ' ·');
+    });
+}
+
 test('ordinary member joins Daily, sees persistence, and opens the correspondence board', async ({ page }) => {
     await page.goto('/online/tournaments?directory=1');
     await page.locator('#directory-tab-schedule').click();
@@ -412,3 +440,45 @@ function dailyGame() {
         clock_started_at: null, draw_offer_by: null
     };
 }
+
+test('a member posts and cancels a seven-day offer and accepts an open seat', async ({ page }) => {
+    const harness = harnesses.get(page);
+    harness.capabilities.dailyOffers = true;
+    harness.state.daily.offers = [];
+    await page.goto('/online');
+    const composer = page.locator('#daily-offer-composer');
+    await composer.locator('summary').click();
+    await expect(composer.getByLabel('Days per move')).toHaveValue('7');
+    await composer.getByRole('button', { name: 'Post unrated challenge' }).click();
+    const panel = page.locator('#lobby-panel-offers');
+    const rows = panel.locator('#daily-offer-list tr');
+    await expect(rows.first()).toContainText('You');
+    await expect(rows.first()).toContainText('7 days/move');
+    expect(harness.commands.find(command => command.eventType === 'daily.offer.create').payload.daysPerMove).toBe(7);
+    await panel.getByRole('button', { name: 'Cancel' }).click();
+    await expect(panel).toContainText('No open offers');
+    harness.state.daily.liveQueue = [{ id: weeklyId, displayName: 'BlitzKnight', rating: 1520,
+        baseMs: 300000, incrementMs: 0, rated: false }];
+    harness.state.daily.offers = [{ id: gameId, displayName: 'DailyKnight', rating: 1500, mine: false, daysPerMove: 7 }];
+    await page.goto('/online?games=daily');
+    await page.getByRole('button', { name: 'Browse Daily offers' }).click();
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText('BlitzKnight15205+0Live');
+    await expect(rows.nth(1)).toContainText('DailyKnight15007 days/moveDaily');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(panel.getByRole('button', { name: 'Join' })).toBeInViewport();
+    await panel.getByRole('button', { name: 'Join' }).click();
+    await expect(page.locator('#workspace-title')).toContainText('Playing Opponent');
+});
+
+test('a completed Daily opens its final group and shows the saved period', async ({ page }) => {
+    const state = harnesses.get(page).state;
+    const finished = { ...dailyTournament(), status: 'completed', daysPerMove: 1, myState: 'finished',
+        finalGroupId: gameId, standings: [{ rank: 1, displayName: 'Daily Player', points: 3, tieBreak: 9 }] };
+    state.daily.current = finished;
+    state.daily.tournaments = [finished];
+    state.arena.current = { ...finished, playCategory: 'live', daysPerMove: null, format: 'round-robin' };
+    await page.goto('/online/tournaments?directory=1&tournament=' + dailyId);
+    await expect(page.locator('#daily-final-standings tbody tr')).toHaveText('1Daily Player39');
+    await expect(page.locator('#arena-detail-control')).toHaveText('1 day / move');
+});

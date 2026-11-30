@@ -8,7 +8,7 @@ export const ONLINE_EVENTS = Object.freeze({
         'game.rematch', 'spectate.join', 'spectate.leave', 'tournament.join',
         'tournament.withdraw', 'tournament.sync', 'tournament.create',
         'tournament.cancel', 'tournament.close', 'tournament.next', 'daily.create', 'daily.join',
-        'daily.withdraw', 'daily.sync', 'weekly.sync', 'weekly.enable',
+        'daily.withdraw', 'daily.sync', 'daily.offer.create', 'daily.offer.accept', 'daily.offer.cancel', 'weekly.sync', 'weekly.enable',
         'weekly.pause', 'weekly.skip', 'weekly.cancel', 'weekly.update',
         'series.create', 'series.sync', 'series.pause', 'series.resume',
         'series.skip', 'series.unskip', 'series.cancel', 'series.update'

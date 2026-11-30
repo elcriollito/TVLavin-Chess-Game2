@@ -49,6 +49,13 @@ export async function projectOnlineState(state, resolveMany) {
             recentGames: Array.isArray(state.daily.recentGames)
                 ? state.daily.recentGames.map(game => projectGame(game, identities)) : []
         };
+        for (const key of ['offers', 'liveQueue']) {
+            if (!Array.isArray(state.daily[key])) continue;
+            projected.daily[key] = state.daily[key].map(({ ownerClerkId, ownerId, ...offer }) => ({
+                ...offer,
+                displayName: publicName({ subject: ownerClerkId, userId: ownerId, identity: identities[ownerClerkId] })
+            }));
+        }
     }
     return projected;
 }
@@ -140,6 +147,7 @@ function collectSubjects(state) {
         add(game?.white_clerk_id);
         add(game?.black_clerk_id);
     }
+    for (const offer of [...(state.daily?.offers || []), ...(state.daily?.liveQueue || [])]) add(offer.ownerClerkId);
     for (const row of state.daily?.current?.standings || []) add(row?.clerkId);
     for (const tournament of state.daily?.tournaments || []) add(tournament?.organizerClerkId);
     add(state.daily?.current?.organizerClerkId);

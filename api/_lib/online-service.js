@@ -15,6 +15,10 @@ export function createOnlineService(options = {}) {
         return projectOnlineArenaState(decorated, clerkIds => resolveIdentityMap(db, clerkIds));
     };
     const safeDailyState = async state => {
+        if (state && (options.env || process.env).CAISSA_ONLINE_DAILY_OFFERS !== '1') {
+            const { offers, liveQueue, ...tournaments } = state;
+            state = tournaments;
+        }
         const decorated = decorateTournamentIdentities(state, await tournamentIdentities(state));
         return (await projectOnlineState(
             { daily: decorated }, clerkIds => resolveIdentityMap(db, clerkIds)
@@ -190,6 +194,10 @@ export function createOnlineService(options = {}) {
                 p_tournament_id: tournamentId,
                 p_event_id: eventId
             }));
+        },
+        async dailyOffer({ clerkId, eventId, action, daysPerMove, offerId }) {
+            return rpc(db, 'caissa_online_daily_offer', { p_clerk_id: clerkId, p_event_id: eventId,
+                p_action: action, p_offer_id: offerId, p_days: daysPerMove });
         },
         async getDailyState(clerkId, tournamentId = null, gameId = null) {
             return safeDailyState(await rpc(db, 'caissa_online_daily_sync', {

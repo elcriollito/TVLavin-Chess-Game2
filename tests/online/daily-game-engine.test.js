@@ -23,6 +23,16 @@ test('Daily move uses the legal engine and atomically projects the next deadline
     assert.match(result.value.pgn, /\[TimeControl "7\/86400"\]/);
 });
 
+test('each legal reply receives the full saved Daily move period', () => {
+    const now = Date.parse('2026-11-20T12:34:56Z');
+    for (const days of [1, 3, 5, 7]) {
+        const outcome = applyAuthoritativeDailyMove(game({ days_per_move: days }), 'white', {
+            from: 'e2', to: 'e4', expectedVersion: 1
+        }, now);
+        assert.equal(Date.parse(outcome.value.nextDeadlineAt) - now, days * 86_400_000);
+    }
+});
+
 test('Daily move rejects stale, illegal, unauthorized and expired requests', () => {
     assert.equal(applyAuthoritativeDailyMove(game(), 'other', { from: 'e2', to: 'e4', expectedVersion: 1 }, Date.now()).code,
         'NOT_A_PARTICIPANT');

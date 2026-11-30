@@ -712,3 +712,10 @@ body.online-page{position:relative;overflow-x:hidden}
     text-decoration: underline;
     text-underline-offset: .2em;
 }
+
+.daily-offer-composer{margin:10px 0;padding:12px;border:1px solid var(--online-line);border-radius:6px}
+.daily-offer-composer summary{cursor:pointer;font-weight:600}
+.daily-offer-composer label{display:inline-flex;align-items:center;gap:8px;margin:12px 8px 0 0}
+.daily-offer-composer select,.daily-offer-composer button,#daily-offer-list button{padding:6px 9px;border:1px solid #486151;border-radius:5px;background:#1b3025;color:inherit}
+#daily-offer-list button{display:block;margin-top:4px;cursor:pointer}
+.offers-table:has(#daily-offer-list tr) th:nth-child(3),.offers-table:has(#daily-offer-list tr) td:nth-child(3){width:23%;white-space:normal}

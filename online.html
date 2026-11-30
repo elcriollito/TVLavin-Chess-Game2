@@ -104,6 +104,11 @@
                             <div class="lobby-secondary">
                                 <button id="play-friend">Play a Friend</button>
                             </div>
+                            <template id="daily-composer-template"><details id="daily-offer-composer" class="daily-offer-composer">
+                                <summary>Daily challenge · 1 vs 1</summary>
+                                <label>Days per move <select id="daily-offer-days"><option>1</option><option>3</option><option>5</option><option selected>7</option></select></label>
+                                <button id="daily-offer-create" type="button">Post unrated challenge</button>
+                            </details></template>
                             <button class="tournament-cta" id="browse-tournaments" type="button" aria-haspopup="dialog" aria-controls="tournament-directory-dialog"><span aria-hidden="true">&#127942;</span><span><strong>Tournaments</strong><small>Browse and join CAISSA Arenas</small></span><span aria-hidden="true">&#8250;</span></button>
                             <p class="trust-note"><span aria-hidden="true">◆</span> Legal moves, clocks and results are verified by CAISSA's server.</p>
                             <div class="lobby-access" id="lobby-access">
@@ -165,6 +170,7 @@
                         </div>
                         <section class="open-games-space" id="games-open" aria-labelledby="open-games-title">
                             <header><div><p>LOBBY DIRECTORY</p><h3 id="open-games-title">Open Games</h3></div><small id="games-open-status">Coming soon</small></header>
+                            <button id="games-open-daily" type="button" hidden>Browse Daily offers</button>
                             <div id="games-open-unavailable"><p>Public joinable games are not enabled in this version.</p></div>
                             <div id="games-open-empty" hidden><p>No open games right now. Check again soon.</p></div>
                         </section>
@@ -187,9 +193,10 @@
                         <section id="lobby-panel-offers" role="tabpanel" aria-labelledby="lobby-tab-offers" data-lobby-panel="offers" hidden>
                             <div id="offers-table-wrap" class="offers-table-wrap">
                                 <table class="offers-table">
-                                    <caption class="sr-only">Local visual fixtures for the future public offers directory</caption>
+                                    <caption class="sr-only">Lobby tables and open offers</caption>
                                     <thead><tr><th scope="col">Name</th><th scope="col">Rating</th><th scope="col">Time</th><th scope="col">Type</th></tr></thead>
                                     <tbody id="offers-table-body"></tbody>
+                                    <tbody id="daily-offer-list"></tbody>
                                 </table>
                             </div>
                             <div id="offers-fixture-banner" class="offers-availability" data-mode="unavailable" role="status">
@@ -322,7 +329,15 @@
                     <div class="arena-detail__hero"><div><p id="arena-detail-kicker">ARENA · UNRATED</p><h3 id="arena-detail-name">Tournament</h3><p id="arena-detail-status" class="arena-detail__status">Registration open</p></div><time id="arena-detail-countdown"><span>Starts in</span><strong>—</strong></time></div>
                     <dl class="arena-facts"><div><dt>Time control</dt><dd id="arena-detail-control">3+2</dd></div><div><dt>Duration</dt><dd id="arena-detail-duration">15 min</dd></div><div><dt>Players</dt><dd id="arena-detail-players">0 / 4</dd></div><div><dt>Registration</dt><dd id="arena-detail-registration">Open</dd></div></dl>
                     <div class="arena-detail__actions"><button id="arena-join" class="primary-action" type="button">Join tournament</button><button id="arena-withdraw" type="button" hidden>Withdraw</button><button id="arena-view-results" type="button" hidden>View Results</button></div>
+                    <template id="tournament-results-template">
+                    <section id="daily-final-standings" hidden>
+                        <table class="arena-standings"><caption>Final group standings</caption>
+                            <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Points</th><th scope="col">SB</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </section>
                     <section class="arena-rules"><h4>Season 001 rules</h4><ul id="arena-detail-rules"><li>Win 2 · Draw 1 · Loss 0</li><li>New pairings stop when Arena time expires.</li><li>Games already in progress finish normally.</li><li>Immediate rematches are avoided when alternatives exist.</li></ul></section>
+                    </template>
                 </section>
             </div>
         </article>

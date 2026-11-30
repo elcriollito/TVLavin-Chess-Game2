@@ -180,7 +180,7 @@
     },
     {
       "path": "api/_lib/online-public-projection.js",
-      "sha256": "d234d61ad70589d133f8ccea858e758b0cfdcfdc5b772e8acc6f1ea5b44cff27"
+      "sha256": "68f06ad0bb8491b769fec7dde276ae4683a28529ac417b4cc3cf0d8ffd4e068c"
     },
     {
       "path": "api/_lib/online-rating.js",
@@ -200,7 +200,7 @@
     },
     {
       "path": "api/_lib/online-service.js",
-      "sha256": "2ec4f0c642e0f1747521209f40756bb741a494846d995e542f05d8117ff9bee0"
+      "sha256": "1d971f0de1f84e59f43ce94860935a88c11d64716457556acf3e7d8ec152f344"
     },
     {
       "path": "api/_lib/online-tournament-chronicles-projection.js",
@@ -804,7 +804,7 @@
     },
     {
       "path": "api/online.js",
-      "sha256": "cc4782b580d6f7ba03bf13902d88c283a65714a1c7ee2512c7214899da73296e"
+      "sha256": "4621a9d630e6708d7d4cfee5ae188f086b192e5ce78e74abde56e33877fb93ee"
     },
     {
       "path": "api/opening-trainer/repertoires.js",
@@ -1744,7 +1744,7 @@
     },
     {
       "path": "css/online.css",
-      "sha256": "4fecd324d8906af26244153c7f330a0df54797edfd8fefa4fffe3cc4c9f92070"
+      "sha256": "f3e774c46197f1058784e3e05a036271438294ff355b3e450299883c0091bbcb"
     },
     {
       "path": "css/opening-book.css",
@@ -2980,11 +2980,11 @@
     },
     {
       "path": "js/online/online-page.js",
-      "sha256": "638da55f195e14acd3a83220b4b8774c7daada6ea97bf55c4269abf71e1b047d"
+      "sha256": "f74a95a2d2c957fdf06d62249154d0141848b65b0717fd68bfdee8fb7eff2889"
     },
     {
       "path": "js/online/online-protocol.js",
-      "sha256": "a0f8929a8d3b1afaaffd1e52b6a4cfc41459faed4faa847710de2d657d8eb231"
+      "sha256": "0699ab4a5f08b96f17a3e5763d3252ebcc08d33bdcf5471f0a87e4af308c9ad3"
     },
     {
       "path": "js/online/online-realtime.js",
@@ -4196,7 +4196,7 @@
     },
     {
       "path": "online.html",
-      "sha256": "7232878e2740506d0425ec2251358100bf55945cb7d521d81e63b48a8c174dec"
+      "sha256": "62984e6419f47a78dd6656a14b68eec3554d46999883f909b4b469867ff1e9f9"
     },
     {
       "path": "opening-database.html",

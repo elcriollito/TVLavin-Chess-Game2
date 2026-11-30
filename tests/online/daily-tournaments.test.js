@@ -28,6 +28,7 @@ test('Daily creation accepts 1, 3, 5, and 7 days and rejects invalid capacity', 
             startsAt: '2026-11-25T12:00:00Z'
         }, now);
         assert.equal(result.ok, true);
+        assert.equal(result.value.daysPerMove, daysPerMove);
         assert.equal(result.value.registrationClosesAt, result.value.startsAt);
     }
     for (const capacity of [-1, 3, 4.5, 101]) {
