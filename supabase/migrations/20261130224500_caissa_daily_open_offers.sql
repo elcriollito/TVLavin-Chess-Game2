@@ -33,6 +33,7 @@ begin
     if found then return null; end if;
     if exists(select 1 from caissa_online_private.daily_offers where owner_id=actor.id and not cancelled and game_id is null)
       then raise exception 'CAISSA_ONLINE_DAILY_OFFER_OPEN'; end if;
+    perform public.caissa_public_identity_get_or_create(p_clerk_id);
     insert into caissa_online_private.daily_offers(owner_id,event_id,days_per_move) values(actor.id,p_event_id,p_days);
     return null;
   end if;
@@ -52,6 +53,7 @@ begin
     raise exception 'CAISSA_ONLINE_DAILY_OFFER_UNAVAILABLE';
   end if;
   select * into strict creator from public.users where id=offer.owner_id;
+  perform public.caissa_public_identity_get_or_create(p_clerk_id);
   actor_white := random()<0.5;
   insert into public.caissa_online_games(pool,play_category,rated,days_per_move,base_ms,increment_ms,
     white_user_id,black_user_id,white_clerk_id,black_clerk_id,white_display_name,black_display_name,
