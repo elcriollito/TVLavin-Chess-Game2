@@ -705,7 +705,7 @@ body.online-page{position:relative;overflow-x:hidden}
     display: flex;
     flex-wrap: wrap;
     gap: .45rem 1rem;
-    padding: .65rem 1rem;
+    padding-bottom: .65rem;
 }
 .online-chronicles-navigation a {
     color: inherit;

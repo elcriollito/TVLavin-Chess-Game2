@@ -50,11 +50,6 @@
     </aside>
 
     <main class="online-main">
-        <nav class="online-chronicles-navigation" aria-label="Tournament Chronicles">
-            <a href="/tournaments/history">Tournament Archive</a>
-            <a href="/tournaments/daily">Daily Hub</a>
-            <a href="/history?view=tournaments">My Tournaments</a>
-        </nav>
         <section class="online-layout">
             <div class="board-column">
                 <div class="player-strip player-strip--top" id="player-top">
@@ -206,6 +201,11 @@
                     </section>
 
                     <section id="panel-tournaments" role="tabpanel" aria-labelledby="tab-tournaments" data-panel="tournaments" hidden>
+                        <nav class="online-chronicles-navigation" aria-label="Tournament Chronicles">
+                            <a href="/tournaments/history">Tournament Archive</a>
+                            <a href="/tournaments/daily">Daily Hub</a>
+                            <a href="/history?view=tournaments">My Tournaments</a>
+                        </nav>
                         <div id="tournament-context-empty" class="tournament-context-empty">
                             <span aria-hidden="true">&#127942;</span><p>CAISSA ARENA</p><h3>Find your next tournament</h3><small>Browse live and scheduled Arenas, or organize one for the community.</small>
                             <div><button id="tournament-empty-browse" class="primary-action" type="button" aria-haspopup="dialog">Browse Tournaments</button><button id="tournament-empty-create" type="button" aria-haspopup="dialog">Create Tournament</button></div>

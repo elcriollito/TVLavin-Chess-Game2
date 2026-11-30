@@ -1736,7 +1736,7 @@
     },
     {
       "path": "css/online.css",
-      "sha256": "31a4ae5f085cbe470e6fb940171b66a598f8d89f0c9735ca570f60b7e4444d0a"
+      "sha256": "4fecd324d8906af26244153c7f330a0df54797edfd8fefa4fffe3cc4c9f92070"
     },
     {
       "path": "css/opening-book.css",
@@ -4188,7 +4188,7 @@
     },
     {
       "path": "online.html",
-      "sha256": "ac5333002592f26aa1fca6440382364576d986a3fbd132bcd6bff13c2af7bee1"
+      "sha256": "7232878e2740506d0425ec2251358100bf55945cb7d521d81e63b48a8c174dec"
     },
     {
       "path": "opening-database.html",
