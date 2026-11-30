@@ -377,8 +377,8 @@ export function auditChessTVContracts({ cwd = repositoryRoot, files = trackedPub
   const publicEcoFiles = files.filter(path => /(^|\/)eco_codes\.json$/.test(path));
 
   const checks = [
-    /"source"\s*:\s*"\/spectator-tv"[\s\S]*?"destination"\s*:\s*"\/index\.html"/.test(vercel),
-    /class="spectator-title"[^>]*>[\s\S]*?Chess TV\s*<\/h2>/.test(index),
+    /"source"\s*:\s*"\/spectator-tv"[\s\S]*?"destination"\s*:\s*"\/api\/legacy-shell\?route=spectator-tv"/.test(vercel),
+    /class="spectator-title"[^>]*>[\s\S]*?Chess TV\s*<\/h1>/.test(index),
     /data-nav-key="spectator"[^>]*aria-label="Chess TV"/.test(index) && />Chess TV<\/span>/.test(index),
     /<a href="\/spectator-tv"[^>]*data-nav-key="spectator"/.test(index),
     /class="spectator-workspace-head"/.test(index) && /class="spectator-workspace-body"/.test(index) && /class="spectator-workspace-foot"/.test(index),

@@ -497,6 +497,7 @@
 !/api/_lib/chronicles-read.js
 !/api/_lib/clerk-migration-verifiers.js
 !/api/_lib/credit-offers.js
+!/api/_lib/eco-catalog-route.js
 !/api/_lib/economic-event-validator.js
 !/api/_lib/economic-registry.js
 !/api/_lib/http-content-disposition.js
@@ -509,6 +510,7 @@
 !/api/_lib/insights-handlers.js
 !/api/_lib/insights-runtime.js
 !/api/_lib/insights-validation.js
+!/api/_lib/legacy-route-metadata.js
 !/api/_lib/lichess-games.js
 !/api/_lib/logger.js
 !/api/_lib/mentor-canary-policy.js
@@ -537,6 +539,7 @@
 !/api/_lib/play-beta-service.js
 !/api/_lib/play-beta-store.js
 !/api/_lib/play-gameplay-preview-config.js
+!/api/_lib/play-route-metadata.js
 !/api/_lib/play-v2-public-beta-document.js
 !/api/_lib/polyglot-builder.js
 !/api/_lib/public-identity.js
@@ -663,11 +666,13 @@
 !/api/cron/mentor-economic-maintenance.js
 !/api/eae011.js
 !/api/eae016.js
+!/api/eco-catalog.js
 !/api/insights/datasets.js
 !/api/insights/engine-check.js
 !/api/insights/reports.js
 !/api/insights/reports/\[id\].js
 !/api/insights/status.js
+!/api/legacy-shell.js
 !/api/library/delete.js
 !/api/library/pull.js
 !/api/library/push.js
@@ -1223,6 +1228,7 @@
 !/js/online/online-protocol.js
 !/js/online/online-realtime.js
 !/js/online/online-tournaments.js
+!/js/online/tournament-directory.js
 !/js/opening-book-manager.js
 !/js/opening-database-i18n.js
 !/js/opening-database.js
@@ -1340,6 +1346,8 @@
 !/js/play/performance/play-prefetch-policy.js
 !/js/play/play-board-projection.js
 !/js/play/play-route-controller.js
+!/js/play/play-route-document.js
+!/js/play/play-route-metadata.js
 !/js/play/play-share-dialog.js
 !/js/play/play-v2-beta-entry-gate.js
 !/js/play/play-v2-beta-entry.js

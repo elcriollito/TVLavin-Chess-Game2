@@ -3,9 +3,19 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="robots" content="index, follow">
+    <meta name="description" content="Play online chess with another CAISSA player as a guest or signed-in member, browse open games, and join public tournaments from one live board.">
+    <link rel="canonical" href="https://www.caissa-chess.org/online">
     <meta name="theme-color" content="#08140f">
-    <title>Online Chess — CAISSA</title>
+    <title>Play Online Chess with CAISSA Players | CAISSA Chess</title>
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.caissa-chess.org/online">
+    <meta property="og:title" content="Play Online Chess with CAISSA Players | CAISSA Chess">
+    <meta property="og:description" content="Find another CAISSA player, browse open games, and join public online chess tournaments.">
+    <meta property="og:image" content="https://www.caissa-chess.org/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Play Online Chess with CAISSA Players | CAISSA Chess">
+    <meta name="twitter:description" content="Find another CAISSA player, browse open games, and join public online chess tournaments.">
     <link rel="icon" href="/favicon.ico">
     <link rel="stylesheet" href="/css/caissa-board.css">
     <link rel="stylesheet" href="/css/online.css?v=tournament-expansion-s001">
@@ -253,11 +263,13 @@
                 <div><p>CAISSA ONLINE</p><h2 id="tournament-directory-title">Tournament Directory</h2><span>Live Arenas and Daily correspondence</span></div>
                 <button id="tournament-directory-close" type="button" aria-label="Close tournament directory">×</button>
             </header>
-            <div class="tournament-directory-tabs" role="tablist" aria-label="Tournament directory sections">
-                <button id="directory-tab-current" role="tab" aria-selected="true" aria-controls="directory-panel-current" data-directory-tab="current">Current <span id="directory-count-current">0</span></button>
-                <button id="directory-tab-schedule" role="tab" aria-selected="false" aria-controls="directory-panel-schedule" data-directory-tab="schedule" tabindex="-1">Schedule <span id="directory-count-schedule">0</span></button>
-                <button id="directory-tab-mine" role="tab" aria-selected="false" aria-controls="directory-panel-mine" data-directory-tab="mine" tabindex="-1">My Tournaments <span id="directory-count-mine">0</span></button>
-                <button id="directory-tab-create" role="tab" aria-selected="false" aria-controls="directory-panel-create" data-directory-tab="create" tabindex="-1" hidden>Create</button>
+            <div class="tournament-directory-nav">
+                <div class="tournament-directory-tabs" role="tablist" aria-label="Tournament directory sections">
+                    <button id="directory-tab-current" role="tab" aria-selected="true" aria-controls="directory-panel-current" data-directory-tab="current">Current <span id="directory-count-current">0</span></button>
+                    <button id="directory-tab-schedule" role="tab" aria-selected="false" aria-controls="directory-panel-schedule" data-directory-tab="schedule" tabindex="-1">Schedule <span id="directory-count-schedule">0</span></button>
+                    <button id="directory-tab-mine" role="tab" aria-selected="false" aria-controls="directory-panel-mine" data-directory-tab="mine" tabindex="-1">My Tournaments <span id="directory-count-mine">0</span></button>
+                </div>
+                <button id="tournament-directory-create" class="tournament-directory-create" type="button" aria-controls="directory-panel-create" hidden><span aria-hidden="true">+</span> Create Tournament</button>
             </div>
             <div id="online-access-denied" class="directory-message directory-message--error" role="alert" hidden><strong>Access denied</strong><span>Your account cannot access this isolated beta. Sign in with an eligible Development account.</span></div>
             <div id="arena-directory" class="arena-directory" hidden>
@@ -267,12 +279,12 @@
                     <label>Status<select id="arena-status-filter"><option value="all">All statuses</option><option value="active">Active</option><option value="upcoming">Upcoming</option><option value="completed">Completed</option></select></label>
                     <label>Type<select id="arena-control-filter"><option value="all">All types</option><option value="live">Live Arena</option><option value="daily">Daily</option><option value="bullet">Bullet</option><option value="blitz">Blitz</option><option value="rapid">Rapid</option></select></label>
                 </div>
-                <section id="directory-panel-current" role="tabpanel" aria-labelledby="directory-tab-current" data-directory-panel="current"><div id="weekly-featured" class="weekly-featured" hidden><p>OFFICIAL SERIES</p><h3>SATURDAYS OF CHESS</h3><span>11:00 AM and 7:00 PM Eastern every Saturday · 5+0 · 60 minutes</span><div id="weekly-featured-list"></div><div id="weekly-admin-controls" hidden><div class="weekly-admin-actions"><button id="weekly-enable" type="button">Enable series</button><button id="weekly-pause" type="button">Pause series</button><button id="weekly-inspect" type="button">Refresh operations</button></div><form id="weekly-config-form"><label>Capacity<input id="weekly-capacity" type="number" min="4" max="100" value="100" required></label><label>Minimum players<input id="weekly-minimum" type="number" min="4" max="100" value="4" required></label><label>Registration lead (days)<input id="weekly-lead-days" type="number" min="1" max="30" value="7" required></label><button type="submit">Update future events</button></form><form id="weekly-skip-form"><label>Saturday<input id="weekly-skip-date" type="date" min="2026-11-28" required></label><label>Slot<select id="weekly-skip-slot"><option value="morning">Morning</option><option value="evening">Evening</option></select></label><label>Reason<input id="weekly-skip-reason" maxlength="240" value="Organizer skip"></label><button type="submit">Skip occurrence</button></form><label>Future occurrence<select id="weekly-occurrence-select"><option value="">No generated occurrences</option></select></label><button id="weekly-cancel" type="button">Cancel selected occurrence</button><output id="weekly-operations-status" aria-live="polite"></output></div></div><h3>Current Tournaments</h3><p>Live Arenas, Daily events and open registrations.</p><div id="arena-current-list" class="arena-list" aria-live="polite"></div></section>
-                <section id="directory-panel-schedule" role="tabpanel" aria-labelledby="directory-tab-schedule" data-directory-panel="schedule" hidden><h3>Schedule</h3><p>Upcoming events shown in your local time. Planned dates do not become tournament records until their generation window opens.</p><div id="recurring-series-list" class="recurring-series-list" aria-live="polite"></div><div id="arena-schedule-list" class="arena-list" aria-live="polite"></div></section>
+                <section id="directory-panel-current" role="tabpanel" aria-labelledby="directory-tab-current" data-directory-panel="current"><h3>Today's Tournaments</h3><p>Scheduled, registration-open and live events starting today in your local time.</p><div id="arena-current-list" class="arena-list" aria-live="polite"></div></section>
+                <section id="directory-panel-schedule" role="tabpanel" aria-labelledby="directory-tab-schedule" data-directory-panel="schedule" hidden><h3>Schedule</h3><p>Tomorrow and future events shown chronologically in your local time. Planned dates become joinable when their tournament record is created.</p><div id="arena-schedule-list" class="arena-list" aria-live="polite"></div></section>
                 <section id="directory-panel-mine" role="tabpanel" aria-labelledby="directory-tab-mine" data-directory-panel="mine" hidden><h3>My Tournaments</h3><p>Events you joined or organized, including completed results.</p><div id="arena-my-list" class="arena-list" aria-live="polite"></div></section>
-                <section id="directory-panel-create" role="tabpanel" aria-labelledby="directory-tab-create" data-directory-panel="create" hidden>
+                <section id="directory-panel-create" role="region" aria-labelledby="tournament-directory-create" data-directory-panel="create" hidden>
                     <form id="arena-create-form" class="arena-create-form">
-                        <header><h3>Create a Tournament</h3><p>Choose Live Arena or Daily correspondence. Capabilities remain independently gated.</p></header>
+                        <header><h3 id="arena-create-title" tabindex="-1">Create a Tournament</h3><p>Choose Live Arena or Daily correspondence. Capabilities remain independently gated.</p></header>
                         <label class="form-wide">Tournament name<input id="arena-create-name" name="name" required minlength="3" maxlength="80" autocomplete="off"></label>
                         <label>Type<select id="arena-create-type" name="type"><option value="live">Live Arena</option><option value="daily">Daily / Correspondence</option></select></label>
                         <label>Rating<select id="arena-create-rating" name="rating"><option value="unrated">Unrated</option><option value="rated">Rated</option></select><small id="arena-create-rating-help">Rated Arena requires its certification flag.</small></label>
@@ -290,23 +302,6 @@
                         <label>Time control<select id="arena-create-control" name="control" required><option value="bullet-1-0">1+0 Bullet</option><option value="bullet-1-1">1+1 Bullet</option><option value="bullet-2-1">2+1 Bullet</option><option value="blitz-3-0">3+0 Blitz</option><option value="blitz-3-2" selected>3+2 Blitz</option><option value="blitz-5-0">5+0 Blitz</option><option value="blitz-5-5">5+5 Blitz</option><option value="rapid-10-0">10+0 Rapid</option><option value="rapid-10-5">10+5 Rapid</option></select></label>
                         <label>Tournament duration<select id="arena-create-duration" name="duration" required><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option></select></label>
                         <label class="arena-create-check"><input id="arena-create-late-join" name="lateJoin" type="checkbox" checked><span><strong>Allow late join</strong><small>Players may join while the Arena is active.</small></span></label>
-                        <label id="arena-create-repeat-wrap" class="arena-create-check form-wide"><input id="arena-create-repeat" type="checkbox"><span><strong>Repeat Tournament</strong><small>CAISSA creates each Arena automatically 1 or 2 days before it starts.</small></span></label>
-                    </template>
-                    <template id="arena-create-recurrence-template">
-                        <section id="arena-create-recurrence" class="arena-recurrence form-wide" aria-labelledby="arena-recurrence-title" hidden>
-                            <header><h4 id="arena-recurrence-title">Calendar recurrence</h4><p>Dates are calculated by the server in the selected timezone.</p></header>
-                            <label>Repeat every<span class="arena-recurrence-inline"><input id="recurrence-interval" type="number" min="1" max="52" value="1" inputmode="numeric"><select id="recurrence-frequency"><option value="weekly">week(s)</option><option value="daily">day(s)</option></select></span></label>
-                            <label>Local start time<input id="recurrence-local-time" type="time" value="19:00" step="60"></label>
-                            <fieldset id="recurrence-weekdays" class="recurrence-weekdays form-wide"><legend>Weekdays</legend><label><input type="checkbox" value="1">Mon</label><label><input type="checkbox" value="2">Tue</label><label><input type="checkbox" value="3">Wed</label><label><input type="checkbox" value="4">Thu</label><label><input type="checkbox" value="5" checked>Fri</label><label><input type="checkbox" value="6">Sat</label><label><input type="checkbox" value="0">Sun</label></fieldset>
-                            <label>First recurrence date<input id="recurrence-first-date" type="date"></label>
-                            <label>Timezone<input id="recurrence-timezone" type="text" list="recurrence-timezones" value="America/New_York" maxlength="64" autocomplete="off"><datalist id="recurrence-timezones"><option value="America/New_York"><option value="America/Chicago"><option value="America/Denver"><option value="America/Los_Angeles"><option value="Etc/UTC"></datalist></label>
-                            <label>End<select id="recurrence-end-mode"><option value="never">Never</option><option value="on_date">On date</option><option value="after_count">After N occurrences</option></select></label>
-                            <label id="recurrence-end-date-wrap" hidden>End date<input id="recurrence-end-date" type="date"></label>
-                            <label id="recurrence-count-wrap" hidden>Occurrences<input id="recurrence-count" type="number" min="1" max="100" value="10" inputmode="numeric"></label>
-                            <label>Create tournament<select id="recurrence-lead-days"><option value="2" selected>2 days before</option><option value="1">1 day before</option></select></label>
-                            <label class="arena-create-check"><input id="recurrence-enabled" type="checkbox" checked><span><strong>Enabled</strong><small>Clear to save the series paused.</small></span></label>
-                            <output id="recurrence-summary" class="recurrence-summary form-wide" aria-live="polite"></output>
-                        </section>
                     </template>
                     <template id="arena-create-daily-fields-template">
                         <label class="form-wide">Description<textarea id="daily-create-description" name="description" maxlength="500" rows="3" placeholder="Describe the event for participants."></textarea></label>
@@ -318,8 +313,13 @@
                     </template>
                 </section>
                 <section id="arena-detail" class="arena-detail" aria-labelledby="arena-detail-name" hidden>
-                    <button id="arena-detail-back" class="arena-back" type="button">Back to tournaments</button>
-                    <div class="arena-detail__hero"><div><p id="arena-detail-kicker">ARENA · UNRATED</p><h3 id="arena-detail-name">Tournament</h3></div><time id="arena-detail-countdown"><span>Starts in</span><strong>—</strong></time></div>
+                    <div id="tournament-detail-tools-mount"></div>
+                    <template id="tournament-detail-tools-template">
+                    <div class="arena-detail__toolbar"><button id="arena-detail-back" class="arena-back" type="button">Back to tournaments</button><div role="group" aria-label="Tournament actions"><button id="arena-detail-info-toggle" type="button" aria-controls="arena-information" aria-expanded="true"><span aria-hidden="true">ⓘ</span><span>Info</span></button><button id="arena-detail-share" type="button"><span aria-hidden="true">⌯</span><span>Share</span></button><button id="arena-detail-manage-toggle" type="button" aria-controls="arena-manage" aria-expanded="false" hidden><span aria-hidden="true">⚙</span><span>Manage</span></button></div></div>
+                    <section id="arena-information" class="arena-information" aria-labelledby="arena-information-title"><h4 id="arena-information-title">Tournament Information</h4><dl id="arena-information-list"></dl></section>
+                    <section id="arena-manage" class="arena-manage" aria-labelledby="arena-manage-title" hidden><h4 id="arena-manage-title">Organizer controls</h4><p id="arena-manage-copy">Actions are checked again by the server.</p><div><button id="arena-manage-cancel" class="danger-action" type="button" hidden>Cancel this tournament</button><button id="arena-manage-close" class="danger-action" type="button" hidden>Close tournament</button></div><small>Emergency Abort remains disabled. Close stops new pairings and preserves active games.</small></section>
+                    </template>
+                    <div class="arena-detail__hero"><div><p id="arena-detail-kicker">ARENA · UNRATED</p><h3 id="arena-detail-name">Tournament</h3><p id="arena-detail-status" class="arena-detail__status">Registration open</p></div><time id="arena-detail-countdown"><span>Starts in</span><strong>—</strong></time></div>
                     <dl class="arena-facts"><div><dt>Time control</dt><dd id="arena-detail-control">3+2</dd></div><div><dt>Duration</dt><dd id="arena-detail-duration">15 min</dd></div><div><dt>Players</dt><dd id="arena-detail-players">0 / 4</dd></div><div><dt>Registration</dt><dd id="arena-detail-registration">Open</dd></div></dl>
                     <div class="arena-detail__actions"><button id="arena-join" class="primary-action" type="button">Join tournament</button><button id="arena-withdraw" type="button" hidden>Withdraw</button><button id="arena-view-results" type="button" hidden>View Results</button></div>
                     <section class="arena-rules"><h4>Season 001 rules</h4><ul id="arena-detail-rules"><li>Win 2 · Draw 1 · Loss 0</li><li>New pairings stop when Arena time expires.</li><li>Games already in progress finish normally.</li><li>Immediate rematches are avoided when alternatives exist.</li></ul></section>
@@ -327,6 +327,16 @@
             </div>
         </article>
     </dialog>
+    <dialog id="tournament-share-dialog" class="tournament-share-dialog" aria-labelledby="tournament-share-title"></dialog>
+    <template id="tournament-share-template">
+        <form method="dialog" class="tournament-share-card">
+            <header><div><p>SHARE TOURNAMENT</p><h3 id="tournament-share-title">Tournament</h3><time id="tournament-share-start"></time></div><button value="cancel" aria-label="Close share dialog">×</button></header>
+            <label>Permanent tournament link<input id="tournament-share-url" type="url" readonly></label>
+            <p id="tournament-share-protection" class="tournament-share-protection" hidden>Invitees still need authorized Vercel SSO access to this protected certification environment.</p>
+            <div class="tournament-share-actions"><button id="tournament-copy-link" type="button">Copy Link</button><button id="tournament-native-share" type="button">Share…</button><a id="tournament-share-facebook" target="_blank" rel="noopener noreferrer">Facebook</a><a id="tournament-share-x" target="_blank" rel="noopener noreferrer">X</a></div>
+            <output id="tournament-share-feedback" aria-live="polite"></output>
+        </form>
+    </template>
     <div id="online-toast" role="alert" aria-live="assertive" hidden></div>
 </body>
 </html>

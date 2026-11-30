@@ -6,16 +6,22 @@ const weeklyId = '88888888-8888-4888-8888-888888888888';
 const harnesses = new WeakMap();
 
 test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-11-23T17:00:00-05:00'));
     const harness = {
         commands: [],
-        dailyEnabled: true,
         beforeConfig: async () => {},
         beforeState: async () => {},
         stateFailure: false,
+        capabilities: {
+            matchmaking: true, rated: false, tournaments: true, arenaS001: true,
+            tournamentCreation: true, dailyTournamentCreation: true, publicTournamentDirectory: false,
+            arena100: true, tournamentRated: false, dailyTournaments: true,
+            dailyRated: false, weeklyArenas: true
+        },
         state: {
             profile: { display_name: 'Daily Player' }, ticket: null, game: null,
             recentGames: [], players: [], challenges: [],
-            permissions: { tournamentOrganizer: false },
+            permissions: { communityTournamentCreator: true, tournamentOrganizer: false },
             arena: { tournaments: [weeklyTournament()], current: null },
             daily: { tournaments: [dailyTournament()], current: null, games: [], game: null, recentGames: [] }
         }
@@ -32,12 +38,7 @@ test.beforeEach(async ({ page }) => {
             await harness.beforeConfig();
             return route.fulfill({ json: {
                 protocolVersion: '1.0.0', rollout: 'preview', enabled: true,
-                capabilities: {
-                    matchmaking: true, rated: false, tournaments: true, arenaS001: true,
-                    tournamentCreation: true, publicTournamentDirectory: false,
-                    arena100: true, tournamentRated: false, dailyTournaments: harness.dailyEnabled,
-                    dailyRated: false, weeklyArenas: true
-                }, realtime: null
+                capabilities: harness.capabilities, realtime: null
             } });
         }
         if (url.searchParams.get('action') === 'state') {
@@ -47,12 +48,7 @@ test.beforeEach(async ({ page }) => {
         if (request.method() === 'POST') {
             const command = request.postDataJSON();
             harness.commands.push(command);
-            if (command.eventType.startsWith('weekly.')) {
-                return route.fulfill({ json: {
-                    protocolVersion: '1.0.0', eventType: 'tournament.snapshot',
-                    serverTimestamp: new Date().toISOString(), data: { series: weeklySeriesSnapshot() }
-                } });
-            } else if (command.eventType === 'daily.join') {
+            if (command.eventType === 'daily.join') {
                 const tournament = { ...dailyTournament(), participantCount: 1, myState: 'registered' };
                 harness.state = {
                     ...harness.state,
@@ -118,7 +114,7 @@ test('Daily Games shows one authorized state while loading, restoring and signin
 
 test('Daily Games displays the server gate even when a snapshot includes a pairing', async ({ page }) => {
     const harness = harnesses.get(page);
-    harness.dailyEnabled = false;
+    harness.capabilities.dailyTournaments = false;
     harness.state.daily.games = [dailyGame()];
     await page.goto('/online?games=daily');
     await expect(page.locator('#connection-label')).toHaveText('Connected');
@@ -141,34 +137,41 @@ test('Daily Games distinguishes an empty server result from a failed query and r
     await expect(panel.getByText('Daily games could not be loaded')).toBeHidden();
 });
 
-test('weekly operations stay organizer-only and send bounded management commands', async ({ page }) => {
+test('organizer sees the official weekly calendar without public administration controls', async ({ page }, testInfo) => {
     harnesses.get(page).state.permissions.tournamentOrganizer = true;
     await page.goto('/online/tournaments?directory=1');
-    await expect(page.locator('#weekly-admin-controls')).toBeVisible();
-    await page.locator('#weekly-inspect').click();
-    await expect(page.locator('#weekly-operations-status')).toContainText('completed');
-    await page.locator('#weekly-capacity').fill('100');
-    await page.locator('#weekly-minimum').fill('4');
-    await page.locator('#weekly-lead-days').fill('7');
-    await page.locator('#weekly-config-form').getByRole('button').click();
-    await page.locator('#weekly-skip-date').fill('2026-12-05');
-    await page.locator('#weekly-skip-slot').selectOption('evening');
-    await page.locator('#weekly-skip-form').getByRole('button').click();
-    await page.locator('#weekly-cancel').click();
-    const commands = harnesses.get(page).commands;
-    expect(commands.some(command => command.eventType === 'weekly.update'
-        && command.payload.capacity === 100)).toBe(true);
-    expect(commands.some(command => command.eventType === 'weekly.skip'
-        && command.payload.slotId === 'evening')).toBe(true);
-    expect(commands.some(command => command.eventType === 'weekly.cancel'
-        && command.payload.tournamentId === weeklyId)).toBe(true);
+    await page.locator('#directory-tab-schedule').click();
+    await expect(page.locator('#weekly-featured')).toHaveCount(0);
+    const saturdayCard = page.locator('#arena-schedule-list .arena-card').filter({ hasText: 'Morning Arena' });
+    await expect(saturdayCard).toContainText('Official series · Saturdays of Chess');
+    const officialIdentity = page.locator('.tournament-identity--official');
+    await expect(officialIdentity).toContainText('OFFICIAL CAISSA');
+    await expect(officialIdentity).toHaveAttribute('aria-label', 'OFFICIAL CAISSA');
+    await expect(page.locator('#weekly-admin-controls')).toHaveCount(0);
+    await expect(page.locator('#arena-manage-series')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Enable series|Pause series|Refresh operations|Skip occurrence|Cancel selected occurrence/u })).toHaveCount(0);
+    expect(harnesses.get(page).commands.some(command => command.eventType.startsWith('weekly.'))).toBe(false);
+    if (process.env.CAISSA_CAPTURE_HFX_008 === '1') {
+        await page.screenshot({ path: testInfo.outputPath('hfx-008-schedule-desktop.png') });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const overflow = await saturdayCard.evaluate(element => ({
+        card: element.scrollWidth - element.clientWidth,
+        dialog: element.closest('dialog').scrollWidth - element.closest('dialog').clientWidth
+    }));
+    expect(overflow.card).toBeLessThanOrEqual(1);
+    expect(overflow.dialog).toBeLessThanOrEqual(1);
+    await expect(page.locator('#weekly-admin-controls')).toHaveCount(0);
+    if (process.env.CAISSA_CAPTURE_HFX_008 === '1') {
+        await page.screenshot({ path: testInfo.outputPath('hfx-008-schedule-mobile.png') });
+    }
 });
 
 test('creation form isolates Arena and Daily fields and submits only the selected contract', async ({ page }) => {
     const harness = harnesses.get(page);
     harness.state.permissions.tournamentOrganizer = true;
     await page.goto('/online/tournaments?directory=1');
-    await page.locator('#directory-tab-create').click();
+    await page.locator('#tournament-directory-create').click();
 
     await expect(page.locator('#arena-create-control')).toBeVisible();
     await expect(page.locator('#arena-create-duration')).toBeVisible();
@@ -203,6 +206,7 @@ test('creation form isolates Arena and Daily fields and submits only the selecte
 
     await page.locator('#arena-create-name').fill('Daily UX Contract');
     await page.locator('#arena-create-submit').click();
+    await expect.poll(() => harness.commands.some(command => command.eventType === 'daily.create')).toBe(true);
     const creation = harness.commands.find(command => command.eventType === 'daily.create');
     expect(creation.payload).toMatchObject({
         name: 'Daily UX Contract', description: 'A server-timed correspondence event.',
@@ -213,33 +217,143 @@ test('creation form isolates Arena and Daily fields and submits only the selecte
     ]) expect(creation.payload).not.toHaveProperty(forbidden);
 });
 
-test('2+1 is selectable for New Game and tournament creation stays within a phone viewport', async ({ page }) => {
+test('directory create CTA resets scroll, focuses the form, and gives filters readable widths', async ({ page }, testInfo) => {
+    harnesses.get(page).state.permissions.tournamentOrganizer = true;
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/online/tournaments?directory=1');
+
+    const create = page.locator('#tournament-directory-create');
+    await expect(create).toBeVisible();
+    const widths = await page.locator('#arena-filters').evaluate(filters => {
+        const width = selector => filters.querySelector(selector).getBoundingClientRect().width;
+        return {
+            search: width('#arena-search'), status: width('#arena-status-filter'),
+            type: width('#arena-control-filter'), rating: width('#arena-rating-filter'),
+            organizer: width('#arena-identity-filter')
+        };
+    });
+    expect(widths.search).toBeGreaterThan(widths.organizer * 2);
+    expect(widths.status).toBeGreaterThanOrEqual(145);
+    expect(widths.type).toBeGreaterThanOrEqual(155);
+    expect(widths.rating).toBeGreaterThanOrEqual(205);
+    expect(widths.organizer).toBeGreaterThanOrEqual(225);
+    const filterTextFits = await page.locator('#arena-filters select').evaluateAll(selects => selects.every(select => (
+        select.clientWidth >= 140 && select.scrollWidth <= select.clientWidth + 1
+    )));
+    expect(filterTextFits).toBe(true);
+    expect(await page.locator('#tournament-directory-dialog').evaluate(element => element.clientWidth)).toBeGreaterThan(1320);
+    if (process.env.CAISSA_CAPTURE_DIRECTORY_UX === '1') {
+        await page.screenshot({ path: testInfo.outputPath('directory-filters-desktop.png') });
+    }
+
+    await page.locator('#directory-panel-current').evaluate(element => { element.style.minHeight = '1600px'; });
+    await page.locator('#arena-directory').evaluate(element => { element.scrollTop = 900; });
+    expect(await page.locator('#arena-directory').evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    await create.focus();
+    await create.press('Enter');
+
+    await expect(page.locator('#directory-panel-create')).toBeVisible();
+    await expect(page.locator('#arena-create-title')).toBeFocused();
+    expect(await page.locator('#arena-directory').evaluate(element => element.scrollTop)).toBeLessThanOrEqual(1);
+    const geometry = await page.locator('#arena-create-title').evaluate(element => {
+        const title = element.getBoundingClientRect();
+        const scroller = element.closest('#arena-directory').getBoundingClientRect();
+        return { titleTop: title.top, scrollerTop: scroller.top, scrollerBottom: scroller.bottom };
+    });
+    expect(geometry.titleTop).toBeGreaterThanOrEqual(geometry.scrollerTop);
+    expect(geometry.titleTop).toBeLessThan(geometry.scrollerBottom);
+    if (process.env.CAISSA_CAPTURE_DIRECTORY_UX === '1') {
+        await page.screenshot({ path: testInfo.outputPath('directory-create-desktop.png') });
+    }
+    await page.locator('#arena-create-submit').scrollIntoViewIfNeeded();
+    await expect(page.locator('#arena-create-submit')).toBeVisible();
+});
+
+test('creation CTA is independent of official organizer status and submission remains server-permitted', async ({ page }) => {
+    const harness = harnesses.get(page);
+    harness.capabilities.tournamentCreation = false;
+    harness.capabilities.dailyTournamentCreation = false;
+    await page.goto('/online/tournaments?directory=1');
+    await expect(page.locator('#tournament-directory-create')).toBeHidden();
+
+    harness.capabilities.tournamentCreation = true;
+    harness.state.permissions.communityTournamentCreator = false;
+    await page.reload();
+    await expect(page.locator('#tournament-directory-create')).toBeVisible();
+    await page.locator('#tournament-directory-create').click();
+    await expect(page.locator('#online-toast')).toContainText('not enabled');
+    await expect(page.locator('#directory-panel-create')).toBeHidden();
+
+    harness.state.permissions.communityTournamentCreator = true;
+    await page.reload();
+    await expect(page.locator('#tournament-directory-create')).toBeVisible();
+    await page.locator('#tournament-directory-create').click();
+    await expect(page.locator('#directory-panel-create')).toBeVisible();
+    await expect(page.locator('#weekly-admin-controls')).toHaveCount(0);
+});
+
+test('directory filters reflow without truncation or horizontal overflow on tablet', async ({ page }) => {
+    harnesses.get(page).state.permissions.tournamentOrganizer = true;
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto('/online/tournaments?directory=1');
+
+    const layout = await page.locator('#arena-filters').evaluate(filters => {
+        const controls = [...filters.querySelectorAll('input, select')].map(control => {
+            const box = control.getBoundingClientRect();
+            return { width: box.width, top: Math.round(box.top) };
+        });
+        const dialog = filters.closest('dialog');
+        return {
+            controls,
+            overflow: dialog.scrollWidth - dialog.clientWidth
+        };
+    });
+    expect(layout.overflow).toBeLessThanOrEqual(1);
+    expect(new Set(layout.controls.map(control => control.top)).size).toBe(2);
+    expect(layout.controls[0].width).toBeGreaterThan(layout.controls[1].width * 1.8);
+    expect(layout.controls[3].width).toBeGreaterThanOrEqual(300);
+    expect(layout.controls[4].width).toBeGreaterThanOrEqual(300);
+});
+
+test('2+1 is selectable for New Game and tournament creation stays within a phone viewport', async ({ page }, testInfo) => {
     const harness = harnesses.get(page);
     harness.state.permissions.tournamentOrganizer = true;
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/online');
     await page.locator('[data-control="bullet-2-1"]').click();
     await page.locator('#find-game').click();
+    await expect.poll(() => harness.commands.some(command => command.eventType === 'queue.join')).toBe(true);
     const queued = harness.commands.find(command => command.eventType === 'queue.join');
     expect(queued.payload).toMatchObject({ timeControlId: 'bullet-2-1' });
 
     await page.locator('#browse-tournaments').click();
-    await page.locator('#directory-tab-create').click();
+    const create = page.locator('#tournament-directory-create');
+    await expect(create).toBeVisible();
+    const createBox = await create.boundingBox();
+    expect(createBox.x).toBeGreaterThanOrEqual(0);
+    expect(createBox.x + createBox.width).toBeLessThanOrEqual(390);
+    await create.click();
+    await expect(page.locator('#arena-create-title')).toBeFocused();
     const overflow = await page.locator('#arena-create-form').evaluate(element => ({
         form: element.scrollWidth - element.clientWidth,
         dialog: element.closest('dialog').scrollWidth - element.closest('dialog').clientWidth
     }));
     expect(overflow.form).toBeLessThanOrEqual(1);
     expect(overflow.dialog).toBeLessThanOrEqual(1);
+    if (process.env.CAISSA_CAPTURE_DIRECTORY_UX === '1') {
+        await page.screenshot({ path: testInfo.outputPath('directory-create-mobile.png') });
+    }
 });
 
 test('ordinary member joins Daily, sees persistence, and opens the correspondence board', async ({ page }) => {
     await page.goto('/online/tournaments?directory=1');
+    await page.locator('#directory-tab-schedule').click();
     await expect(page.locator('.arena-card')).toHaveCount(2);
-    await expect(page.locator('#weekly-featured')).toBeVisible();
-    await expect(page.locator('#weekly-featured')).toContainText('SATURDAYS OF CHESS');
-    await expect(page.locator('#directory-tab-create')).toBeHidden();
-    await expect(page.locator('#weekly-admin-controls')).toBeHidden();
+    await expect(page.locator('#weekly-featured')).toHaveCount(0);
+    await expect(page.locator('#arena-schedule-list')).toContainText('Official series · Saturdays of Chess');
+    await expect(page.locator('#tournament-directory-create')).toBeVisible();
+    await expect(page.locator('#arena-create-repeat')).toHaveCount(0);
+    await expect(page.locator('#weekly-admin-controls')).toHaveCount(0);
 
     const dailyCard = page.locator('.arena-card').filter({ hasText: 'Daily Correspondence Test' });
     await expect(dailyCard).toContainText('7 days / move');
@@ -258,6 +372,7 @@ test('ordinary member joins Daily, sees persistence, and opens the correspondenc
 
     await page.reload();
     await page.locator('#arena-directory').click();
+    await page.locator('#directory-tab-schedule').click();
     const persisted = page.locator('.arena-card').filter({ hasText: 'Daily Correspondence Test' });
     await expect(persisted.getByRole('button', { name: 'Registered' })).toBeDisabled();
 });
@@ -265,8 +380,8 @@ test('ordinary member joins Daily, sees persistence, and opens the correspondenc
 function dailyTournament() {
     return {
         id: dailyId, name: 'Daily Correspondence Test', status: 'registration_open', rated: false,
-        startsAt: new Date(Date.now() + 86_400_000).toISOString(),
-        registrationClosesAt: new Date(Date.now() + 43_200_000).toISOString(),
+        startsAt: '2026-11-24T23:00:00.000Z',
+        registrationClosesAt: '2026-11-24T23:00:00.000Z',
         daysPerMove: 7, groupSize: 4, capacity: 16, participantCount: 0,
         myState: null, playCategory: 'daily'
     };
@@ -278,16 +393,8 @@ function weeklyTournament() {
         pool: 'blitz', baseMs: 300_000, incrementMs: 0, rated: false,
         startsAt: '2026-11-28T16:00:00.000Z', endsAt: '2026-11-28T17:00:00.000Z',
         durationMinutes: 60, lateJoin: true, capacity: 100, participantCount: 0,
-        joined: false, myState: null, playCategory: 'live',
+        joined: false, myState: null, playCategory: 'live', source: 'official', seriesKind: 'official',
         seriesSlug: 'saturdays-of-chess-s001', featured: true
-    };
-}
-
-function weeklySeriesSnapshot() {
-    return {
-        series: { enabled: false, capacity: 100, min_players: 4, registration_lead_days: 7 },
-        occurrences: [weeklyTournament()],
-        ledger: [{ status: 'completed', startedAt: '2026-11-20T12:00:00.000Z' }]
     };
 }
 
@@ -295,7 +402,7 @@ function dailyGame() {
     return {
         id: gameId, tournament_id: dailyId, status: 'active', version: 1, rated: false,
         pool: 'daily', play_category: 'daily', days_per_move: 7,
-        move_deadline_at: new Date(Date.now() + (7 * 86_400_000)).toISOString(),
+        move_deadline_at: '2026-11-30T22:00:00.000Z',
         white_clerk_id: 'daily_player', black_clerk_id: 'daily_opponent',
         white_display_name: 'Daily Player', black_display_name: 'Opponent',
         white_rating_before: 1500, black_rating_before: 1500,

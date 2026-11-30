@@ -4,12 +4,17 @@ const seriesId = '99999999-9999-4999-8999-999999999999';
 const harnesses = new WeakMap();
 
 test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-11-23T17:00:00-05:00'));
     const harness = {
         commands: [],
         state: {
             profile: { display_name: 'Recurring Member' }, ticket: null, game: null,
             recentGames: [], players: [], challenges: [],
-            permissions: { tournamentOrganizer: false, recurringTournamentCreator: true },
+            permissions: {
+                communityTournamentCreator: true,
+                tournamentOrganizer: false,
+                recurringTournamentCreator: false
+            },
             arena: { tournaments: [], current: null },
             daily: { tournaments: [], current: null, games: [], game: null, recentGames: [] },
             recurring: { series: [] }
@@ -28,7 +33,7 @@ test.beforeEach(async ({ page }) => {
                 protocolVersion: '1.0.0', rollout: 'preview', enabled: true,
                 capabilities: {
                     matchmaking: true, rated: false, tournaments: true, arenaS001: true,
-                    tournamentCreation: true, publicTournamentDirectory: false,
+                    tournamentCreation: true, dailyTournamentCreation: true, publicTournamentDirectory: false,
                     arena100: true, tournamentRated: false, dailyTournaments: true,
                     dailyRated: false, weeklyArenas: true, recurringTournaments: true
                 }, realtime: null
@@ -37,17 +42,6 @@ test.beforeEach(async ({ page }) => {
         if (request.method() === 'POST') {
             const command = request.postDataJSON();
             harness.commands.push(command);
-            if (command.eventType === 'series.create') {
-                harness.state = { ...harness.state, recurring: { series: [seriesFixture(command.payload)] } };
-            }
-            if (command.eventType === 'series.pause') {
-                harness.state.recurring.series[0].enabled = false;
-            }
-            if (command.eventType === 'series.unskip') {
-                const restored = harness.state.recurring.series[0]?.upcoming
-                    ?.find(item => item.localDate === command.payload.localDate);
-                if (restored) restored.state = 'planned';
-            }
         }
         return route.fulfill({ json: {
             protocolVersion: '1.0.0', eventType: 'tournament.snapshot',
@@ -56,52 +50,22 @@ test.beforeEach(async ({ page }) => {
     });
 });
 
-test('ordinary member creates a calendar series and sees server-planned dates', async ({ page }) => {
+test('ordinary member cannot access recurring creation controls', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto('/online/tournaments?directory=1');
-    await page.locator('#directory-tab-create').click();
-    await expect(page.locator('#arena-create-repeat')).toBeChecked();
-    await expect(page.locator('#arena-create-repeat')).toBeDisabled();
-    await expect(page.locator('#arena-create-recurrence')).toBeVisible();
-    await expect(page.locator('#arena-create-start-mode').locator('..')).toBeHidden();
-    await expect(page.locator('#arena-create-type option[value="daily"]')).toHaveAttribute('disabled', '');
-
-    await page.locator('#arena-create-name').fill('Community Multi-day Arena');
-    await page.locator('#recurrence-interval').fill('2');
-    await page.locator('#recurrence-frequency').selectOption('weekly');
-    await page.locator('#recurrence-weekdays input[value="1"]').check();
-    await page.locator('#recurrence-first-date').fill('2026-12-01');
-    await page.locator('#recurrence-local-time').fill('19:00');
-    await page.locator('#recurrence-timezone').fill('America/New_York');
-    await page.locator('#recurrence-end-mode').selectOption('after_count');
-    await page.locator('#recurrence-count').fill('8');
-    await expect(page.locator('#recurrence-summary')).toContainText('Every 2 week(s) on Monday, Friday');
-    const invalid = await page.locator('#arena-create-form').evaluate(form => Array.from(form.elements)
-        .filter(control => control.willValidate && !control.checkValidity())
-        .map(control => ({ id: control.id, value: control.value, message: control.validationMessage })));
-    expect(invalid).toEqual([]);
-    await page.locator('#arena-create-submit').click();
-    await page.waitForTimeout(50);
+    await expect(page.locator('#tournament-directory-create')).toBeVisible();
+    await page.locator('#tournament-directory-create').click();
+    await expect(page.locator('#directory-panel-create')).toBeVisible();
+    await expect(page.locator('#arena-create-repeat')).toHaveCount(0);
+    await expect(page.locator('#arena-create-recurrence')).toHaveCount(0);
+    await expect(page.getByText('Repeat Tournament', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Calendar recurrence', { exact: true })).toHaveCount(0);
     expect(pageErrors).toEqual([]);
-    await expect.poll(() => harnesses.get(page).commands.some(command => command.eventType === 'series.create')).toBe(true);
-    const creation = harnesses.get(page).commands.find(command => command.eventType === 'series.create');
-    expect(creation.payload.recurrence.weekdays).toEqual([1, 5]);
-    expect(creation.payload.recurrence.leadDays).toBe(2);
-    expect(creation.payload.recurrence.occurrenceCount).toBe(8);
-    expect(creation.payload.timeControlId).toBe('blitz-3-2');
-    expect(creation.payload).not.toHaveProperty('startsAt');
-    expect(creation.payload).not.toHaveProperty('daysPerMove');
-    await expect(page.locator('#directory-tab-schedule')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('#arena-schedule-list')).toContainText('Planned');
-    await expect(page.locator('#arena-schedule-list')).toContainText('Tournament record not created yet');
-    await expect(page.locator('#recurring-series-list')).toContainText('Community Multi-day Arena');
-    const managedSeries = page.locator('#recurring-series-list .recurring-series-card');
-    await expect(managedSeries).toHaveClass(/recurring-series-card--community/u);
-    await expect(managedSeries.locator('.tournament-identity')).toHaveAttribute('aria-label', 'COMMUNITY TOURNAMENT');
 });
 
-test('series ownership controls pause safely and mobile form does not overflow', async ({ page }) => {
+test('existing series are read-only and organizer one-time creation fits mobile', async ({ page }) => {
+    harnesses.get(page).state.permissions.tournamentOrganizer = true;
     harnesses.get(page).state.recurring.series = [seriesFixture({
         name: 'Owned Arena', recurrence: {
             frequencyUnit: 'weekly', interval: 1, weekdays: [5], firstDate: '2026-12-04',
@@ -109,20 +73,14 @@ test('series ownership controls pause safely and mobile form does not overflow',
             endMode: 'never', endDate: null, occurrenceCount: null, enabled: true
         }, capacity: 16, durationMinutes: 30, lateJoin: true, pool: 'blitz', baseMs: 180000, incrementMs: 2000
     })];
-    harnesses.get(page).state.recurring.series[0].upcoming[0].state = 'skipped';
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/online/tournaments?directory=1');
     await page.locator('#directory-tab-schedule').click();
-    await page.getByRole('button', { name: 'Restore skipped' }).click();
-    expect(harnesses.get(page).commands.some(command => command.eventType === 'series.unskip'
-        && command.payload.localDate === '2026-12-11')).toBe(true);
-    await page.getByRole('button', { name: 'Pause' }).click();
-    expect(harnesses.get(page).commands.some(command => command.eventType === 'series.pause'
-        && command.payload.seriesId === seriesId)).toBe(true);
-    await expect(page.locator('#recurring-series-list')).toContainText('Paused');
-    await page.getByRole('button', { name: 'Edit schedule' }).click();
-    await expect(page.locator('#recurrence-first-date')).toHaveValue('2026-12-04');
-    await expect(page.locator('#recurrence-summary')).toContainText('Friday');
+    await expect(page.locator('#recurring-series-list')).toHaveCount(0);
+    await expect(page.locator('#arena-schedule-list')).toContainText('Owned Arena');
+    await expect(page.getByRole('button', { name: /Enable series|Pause series|Skip occurrence/u })).toHaveCount(0);
+    await page.locator('#tournament-directory-create').click();
+    await expect(page.locator('#arena-create-repeat')).toHaveCount(0);
     const geometry = await page.locator('#arena-create-form').evaluate(element => ({
         scrollWidth: element.scrollWidth, clientWidth: element.clientWidth,
         right: element.getBoundingClientRect().right, viewport: innerWidth
@@ -141,11 +99,72 @@ test('participants see planned dates without receiving owner controls', async ({
         pool: 'blitz', baseMs: 180000, incrementMs: 2000
     });
     harnesses.get(page).state.recurring = { series: [], directory: [planned] };
+    harnesses.get(page).state.arena.tournaments = [{
+        id: '77777777-7777-4777-8777-777777777777',
+        seriesId, seriesOccurrenceKey: 'user-series:2026-12-11:primary',
+        name: 'Public Planned Arena', source: 'community', status: 'registration_open',
+        startsAt: '2026-12-12T00:00:00.000Z', endsAt: '2026-12-12T00:30:00.000Z',
+        registrationClosesAt: '2026-12-12T00:00:00.000Z', pool: 'blitz', baseMs: 180000,
+        incrementMs: 2000, durationMinutes: 30, capacity: 16, participantCount: 0,
+        rated: false, joined: false, myState: null
+    }];
     await page.goto('/online/tournaments?directory=1');
     await page.locator('#directory-tab-schedule').click();
     await expect(page.locator('#arena-schedule-list')).toContainText('Public Planned Arena');
     await expect(page.locator('#arena-schedule-list')).toContainText('Planned');
-    await expect(page.locator('#recurring-series-list')).toBeEmpty();
+    await expect(page.locator('#arena-schedule-list .arena-card')).toHaveCount(2);
+    await expect(page.locator('#arena-schedule-list').getByRole('button', { name: 'Join', exact: true })).toHaveCount(1);
+    await expect(page.locator('#recurring-series-list')).toHaveCount(0);
+});
+
+test('Current follows the local day while Schedule starts tomorrow and My preserves history', async ({ page }) => {
+    const harness = harnesses.get(page);
+    const base = {
+        format: 'arena', pool: 'blitz', baseMs: 180000, incrementMs: 2000,
+        durationMinutes: 30, capacity: 16, participantCount: 0, rated: false,
+        source: 'community', standings: [], games: []
+    };
+    harness.state.arena.tournaments = [
+        { ...base, id: '11111111-1111-4111-8111-111111111111', name: 'Today Scheduled',
+            status: 'scheduled', startsAt: '2026-11-23T23:00:00.000Z', endsAt: '2026-11-23T23:30:00.000Z' },
+        { ...base, id: '22222222-2222-4222-8222-222222222222', name: 'Today Active',
+            status: 'active', startsAt: '2026-11-23T21:00:00.000Z', endsAt: '2026-11-23T23:30:00.000Z',
+            registrationClosesAt: '2026-11-23T23:30:00.000Z' },
+        { ...base, id: '33333333-3333-4333-8333-333333333333', name: 'Tomorrow Open',
+            status: 'registration_open', startsAt: '2026-11-24T22:00:00.000Z', endsAt: '2026-11-24T22:30:00.000Z',
+            registrationClosesAt: '2026-11-24T22:00:00.000Z' },
+        { ...base, id: '44444444-4444-4444-8444-444444444444', name: 'Cancelled History',
+            status: 'cancelled', startsAt: '2026-11-23T18:00:00.000Z', endsAt: '2026-11-23T18:30:00.000Z',
+            joined: true, myState: 'registered' },
+        { ...base, id: '55555555-5555-4555-8555-555555555555', name: 'Completed History',
+            status: 'completed', startsAt: '2026-11-22T18:00:00.000Z', endsAt: '2026-11-22T18:30:00.000Z',
+            organizedByMe: true }
+    ];
+
+    await page.goto('/online/tournaments?directory=1');
+    await expect(page.locator('#directory-count-current')).toHaveText('2');
+    await expect(page.locator('#arena-current-list')).toContainText('Today Scheduled');
+    await expect(page.locator('#arena-current-list')).toContainText('Today Active');
+    await expect(page.locator('#arena-current-list')).not.toContainText('Tomorrow Open');
+    await expect(page.locator('#arena-current-list')).not.toContainText('Cancelled History');
+
+    await page.locator('#directory-tab-schedule').click();
+    await expect(page.locator('#directory-count-schedule')).toHaveText('1');
+    await expect(page.locator('#arena-schedule-list')).toContainText('Tomorrow Open');
+    await expect(page.locator('#arena-schedule-list').getByRole('button', { name: 'Join', exact: true })).toBeEnabled();
+
+    await page.locator('#directory-tab-mine').click();
+    await expect(page.locator('#directory-count-mine')).toHaveText('2');
+    await expect(page.locator('#arena-my-list')).toContainText('Cancelled History');
+    await expect(page.locator('#arena-my-list')).toContainText('Completed History');
+
+    await page.clock.setFixedTime(new Date('2026-11-24T00:01:00-05:00'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.locator('#directory-count-current')).toHaveText('1');
+    await expect(page.locator('#directory-count-schedule')).toHaveText('0');
+    await page.locator('#directory-tab-current').click();
+    await expect(page.locator('#arena-current-list')).toContainText('Tomorrow Open');
+    await expect(page.locator('#arena-current-list')).not.toContainText('Today Active');
 });
 
 test('schedule is chronological and authoritative identity persists across views', async ({ page }) => {
@@ -164,14 +183,14 @@ test('schedule is chronological and authoritative identity persists across views
         current: official,
         tournaments: [official, {
             id: earlyId, name: 'OFFICIAL CAISSA LOOKALIKE', source: 'community', seriesKind: 'user',
-            status: 'scheduled', startsAt: '2026-11-22T16:00:00.000Z', endsAt: '2026-11-22T16:30:00.000Z',
-            registrationClosesAt: '2026-11-22T16:00:00.000Z', pool: 'bullet', baseMs: 120000,
+            status: 'scheduled', startsAt: '2026-11-24T16:00:00.000Z', endsAt: '2026-11-24T16:30:00.000Z',
+            registrationClosesAt: '2026-11-24T16:00:00.000Z', pool: 'bullet', baseMs: 120000,
             incrementMs: 1000, durationMinutes: 30, capacity: 16, participantCount: 0, rated: false
         }]
     };
     harnesses.get(page).state.daily.tournaments = [{
         id: dailyId, name: 'Community Daily', source: 'community', status: 'scheduled',
-        startsAt: '2026-11-22T18:00:00.000Z', registrationClosesAt: '2026-11-22T18:00:00.000Z',
+        startsAt: '2026-11-24T18:00:00.000Z', registrationClosesAt: '2026-11-24T18:00:00.000Z',
         daysPerMove: 7, groupSize: 4, capacity: 16, participantCount: 0, rated: false
     }];
     harnesses.get(page).state.recurring = { series: [], directory: [seriesFixture({
@@ -191,10 +210,12 @@ test('schedule is chronological and authoritative identity persists across views
     expect(cardTexts[1]).toContain('Community Daily');
     expect(cardTexts[2]).toContain('Morning Arena');
     expect(cardTexts.at(-1)).toContain('Public Planned Arena');
-    await expect(page.locator('#arena-schedule-list')).toContainText('Scheduled tournament records');
-    await expect(page.locator('#arena-schedule-list')).toContainText('Planned from recurrence rules');
+    await expect(page.locator('#arena-schedule-list')).not.toContainText('Scheduled tournament records');
+    await expect(page.locator('#arena-schedule-list')).not.toContainText('Planned from recurrence rules');
     await expect(page.locator('#arena-schedule-list .arena-card').filter({ hasText: 'Morning Arena' }))
         .toHaveClass(/arena-card--official/u);
+    await expect(page.locator('#arena-schedule-list .arena-card').filter({ hasText: 'Morning Arena' }))
+        .toContainText('Official series · Saturdays of Chess');
     await expect(page.locator('#arena-schedule-list .arena-card').filter({ hasText: 'OFFICIAL CAISSA LOOKALIKE' }))
         .toContainText('COMMUNITY TOURNAMENT');
 
@@ -205,6 +226,7 @@ test('schedule is chronological and authoritative identity persists across views
     await page.locator('#arena-schedule-list .arena-card').filter({ hasText: 'Morning Arena' })
         .getByRole('button', { name: 'Details' }).click();
     await expect(page.locator('#arena-detail-identity')).toContainText('OFFICIAL CAISSA');
+    await expect(page.locator('#arena-information-list')).toContainText('Official series · Saturdays of Chess');
     await page.locator('#arena-detail-back').click();
     await page.locator('#directory-tab-mine').click();
     await expect(page.locator('#arena-my-list')).toContainText('OFFICIAL CAISSA');

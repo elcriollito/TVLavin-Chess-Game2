@@ -9,9 +9,17 @@ import {
     createOnlineResyncQueue,
     createOnlineTournamentRealtime
 } from './online-realtime.js';
+import {
+    classifyTournamentDirectoryRows,
+    compareTournamentStarts,
+    dedupeTournamentDirectoryRows,
+    localCalendarDayKey
+} from './tournament-directory.js';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const PAGE_PARAMS = new URLSearchParams(location.search);
+const TOURNAMENT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const REQUESTED_TOURNAMENT_ID = PAGE_PARAMS.get('tournament');
 const TOURNAMENT_DEMO = location.pathname === '/online/tournament-demo' || PAGE_PARAMS.get('demo') === 'tournament';
 const LOCAL_LOBBY_FIXTURES = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
     && PAGE_PARAMS.get('fixtures') === 'lobby';
@@ -64,17 +72,23 @@ const model = {
     signInPromptOpener: null, signInRedirecting: false,
     guestSession: null, guestStarting: false, pendingGameCommand: null,
     selectedTab: 'new', selectedLobbyView: 'players', muteInvitationPopups: false, preferenceEpoch: 0,
-    setupOpener: null, arena: null, daily: null, dailyLoad: 'loading', recurring: null, weeklySeries: null, selectedTournamentId: null, directoryOpener: null,
+    setupOpener: null, arena: null, daily: null, dailyLoad: 'loading', recurring: null, selectedTournamentId: null, directoryOpener: null,
     tournamentRealtime: null, tournamentRealtimeId: null, tournamentRealtimeEpoch: 0,
     selectedArenaContext: 'standings', selectedDirectoryView: 'current', arenaBusy: false,
     tournamentIntent: location.pathname === '/online/tournaments' && PAGE_PARAMS.get('directory') === '1',
+    tournamentCreateIntent: location.pathname === '/online/tournaments' && PAGE_PARAMS.get('create') === '1',
+    deepLinkTournamentId: TOURNAMENT_UUID.test(String(REQUESTED_TOURNAMENT_ID || ''))
+        ? REQUESTED_TOURNAMENT_ID : null,
+    invalidTournamentLink: REQUESTED_TOURNAMENT_ID !== null
+        && !TOURNAMENT_UUID.test(String(REQUESTED_TOURNAMENT_ID || '')),
     accessDeniedCode: null,
-    tournamentCreateMode: null, tournamentOrganizer: false, recurringTournamentCreator: false,
+    tournamentCreateMode: null, communityTournamentCreator: false,
+    tournamentOrganizer: false, recurringTournamentCreator: false,
     editingRecurringSeriesId: null,
+    directoryDayKey: null, directoryTimeZone: null,
+    directoryDateTimer: null, directoryDateMonitor: null,
     tournamentCreateDrafts: createDefaultTournamentDrafts()
 };
-const detachedWeeklyAdminForms = [];
-
 const api = createOnlineApi({
     tokenProvider: onlineAccessToken
 });
@@ -95,9 +109,13 @@ const stateSyncQueue = createOnlineResyncQueue(fetchCanonicalState);
 window.addEventListener('beforeunload', dispose, { once: true });
 window.addEventListener('caissa-auth-change', onAuthEvent);
 document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && model.auth?.isSignedIn) void resumeFromBackground();
+    if (!document.hidden) {
+        refreshDirectoryDateClassification();
+        if (model.auth?.isSignedIn) void resumeFromBackground();
+    }
 });
 bindControls();
+initializeDirectoryDateRefresh();
 restoreSelectedControlFromLocation();
 selectTab('new');
 selectGamesView('daily');
@@ -184,9 +202,7 @@ function configureCapabilities(capabilities) {
     ratedOption.disabled = capabilities.tournamentRated !== true;
     if (ratedOption.disabled) $('arena-create-rating').value = 'unrated';
     $('arena-create-capacity').max = capabilities.arena100 === true ? '100' : '64';
-    $('weekly-featured').hidden = capabilities.weeklyArenas !== true;
-    $('directory-tab-create').hidden = true;
-    $('weekly-admin-controls').hidden = true;
+    syncTournamentCreationAccess();
     configureTournamentCreateType();
 }
 
@@ -308,6 +324,7 @@ function bindControls() {
     $('browse-tournaments').addEventListener('click', event => openTournamentDirectory('current', event.currentTarget));
     $('tournament-empty-browse').addEventListener('click', event => openTournamentDirectory('current', event.currentTarget));
     $('tournament-empty-create').addEventListener('click', event => openTournamentDirectory('create', event.currentTarget));
+    $('tournament-directory-create').addEventListener('click', event => requestTournamentCreation(event.currentTarget));
     $('arena-context-directory').addEventListener('click', event => openTournamentDirectory('current', event.currentTarget));
     $('resign-game').addEventListener('click', () => confirmAction('Resign this game?', 'This result is final and will be recorded.', 'Resign')
         .then(confirmed => confirmed && sendGameCommand('game.resign')));
@@ -326,7 +343,6 @@ function bindControls() {
     ui.arenaSearch.addEventListener('input', renderArenaDirectory);
     ui.arenaStatusFilter.addEventListener('change', renderArenaDirectory);
     ui.arenaControlFilter.addEventListener('change', renderArenaDirectory);
-    $('arena-detail-back').addEventListener('click', showArenaDirectory);
     ui.arenaJoin.addEventListener('click', () => changeArenaMembership(ui.arenaJoin.dataset.eventType || 'tournament.join'));
     ui.arenaWithdraw.addEventListener('click', () => changeArenaMembership(ui.arenaWithdraw.dataset.eventType || 'tournament.withdraw'));
     $('arena-context-withdraw').addEventListener('click', () => changeArenaMembership('tournament.withdraw'));
@@ -348,30 +364,6 @@ function bindControls() {
         }
     });
     ui.createForm.addEventListener('submit', createArenaTournament);
-    $('weekly-enable').addEventListener('click', () => manageWeeklySeries('enable'));
-    $('weekly-pause').addEventListener('click', () => manageWeeklySeries('pause'));
-    $('weekly-inspect').addEventListener('click', () => manageWeeklySeries('sync'));
-    $('weekly-config-form').addEventListener('submit', event => {
-        event.preventDefault();
-        void manageWeeklySeries('update', {
-            capacity: Number($('weekly-capacity').value),
-            minimumPlayers: Number($('weekly-minimum').value),
-            registrationLeadDays: Number($('weekly-lead-days').value),
-            rated: false
-        });
-    });
-    $('weekly-skip-form').addEventListener('submit', event => {
-        event.preventDefault();
-        void manageWeeklySeries('skip', {
-            localDate: $('weekly-skip-date').value,
-            slotId: $('weekly-skip-slot').value,
-            reason: $('weekly-skip-reason').value
-        });
-    });
-    $('weekly-cancel').addEventListener('click', () => {
-        const tournamentId = $('weekly-occurrence-select').value;
-        if (tournamentId) void manageWeeklySeries('cancel', { tournamentId });
-    });
     $('arena-cancel').addEventListener('click', () => manageArenaTournament('cancel'));
     $('arena-close').addEventListener('click', () => manageArenaTournament('close'));
     $('player-search').addEventListener('input', () => renderPlayers(model.state?.players || [], model.state?.challenges || []));
@@ -504,9 +496,28 @@ function renderArena(arena) {
         void disconnectTournamentRealtime();
     }
     if (model.selectedTournamentId && current?.id === model.selectedTournamentId) renderArenaDetail(current);
-    if (model.tournamentIntent && model.auth?.isSignedIn) {
+    if (model.tournamentIntent && model.auth?.isSignedIn && !model.auth?.isGuest) {
+        const requestedView = model.tournamentCreateIntent ? 'create' : 'current';
         model.tournamentIntent = false;
-        queueMicrotask(() => openTournamentDirectory('current', ui.arenaTab));
+        model.tournamentCreateIntent = false;
+        queueMicrotask(async () => {
+            openTournamentDirectory(requestedView, ui.arenaTab);
+            if (model.invalidTournamentLink) {
+                showDirectoryMessage('Invalid tournament link', 'The tournament ID in this link is not valid.', true);
+                return;
+            }
+            if (!model.deepLinkTournamentId) return;
+            const live = (model.arena?.tournaments || []).find(item => item.id === model.deepLinkTournamentId);
+            const daily = (model.daily?.tournaments || []).find(item => item.id === model.deepLinkTournamentId);
+            if (!live && !daily) {
+                showDirectoryMessage('Tournament unavailable', 'This event does not exist or is not visible to your account.', true);
+                return;
+            }
+            await openArenaDetails(model.deepLinkTournamentId, {
+                focusAction: true,
+                playCategory: daily ? 'daily' : 'live'
+            });
+        });
     }
 }
 
@@ -517,7 +528,12 @@ function renderArenaDirectory() {
     const controlFilter = ui.arenaControlFilter.value;
     const ratingFilter = ui.arenaRatingFilter?.value || 'all';
     const identityFilter = ui.arenaIdentityFilter?.value || 'all';
-    const liveRows = (model.arena.tournaments || []).map(tournament => ({ ...tournament, playCategory: 'live' }));
+    const recurringSeries = recurringDirectorySeries();
+    const seriesIndex = createRecurringSeriesIndex(recurringSeries);
+    const liveRows = (model.arena.tournaments || []).map(tournament => decorateTournamentSeries({
+        ...tournament,
+        playCategory: 'live'
+    }, seriesIndex));
     const dailyRows = (model.daily?.tournaments || []).map(tournament => ({
         ...tournament,
         playCategory: 'daily',
@@ -525,11 +541,12 @@ function renderArenaDirectory() {
         pool: 'daily',
         joined: !!tournament.myState && tournament.myState !== 'withdrawn',
         lateJoin: false
-    }));
-    const plannedRows = (model.recurring?.directory || model.recurring?.series || []).flatMap(series => (series.upcoming || [])
-        .filter(occurrence => !occurrence.tournamentId)
+    })).map(tournament => decorateTournamentSeries(tournament, seriesIndex));
+    const plannedRows = recurringSeries.flatMap(series => (series.upcoming || [])
         .map(occurrence => ({
             id: occurrence.occurrenceKey,
+            occurrenceKey: occurrence.occurrenceKey,
+            tournamentId: occurrence.tournamentId || null,
             name: occurrence.name || series.title,
             status: occurrence.state || 'planned',
             startsAt: occurrence.startsAt,
@@ -543,9 +560,11 @@ function renderArenaDirectory() {
             planned: true,
             seriesId: series.id,
             seriesKind: series.seriesKind,
+            seriesSlug: series.slug || null,
+            seriesTitle: series.title || null,
             source: occurrence.source || series.source
         })));
-    const tournaments = [...liveRows, ...dailyRows, ...plannedRows].filter(tournament => {
+    const tournaments = dedupeTournamentDirectoryRows([...liveRows, ...dailyRows], plannedRows).filter(tournament => {
         const category = arenaStatusCategory(tournament.status);
         const identity = tournamentIdentity(tournament.source)?.kind;
         return (!query || String(tournament.name || '').toLocaleLowerCase().includes(query))
@@ -555,17 +574,13 @@ function renderArenaDirectory() {
             && (ratingFilter === 'all' || (ratingFilter === 'rated') === (tournament.rated === true))
             && (identityFilter === 'all' || identityFilter === identity);
     }).sort(compareTournamentStarts);
-    const current = tournaments.filter(item => ['registration_open', 'active', 'finishing'].includes(item.status));
-    const schedule = tournaments.filter(item => ['draft', 'scheduled', 'planned', 'skipped'].includes(item.status));
-    const mine = tournaments.filter(item => item.joined || item.organizedByMe || (item.myState && item.myState !== 'withdrawn'));
-    renderArenaList(ui.arenaCurrentList, current, 'No current tournaments', 'Live Arenas and open registrations will appear here.');
+    const { current, schedule, mine } = classifyTournamentDirectoryRows(tournaments);
+    renderArenaList(ui.arenaCurrentList, current, 'No tournaments today', 'Today\'s scheduled and live tournaments will appear here.');
     renderArenaSchedule(ui.arenaScheduleList, schedule);
     renderArenaList(ui.arenaMyList, mine, 'No tournaments yet', 'Join or create an Arena to keep it here.');
     $('directory-count-current').textContent = String(current.length);
     $('directory-count-schedule').textContent = String(schedule.length);
     $('directory-count-mine').textContent = String(mine.length);
-    renderWeeklyFeatured(tournaments.filter(item => item.seriesSlug === 'saturdays-of-chess-s001'));
-    renderRecurringSeriesManager(model.recurring?.series || []);
 }
 
 function renderArenaList(list, tournaments, title, copy) {
@@ -583,19 +598,7 @@ function renderArenaSchedule(list, tournaments) {
         appendArenaEmpty(list, 'No scheduled tournaments', 'Upcoming events and recurrence plans will appear here in your local time.');
         return;
     }
-    const materialized = tournaments.filter(tournament => !tournament.planned);
-    const planned = tournaments.filter(tournament => tournament.planned);
-    for (const section of [
-        { title: 'Scheduled tournament records', rows: materialized },
-        { title: 'Planned from recurrence rules', rows: planned }
-    ]) {
-        if (!section.rows.length) continue;
-        const heading = document.createElement('h4');
-        heading.className = 'arena-schedule-section';
-        heading.textContent = section.title;
-        list.append(heading);
-        renderArenaCards(list, section.rows, { groupByDate: true });
-    }
+    renderArenaCards(list, tournaments, { groupByDate: true });
 }
 
 function appendArenaEmpty(list, title, copy) {
@@ -612,7 +615,7 @@ function renderArenaCards(list, tournaments, options = {}) {
     tournaments.forEach(tournament => {
         if (options.groupByDate) {
             const starts = new Date(tournament.startsAt);
-            const dateKey = Number.isNaN(starts.valueOf()) ? 'unknown' : starts.toLocaleDateString('en-CA');
+            const dateKey = localCalendarDayKey(starts) || 'unknown';
             if (dateKey !== lastDate) {
                 const dateHeading = document.createElement('h5');
                 dateHeading.className = 'arena-date-group';
@@ -631,6 +634,11 @@ function renderArenaCards(list, tournaments, options = {}) {
         status.className = `arena-status arena-status--${arenaStatusCategory(tournament.status)}`;
         status.textContent = arenaStatusLabel(tournament.status);
         const name = document.createElement('h4'); name.textContent = tournament.name;
+        const seriesDescription = tournamentSeriesDescription(tournament);
+        const series = document.createElement('p');
+        series.className = 'arena-card__series';
+        series.textContent = seriesDescription || '';
+        series.hidden = !seriesDescription;
         const facts = document.createElement('p');
         const starts = new Date(tournament.startsAt);
         const localStart = Number.isNaN(starts.valueOf()) ? '' : ` · ${starts.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
@@ -640,7 +648,7 @@ function renderArenaCards(list, tournaments, options = {}) {
             ? `${arenaControl(tournament)} · ${duration} · Tournament record not created yet${localStart}`
             : `${arenaControl(tournament)} · ${duration} · ${tournament.participantCount}/${tournament.capacity || '∞'} players${localStart}`;
         if (identityBadge) main.append(identityBadge);
-        main.append(status, name, facts);
+        main.append(status, name, series, facts);
         const actions = document.createElement('div'); actions.className = 'arena-card__actions';
         if (tournament.planned) {
             const marker = document.createElement('button'); marker.type = 'button'; marker.disabled = true;
@@ -669,19 +677,98 @@ function renderArenaCards(list, tournaments, options = {}) {
             focusAction: true,
             playCategory: tournament.playCategory
         }));
-        actions.append(details);
+        const share = document.createElement('button'); share.type = 'button';
+        share.className = 'arena-card__share';
+        share.setAttribute('aria-label', `Share ${tournament.name}`);
+        share.title = 'Share tournament';
+        share.textContent = 'Share';
+        share.addEventListener('click', () => openTournamentShare(tournament));
+        actions.append(share, details);
         card.append(main, actions);
         list.append(card);
     });
 }
 
-function compareTournamentStarts(left, right) {
-    const leftTime = Date.parse(left?.startsAt);
-    const rightTime = Date.parse(right?.startsAt);
-    const compared = (Number.isFinite(leftTime) ? leftTime : Number.MAX_SAFE_INTEGER)
-        - (Number.isFinite(rightTime) ? rightTime : Number.MAX_SAFE_INTEGER);
-    return compared || String(left?.name || '').localeCompare(String(right?.name || ''))
-        || String(left?.id || '').localeCompare(String(right?.id || ''));
+function recurringDirectorySeries() {
+    const directory = model.recurring?.directory || [];
+    const series = model.recurring?.series || [];
+    const seen = new Set();
+    return [...directory, ...series].filter(item => {
+        const key = String(item?.id || item?.slug || '');
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+
+function createRecurringSeriesIndex(seriesRows) {
+    const byId = new Map();
+    const bySlug = new Map();
+    for (const series of seriesRows) {
+        if (series?.id) byId.set(String(series.id), series);
+        if (series?.slug) bySlug.set(String(series.slug), series);
+    }
+    return { byId, bySlug };
+}
+
+function decorateTournamentSeries(tournament, index = createRecurringSeriesIndex(recurringDirectorySeries())) {
+    if (!tournament || typeof tournament !== 'object') return tournament;
+    const series = index.byId.get(String(tournament.seriesId || ''))
+        || index.bySlug.get(String(tournament.seriesSlug || ''));
+    if (!series) return tournament.seriesSlug === 'saturdays-of-chess-s001'
+        ? { ...tournament, seriesTitle: 'Saturdays of Chess' }
+        : tournament;
+    return {
+        ...tournament,
+        seriesId: tournament.seriesId || series.id || null,
+        seriesSlug: tournament.seriesSlug || series.slug || null,
+        seriesTitle: series.title || tournament.seriesTitle || null
+    };
+}
+
+function tournamentSeriesDescription(tournament) {
+    if (tournament?.source !== 'official') return null;
+    if (tournament.seriesTitle) return `Official series · ${tournament.seriesTitle}`;
+    if (tournament.seriesId || tournament.seriesSlug) return 'Official series';
+    return null;
+}
+
+function viewerTimeZone() {
+    try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
+    } catch {
+        return 'local';
+    }
+}
+
+function initializeDirectoryDateRefresh() {
+    model.directoryDayKey = localCalendarDayKey();
+    model.directoryTimeZone = viewerTimeZone();
+    scheduleNextDirectoryMidnight();
+    model.directoryDateMonitor = setInterval(refreshDirectoryDateClassification, 60_000);
+}
+
+function refreshDirectoryDateClassification(force = false) {
+    if (model.disposed) return;
+    const dayKey = localCalendarDayKey();
+    const timeZone = viewerTimeZone();
+    const changed = force || dayKey !== model.directoryDayKey || timeZone !== model.directoryTimeZone;
+    model.directoryDayKey = dayKey;
+    model.directoryTimeZone = timeZone;
+    if (changed) {
+        scheduleNextDirectoryMidnight();
+        renderArenaDirectory();
+    }
+}
+
+function scheduleNextDirectoryMidnight() {
+    clearTimeout(model.directoryDateTimer);
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 50);
+    model.directoryDateTimer = setTimeout(() => {
+        model.directoryDateTimer = null;
+        refreshDirectoryDateClassification(true);
+    }, Math.max(1_000, next.valueOf() - now.valueOf()));
 }
 
 function tournamentIdentity(source) {
@@ -762,8 +849,12 @@ async function joinTournamentFromCard(tournament, button) {
 }
 
 async function openArenaDetails(tournamentId, options = {}) {
-    if (!tournamentId || model.arenaBusy) return;
+    if (!TOURNAMENT_UUID.test(String(tournamentId || '')) || model.arenaBusy) {
+        showDirectoryMessage('Tournament unavailable', 'The tournament link is not valid.', true);
+        return;
+    }
     model.selectedTournamentId = tournamentId;
+    if (options.updateHistory !== false) updateTournamentUrl(tournamentId);
     model.arenaBusy = true;
     try {
         const eventType = options.playCategory === 'daily' ? 'daily.sync' : 'tournament.sync';
@@ -790,10 +881,12 @@ async function openArenaDetails(tournamentId, options = {}) {
 
 function renderArenaDetail(tournament) {
     if (!tournament) return;
+    tournament = decorateTournamentSeries(tournament);
+    ensureTournamentDetailTools();
     model.selectedTournamentId = tournament.id;
     document.querySelectorAll('[data-directory-panel]').forEach(panel => { panel.hidden = true; });
     $('arena-filters').hidden = true;
-    document.querySelector('.tournament-directory-tabs').hidden = true;
+    document.querySelector('.tournament-directory-nav').hidden = true;
     ui.arenaDetail.hidden = false;
     renderTournamentIdentity('arena-detail-identity', tournament.source);
     $('arena-detail-name').textContent = tournament.name;
@@ -807,6 +900,7 @@ function renderArenaDetail(tournament) {
         && Date.parse(tournament.registrationClosesAt || tournament.endsAt) > Date.now();
     const full = Number(tournament.participantCount) >= Number(tournament.capacity || Number.POSITIVE_INFINITY);
     const completed = ['completed', 'cancelled'].includes(tournament.status);
+    $('arena-detail-status').textContent = arenaStatusLabel(tournament.status);
     $('arena-detail-registration').textContent = completed ? arenaStatusLabel(tournament.status)
         : registrationOpen ? (tournament.lateJoin ? 'Open · late join allowed' : 'Open until start')
             : arenaStatusLabel(tournament.status);
@@ -818,25 +912,218 @@ function renderArenaDetail(tournament) {
     ui.arenaWithdraw.hidden = !joined || completed;
     ui.arenaWithdraw.disabled = model.arenaBusy;
     ui.arenaViewResults.hidden = !completed;
+    $('arena-information').hidden = false;
+    $('arena-detail-info-toggle').setAttribute('aria-expanded', 'true');
+    $('arena-manage').hidden = true;
+    $('arena-detail-manage-toggle').setAttribute('aria-expanded', 'false');
+    renderTournamentInformation(tournament, daily);
+    configureTournamentManage(tournament, daily);
+    const strictDeadline = tournament.finishingPolicy === 'abort_at_deadline';
     const rules = Array.isArray(tournament.rules) && tournament.rules.length ? tournament.rules
         : daily ? ['One White and one Black game against each group opponent.',
             'The deadline resets after every legal move.',
             'Top players advance using points, Sonneborn-Berger, wins, then seed.']
             : ['Win 2 · Draw 1 · Loss 0', 'New pairings stop when Arena time expires.',
-                'Games already in progress finish normally.', 'Immediate rematches are avoided when alternatives exist.'];
+                strictDeadline
+                    ? 'Unfinished games are aborted at the scheduled ending time with no points or rating change.'
+                    : 'Games already in progress finish normally.',
+                'Immediate rematches are avoided when alternatives exist.'];
     $('arena-detail-rules').replaceChildren(...rules.map(rule => {
         const item = document.createElement('li'); item.textContent = rule; return item;
     }));
     configureArenaCountdown($('arena-detail-countdown'), tournament);
 }
 
+function ensureTournamentDetailTools() {
+    const mount = $('tournament-detail-tools-mount');
+    if (mount.children.length) return;
+    mount.append($('tournament-detail-tools-template').content.cloneNode(true));
+    $('arena-detail-back').addEventListener('click', showArenaDirectory);
+    $('arena-detail-info-toggle').addEventListener('click', toggleTournamentInformation);
+    $('arena-detail-share').addEventListener('click', () => openTournamentShare(selectedTournament()));
+    $('arena-detail-manage-toggle').addEventListener('click', toggleTournamentManage);
+    $('arena-manage-cancel').addEventListener('click', () => manageArenaTournament('cancel'));
+    $('arena-manage-close').addEventListener('click', () => manageArenaTournament('close'));
+}
+
+function renderTournamentInformation(tournament, daily) {
+    const rows = [];
+    const add = (label, value) => {
+        if (value === null || value === undefined || value === '') return;
+        rows.push([label, String(value)]);
+    };
+    add('Organizer', tournament.organizerDisplayName);
+    add('Identity', tournament.source === 'official' ? 'OFFICIAL CAISSA'
+        : tournament.source === 'community' ? 'Community tournament' : null);
+    add('Series', tournamentSeriesDescription(tournament));
+    add('Rating', tournament.rated ? 'Rated' : 'Unrated');
+    add('Format', daily ? 'Daily correspondence · Round robin' : 'Live Arena · Standard chess');
+    if (daily) {
+        add('Days per move', tournament.daysPerMove ? `${tournament.daysPerMove} ${tournament.daysPerMove === 1 ? 'day' : 'days'} per move` : null);
+        add('Group configuration', tournament.groupSize ? `${tournament.groupSize} players per group` : null);
+        add('Advancement', tournament.qualifiersPerGroup ? `${tournament.qualifiersPerGroup} advance per group` : null);
+    } else {
+        add('Time control', arenaControl(tournament));
+        add('Duration', tournament.durationMinutes ? `${tournament.durationMinutes} minutes` : null);
+        add('Pairing', 'Continuous Arena pairings; immediate rematches are avoided when alternatives exist');
+        add('Scoring', tournament.scoringContract === 'arena-s001-2-1-0'
+            ? 'Win 2 · Draw 1 · Loss 0' : null);
+        add('Deadline policy', tournament.finishingPolicy === 'abort_at_deadline'
+            ? 'Unfinished games are aborted at the scheduled ending time; no points or rating changes.'
+            : 'Games already in progress may finish after pairing closes.');
+    }
+    const starts = new Date(tournament.startsAt);
+    add('Start time', Number.isNaN(starts.valueOf()) ? null
+        : starts.toLocaleString([], { dateStyle: 'full', timeStyle: 'short' }));
+    add('Timezone', tournament.timeZone);
+    add('Minimum players', tournament.minPlayers);
+    add('Maximum players', tournament.capacity);
+    add('Current registrations', tournament.participantCount);
+    add('Status', arenaStatusLabel(tournament.status));
+    $('arena-information-list').replaceChildren(...rows.map(([label, value]) => {
+        const row = document.createElement('div');
+        const term = document.createElement('dt'); term.textContent = label;
+        const detail = document.createElement('dd'); detail.textContent = value;
+        row.append(term, detail);
+        return row;
+    }));
+}
+
+function configureTournamentManage(tournament, daily) {
+    const canCancel = !daily && tournament.organizedByMe
+        && ['scheduled', 'registration_open'].includes(tournament.status);
+    const canClose = !daily && tournament.organizedByMe
+        && ['active', 'finishing'].includes(tournament.status);
+    const manage = $('arena-detail-manage-toggle');
+    manage.hidden = !(canCancel || canClose);
+    $('arena-manage-cancel').hidden = !canCancel;
+    $('arena-manage-close').hidden = !canClose;
+    if (manage.hidden) {
+        $('arena-manage').hidden = true;
+        manage.setAttribute('aria-expanded', 'false');
+    }
+    $('arena-manage-copy').textContent = daily
+        ? 'Daily cancellation is unavailable until its active-game lifecycle is certified.'
+        : 'Only actions authorized by tournament ownership and current state are shown.';
+}
+
+function toggleTournamentInformation() {
+    const panel = $('arena-information');
+    panel.hidden = !panel.hidden;
+    $('arena-detail-info-toggle').setAttribute('aria-expanded', String(!panel.hidden));
+    if (!panel.hidden) queueMicrotask(() => panel.querySelector('h4')?.focus?.({ preventScroll: true }));
+}
+
+function toggleTournamentManage() {
+    const panel = $('arena-manage');
+    panel.hidden = !panel.hidden;
+    $('arena-detail-manage-toggle').setAttribute('aria-expanded', String(!panel.hidden));
+    if (!panel.hidden) queueMicrotask(() => panel.querySelector('button:not([hidden])')?.focus());
+}
+
+function selectedTournament() {
+    if (model.daily?.current?.id === model.selectedTournamentId) {
+        return { ...model.daily.current, playCategory: 'daily' };
+    }
+    if (model.arena?.current?.id === model.selectedTournamentId) {
+        return { ...model.arena.current, playCategory: 'live' };
+    }
+    return [...(model.arena?.tournaments || []), ...(model.daily?.tournaments || [])]
+        .find(item => item.id === model.selectedTournamentId) || null;
+}
+
+function canonicalTournamentUrl(tournamentId) {
+    if (!TOURNAMENT_UUID.test(String(tournamentId || ''))) return null;
+    const url = new URL('/online/tournaments', location.origin);
+    url.searchParams.set('directory', '1');
+    url.searchParams.set('tournament', tournamentId);
+    return url.toString();
+}
+
+function openTournamentShare(tournament) {
+    const url = canonicalTournamentUrl(tournament?.id);
+    if (!url) return showToast('This tournament does not have a shareable event link.');
+    const dialog = ensureTournamentShareDialog();
+    $('tournament-share-title').textContent = tournament.name || 'CAISSA Tournament';
+    const starts = new Date(tournament.startsAt);
+    $('tournament-share-start').textContent = Number.isNaN(starts.valueOf()) ? ''
+        : starts.toLocaleString([], { dateStyle: 'full', timeStyle: 'short' });
+    $('tournament-share-url').value = url;
+    $('tournament-share-feedback').textContent = '';
+    $('tournament-native-share').hidden = typeof navigator.share !== 'function';
+    $('tournament-share-protection').hidden = !(/(^|\.)s002-cert\.caissa-chess\.org$/iu.test(location.hostname)
+        || /certification/iu.test(location.hostname));
+    $('tournament-share-facebook').href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+    $('tournament-share-x').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tournament.name || 'CAISSA Tournament')}&url=${encodeURIComponent(url)}`;
+    dialog.dataset.tournamentName = tournament.name || 'CAISSA Tournament';
+    if (!dialog.open) dialog.showModal();
+    queueMicrotask(() => $('tournament-copy-link').focus());
+}
+
+function ensureTournamentShareDialog() {
+    const dialog = $('tournament-share-dialog');
+    if (!dialog.children.length) {
+        dialog.append($('tournament-share-template').content.cloneNode(true));
+        $('tournament-copy-link').addEventListener('click', copyTournamentLink);
+        $('tournament-native-share').addEventListener('click', shareTournamentNatively);
+    }
+    return dialog;
+}
+
+async function copyTournamentLink() {
+    const input = $('tournament-share-url');
+    try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(input.value);
+        else {
+            input.select();
+            if (!document.execCommand('copy')) throw new Error('COPY_UNAVAILABLE');
+        }
+        $('tournament-share-feedback').textContent = 'Link copied.';
+    } catch (_) {
+        input.focus(); input.select();
+        $('tournament-share-feedback').textContent = 'Copy is unavailable. The link is selected for manual copy.';
+    }
+}
+
+async function shareTournamentNatively() {
+    if (typeof navigator.share !== 'function') return;
+    try {
+        await navigator.share({
+            title: $('tournament-share-dialog').dataset.tournamentName,
+            text: `Join ${$('tournament-share-dialog').dataset.tournamentName} on CAISSA.`,
+            url: $('tournament-share-url').value
+        });
+        $('tournament-share-feedback').textContent = 'Share sheet opened.';
+    } catch (error) {
+        if (error?.name !== 'AbortError') $('tournament-share-feedback').textContent = 'Sharing is unavailable in this browser.';
+    }
+}
+
 function showArenaDirectory() {
     model.selectedTournamentId = null;
+    updateTournamentUrl(null);
     ui.arenaDetail.hidden = true;
     $('arena-filters').hidden = false;
-    document.querySelector('.tournament-directory-tabs').hidden = false;
+    document.querySelector('.tournament-directory-nav').hidden = false;
     selectDirectoryView(model.selectedDirectoryView);
     renderArenaDirectory();
+}
+
+function updateTournamentUrl(tournamentId) {
+    if (location.pathname !== '/online/tournaments') return;
+    const url = new URL(location.href);
+    url.searchParams.set('directory', '1');
+    if (tournamentId && TOURNAMENT_UUID.test(String(tournamentId))) url.searchParams.set('tournament', tournamentId);
+    else url.searchParams.delete('tournament');
+    history.replaceState({ tournamentId: tournamentId || null }, '', `${url.pathname}${url.search}${url.hash}`);
+}
+
+function showDirectoryMessage(title, copy, isError = false) {
+    $('arena-directory-message-title').textContent = title;
+    $('arena-directory-message-copy').textContent = copy;
+    ui.directoryMessage.classList.toggle('directory-message--error', isError);
+    ui.directoryRetry.hidden = isError;
+    ui.directoryMessage.hidden = false;
 }
 
 async function changeArenaMembership(eventType) {
@@ -873,8 +1160,11 @@ async function changeArenaMembership(eventType) {
 function openTournamentDirectory(view = 'current', opener = document.activeElement) {
     if (!model.auth?.isSignedIn || model.auth?.isGuest) {
         model.tournamentIntent = true;
+        model.tournamentCreateIntent = view === 'create';
         $('signin-dialog-title').textContent = 'Sign in for CAISSA Tournaments';
-        $('signin-dialog-copy').textContent = 'Sign in to browse, join, or organize an Arena tournament.';
+        $('signin-dialog-copy').textContent = view === 'create'
+            ? 'Sign in with a CAISSA member account to create a community tournament.'
+            : 'Sign in to browse, join, or organize an Arena tournament.';
         showSignInDialog(opener);
         return;
     }
@@ -885,8 +1175,20 @@ function openTournamentDirectory(view = 'current', opener = document.activeEleme
     model.directoryOpener = opener instanceof HTMLElement ? opener : document.activeElement;
     ensureTournamentDirectoryFilters();
     showArenaDirectory();
-    selectDirectoryView(view);
     if (!ui.directoryDialog.open) ui.directoryDialog.showModal();
+    selectDirectoryView(view, { focusPanel: view === 'create' });
+}
+
+function requestTournamentCreation(opener = document.activeElement) {
+    if (!model.auth?.isSignedIn || model.auth?.isGuest) {
+        openTournamentDirectory('create', opener);
+        return;
+    }
+    if (!model.communityTournamentCreator) {
+        showToast('Community tournament creation is not enabled in this environment.');
+        return;
+    }
+    selectDirectoryView('create', { focusPanel: true });
 }
 
 function closeTournamentDirectory() {
@@ -921,9 +1223,21 @@ async function createArenaTournament(event) {
         'rapid-10-5': { pool: 'rapid', baseMs: 600000, incrementMs: 5000 }
     };
     const control = type === 'live' ? controls[$('arena-create-control').value] : null;
-    const recurring = type === 'live' && $('arena-create-repeat')?.checked === true;
-    if (!model.tournamentOrganizer && !recurring) {
-        ui.createFeedback.textContent = 'Your account may create a Live Arena here only as a recurring series.';
+    const recurring = false;
+    if (!model.auth?.isSignedIn || model.auth?.isGuest) {
+        ui.createFeedback.textContent = 'Sign in with a CAISSA member account to create a tournament.';
+        showSignInDialog($('arena-create-submit'));
+        return;
+    }
+    if (!model.communityTournamentCreator) {
+        ui.createFeedback.textContent = 'Community tournament creation is not enabled in this environment.';
+        return;
+    }
+    const creationCapability = type === 'daily'
+        ? model.config?.capabilities?.dailyTournamentCreation === true
+        : model.config?.capabilities?.tournamentCreation === true;
+    if (!creationCapability) {
+        ui.createFeedback.textContent = `${type === 'daily' ? 'Daily' : 'Arena'} tournament creation is not enabled.`;
         return;
     }
     const scheduled = !recurring && $('arena-create-start-mode').value === 'scheduled';
@@ -969,11 +1283,8 @@ async function createArenaTournament(event) {
     setBusy($('arena-create-submit'), true, 'Creating…');
     ui.createFeedback.textContent = 'Creating with server time and tournament safeguards…';
     try {
-        const eventType = model.editingRecurringSeriesId ? 'series.update'
-            : recurring ? 'series.create' : type === 'daily' ? 'daily.create' : 'tournament.create';
-        const commandPayload = model.editingRecurringSeriesId
-            ? { seriesId: model.editingRecurringSeriesId, recurrence }
-            : payload;
+        const eventType = type === 'daily' ? 'daily.create' : 'tournament.create';
+        const commandPayload = payload;
         const envelope = await api.command(eventType, commandPayload);
         applyState(envelope.data?.state);
         ui.createForm.reset();
@@ -983,29 +1294,23 @@ async function createArenaTournament(event) {
         configureTournamentCreateType();
         $('arena-create-start-wrap').hidden = true;
         ui.createFeedback.textContent = '';
-        if (recurring) {
-            selectDirectoryView('schedule');
-            showToast(eventType === 'series.update'
-                ? 'Future recurrence settings updated.' : 'Recurring Arena saved. Planned dates are now in Schedule.');
-        } else {
-            closeTournamentDirectory();
-            selectTab('tournaments');
-            showToast('Tournament created. You are its organizer.');
-        }
+        closeTournamentDirectory();
+        selectTab('tournaments');
+        showToast('Tournament created. You are its organizer.');
     } catch (error) {
         ui.createFeedback.textContent = messageForError(error);
         handleError(error, 'The tournament could not be created.');
     } finally {
         model.arenaBusy = false;
-        setBusy($('arena-create-submit'), false, model.editingRecurringSeriesId
-            ? 'Update future schedule' : $('arena-create-repeat')?.checked ? 'Save recurring series' : 'Create Tournament');
+        setBusy($('arena-create-submit'), false, 'Create Tournament');
     }
 }
 
 function configureTournamentCreateType() {
     const capabilities = model.config?.capabilities || {};
     const dailyOption = $('arena-create-type').querySelector('option[value="daily"]');
-    dailyOption.disabled = capabilities.dailyTournaments !== true || !model.tournamentOrganizer;
+    dailyOption.disabled = capabilities.dailyTournaments !== true
+        || capabilities.dailyTournamentCreation !== true;
     if (dailyOption.disabled && $('arena-create-type').value === 'daily') $('arena-create-type').value = 'live';
     const mode = $('arena-create-type').value === 'daily' ? 'daily' : 'live';
     const daily = mode === 'daily';
@@ -1254,121 +1559,6 @@ function updateTournamentCreateRules() {
     }));
 }
 
-async function manageWeeklySeries(action, payload = {}) {
-    if (model.arenaBusy) return;
-    if (action === 'enable') {
-        const confirmed = await confirmAction(
-            'Enable SATURDAYS OF CHESS?',
-            'This generates official occurrences only after the owner has explicitly approved launch.',
-            'Enable series'
-        );
-        if (!confirmed) return;
-    }
-    model.arenaBusy = true;
-    try {
-        const envelope = await api.command(`weekly.${action}`, payload);
-        model.weeklySeries = envelope.data?.series || null;
-        renderWeeklyAdmin();
-        const messages = {
-            enable: 'Weekly series enabled.', pause: 'Weekly series paused.', sync: 'Scheduler operations refreshed.',
-            update: 'Future weekly configuration updated.', skip: 'Occurrence skipped.', cancel: 'Occurrence cancelled.'
-        };
-        showToast(messages[action] || 'Weekly series updated.');
-        await syncState('weekly-admin');
-    } catch (error) {
-        handleError(error, 'The weekly series could not be updated.');
-    } finally {
-        model.arenaBusy = false;
-    }
-}
-
-function renderWeeklyAdmin() {
-    const snapshot = model.weeklySeries;
-    const series = snapshot?.series;
-    if (series) {
-        $('weekly-capacity').value = String(series.capacity ?? 100);
-        $('weekly-minimum').value = String(series.min_players ?? 4);
-        $('weekly-lead-days').value = String(series.registration_lead_days ?? 7);
-    }
-    const occurrences = Array.isArray(snapshot?.occurrences) ? snapshot.occurrences : [];
-    const future = occurrences.filter(row => ['scheduled', 'registration_open'].includes(row.status));
-    $('weekly-occurrence-select').replaceChildren(...(future.length ? future : [{ id: '', name: 'No generated occurrences' }]).map(row => {
-        const option = document.createElement('option');
-        option.value = row.id || '';
-        option.textContent = row.id
-            ? `${row.name} · ${new Date(row.startsAt).toLocaleString()}`
-            : row.name;
-        return option;
-    }));
-    const lastRun = snapshot?.ledger?.[0];
-    $('weekly-operations-status').textContent = lastRun
-        ? `Last scheduler run: ${lastRun.status} · ${new Date(lastRun.startedAt).toLocaleString()}`
-        : series ? `Series is ${series.enabled ? 'enabled' : 'paused'}; no scheduler run is recorded.` : '';
-}
-
-function renderWeeklyFeatured(tournaments) {
-    if ($('weekly-featured').hidden) return;
-    $('weekly-featured-list').replaceChildren(...tournaments.slice(0, 4).map(tournament => {
-        const row = document.createElement('div');
-        const title = document.createElement('strong'); title.textContent = tournament.name;
-        const time = document.createElement('span');
-        time.textContent = `${new Date(tournament.startsAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · ${arenaStatusLabel(tournament.status)}`;
-        row.append(title, time); return row;
-    }));
-}
-
-function renderRecurringSeriesManager(seriesRows) {
-    const list = $('recurring-series-list');
-    if (!list) return;
-    list.replaceChildren(...seriesRows.map(series => {
-        const card = document.createElement('article');
-        const identity = tournamentIdentity(series.source);
-        card.className = `recurring-series-card${identity ? ` recurring-series-card--${identity.kind}` : ''}${series.enabled ? '' : ' recurring-series-card--paused'}`;
-        const main = document.createElement('div');
-        const identityBadge = createTournamentIdentityBadge(series.source);
-        const title = document.createElement('h4'); title.textContent = series.title;
-        const summary = document.createElement('p'); summary.textContent = recurringSeriesSummary(series);
-        const history = document.createElement('p');
-        history.textContent = `${series.generatedCount || 0} generated · ${(series.past || []).length} past results · ${series.enabled ? 'Enabled' : 'Paused'}`;
-        if (identityBadge) main.append(identityBadge);
-        main.append(title, summary, history);
-        const actions = document.createElement('div'); actions.className = 'recurring-series-actions';
-        const pause = document.createElement('button'); pause.type = 'button';
-        pause.textContent = series.enabled ? 'Pause' : 'Resume';
-        pause.addEventListener('click', () => void manageRecurringSeries(series.enabled ? 'pause' : 'resume', { seriesId: series.id }));
-        const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Edit schedule';
-        edit.addEventListener('click', () => editRecurringSeries(series));
-        actions.append(pause, edit);
-        const nextPlanned = (series.upcoming || []).find(item => item.state === 'planned');
-        if (nextPlanned) {
-            const skip = document.createElement('button'); skip.type = 'button'; skip.textContent = 'Skip next';
-            skip.addEventListener('click', () => void manageRecurringSeries('skip', {
-                seriesId: series.id, localDate: nextPlanned.localDate, reason: 'Organizer skip'
-            }));
-            actions.append(skip);
-        }
-        const nextSkipped = (series.upcoming || []).find(item => item.state === 'skipped');
-        if (nextSkipped) {
-            const restore = document.createElement('button'); restore.type = 'button'; restore.textContent = 'Restore skipped';
-            restore.addEventListener('click', () => void manageRecurringSeries('unskip', {
-                seriesId: series.id, localDate: nextSkipped.localDate, reason: 'Organizer restored occurrence'
-            }));
-            actions.append(restore);
-        }
-        const nextGenerated = (series.upcoming || []).find(item => item.tournamentId
-            && ['scheduled', 'registration_open'].includes(item.state));
-        if (nextGenerated) {
-            const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'Cancel next';
-            cancel.addEventListener('click', () => void manageRecurringSeries('cancel', {
-                seriesId: series.id, tournamentId: nextGenerated.tournamentId
-            }));
-            actions.append(cancel);
-        }
-        card.append(main, actions);
-        return card;
-    }));
-}
-
 async function manageRecurringSeries(action, payload) {
     if (model.arenaBusy) return;
     model.arenaBusy = true;
@@ -1385,15 +1575,6 @@ async function manageRecurringSeries(action, payload) {
         model.arenaBusy = false;
         renderArenaDirectory();
     }
-}
-
-function recurringSeriesSummary(series) {
-    const every = `Every ${series.interval === 1 ? '' : `${series.interval} `}${series.frequencyUnit === 'daily'
-        ? series.interval === 1 ? 'day' : 'days' : series.interval === 1 ? 'week' : 'weeks'}`;
-    const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const days = series.frequencyUnit === 'weekly'
-        ? ` on ${(series.weekdays || []).map(day => names[day]).join(', ')}` : '';
-    return `${every}${days} at ${series.localTime} (${series.timeZone}). Create ${series.leadDays} ${series.leadDays === 1 ? 'day' : 'days'} before.`;
 }
 
 async function manageArenaTournament(action) {
@@ -1446,23 +1627,36 @@ function renderArenaContext(tournament) {
 
 function renderArenaGames(tournament) {
     ui.arenaPairingState.replaceChildren();
+    ui.arenaPairingState.classList.remove('arena-pairing-state--resting');
     const mark = document.createElement('span'); mark.setAttribute('aria-hidden', 'true'); mark.textContent = '♞';
     const title = document.createElement('strong');
     const copy = document.createElement('p');
     const pairing = tournament.nextPairing;
     if (pairing?.state === 'active') {
         title.textContent = `Playing ${pairing.opponentDisplayName}`;
-        copy.textContent = `${titleCase(pairing.color)} · ${arenaControl(tournament)} · Server confirmed`;
+        copy.textContent = `${titleCase(pairing.color)} · ${arenaControl(tournament)} · You will take a break after this game.`;
         const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Return to game';
         button.addEventListener('click', () => selectTab('new'));
         ui.arenaPairingState.append(mark, title, copy, button);
+    } else if (tournament.status === 'active' && tournament.myState === 'resting') {
+        ui.arenaPairingState.classList.add('arena-pairing-state--resting');
+        mark.textContent = '☕';
+        title.textContent = 'Break time';
+        copy.textContent = 'You will not receive another pairing until you choose to continue.';
+        const button = document.createElement('button'); button.type = 'button';
+        button.textContent = 'Next Arena Game';
+        button.disabled = model.arenaBusy;
+        button.addEventListener('click', requestNextArenaGame);
+        ui.arenaPairingState.append(mark, title, copy, button);
     } else if (tournament.status === 'active' && tournament.myState === 'waiting') {
         title.textContent = 'Waiting for pairing';
-        copy.textContent = 'CAISSA will assign your next opponent automatically.';
+        copy.textContent = 'Your next game was requested. CAISSA will assign an eligible opponent.';
         ui.arenaPairingState.append(mark, title, copy);
     } else if (tournament.status === 'finishing') {
         title.textContent = 'Arena is finishing';
-        copy.textContent = 'No new games will start. Active games are resolving.';
+        copy.textContent = tournament.finishingPolicy === 'abort_at_deadline'
+            ? 'Arena time expired. No new games can start.'
+            : 'No new games will start. Active games are resolving.';
         ui.arenaPairingState.append(mark, title, copy);
     } else {
         title.textContent = arenaStatusLabel(tournament.status);
@@ -1476,7 +1670,10 @@ function renderArenaGames(tournament) {
         const names = document.createElement('strong');
         names.textContent = `${game.whiteDisplayName} — ${game.blackDisplayName}`;
         const meta = document.createElement('span');
-        meta.textContent = `Board ${game.boardNumber || '—'} · ${game.status === 'active' ? 'Playing' : game.result || 'Finished'}`;
+        const gameStatus = game.status === 'active' ? 'Playing'
+            : game.status === 'aborted' && game.termination === 'tournament_deadline'
+                ? 'Arena time expired · No points' : game.result || 'Finished';
+        meta.textContent = `Board ${game.boardNumber || '—'} · ${gameStatus}`;
         row.append(names, meta);
         row.addEventListener('click', () => {
             const fullGame = (model.state?.recentGames || []).find(item => item.id === game.gameId);
@@ -1484,6 +1681,23 @@ function renderArenaGames(tournament) {
         });
         ui.arenaGamesList.append(row);
     });
+}
+
+async function requestNextArenaGame() {
+    const tournamentId = model.arena?.current?.id;
+    if (!tournamentId || model.arena?.current?.myState !== 'resting' || model.arenaBusy) return;
+    model.arenaBusy = true;
+    renderArenaGames(model.arena.current);
+    try {
+        const envelope = await api.command('tournament.next', { tournamentId });
+        applyState(envelope.data?.state);
+        showToast('You are ready for the next Arena game.');
+    } catch (error) {
+        handleError(error, 'The next pairing could not be requested.');
+    } finally {
+        model.arenaBusy = false;
+        if (model.arena?.current) renderArenaGames(model.arena.current);
+    }
 }
 
 function configureArenaCountdown(element, tournament) {
@@ -1540,22 +1754,31 @@ function arenaStatusLabel(status) {
 }
 
 function arenaParticipantStatus(state) {
-    return ({ registered: 'Registered', waiting: 'Waiting', playing: 'Playing', withdrawn: 'Withdrawn', disconnected: 'Reconnecting' })[state] || 'Registered';
+    return ({ registered: 'Registered', waiting: 'Waiting', playing: 'Playing', resting: 'Taking a break', withdrawn: 'Withdrawn', disconnected: 'Reconnecting' })[state] || 'Registered';
 }
 
-function selectDirectoryView(name) {
+function selectDirectoryView(name, { focusPanel = false } = {}) {
     model.selectedDirectoryView = name;
     ui.arenaDetail.hidden = true;
     $('arena-filters').hidden = name === 'create';
-    document.querySelector('.tournament-directory-tabs').hidden = false;
+    document.querySelector('.tournament-directory-nav').hidden = false;
     document.querySelectorAll('[data-directory-tab]').forEach(tab => {
         const selected = tab.dataset.directoryTab === name;
         tab.setAttribute('aria-selected', String(selected));
         tab.tabIndex = selected ? 0 : -1;
     });
+    $('tournament-directory-create').dataset.active = String(name === 'create');
     document.querySelectorAll('[data-directory-panel]').forEach(panel => {
         panel.hidden = panel.dataset.directoryPanel !== name;
     });
+    const directory = $('arena-directory');
+    directory.scrollTop = 0;
+    if (name === 'create' && focusPanel) {
+        requestAnimationFrame(() => {
+            directory.scrollTop = 0;
+            $('arena-create-title').focus({ preventScroll: true });
+        });
+    }
     renderArenaDirectory();
 }
 
@@ -1716,7 +1939,7 @@ function applyState(state, options = {}) {
     // The general Online state may carry a different correspondence game.
     // Only an explicit Daily snapshot or the already selected Daily board should open it.
     const liveGame = state.game?.pool === 'daily' ? null : state.game;
-    const retainedCompleted = !liveGame && !state.ticket && recentPrior?.status === 'completed' ? recentPrior : null;
+    const retainedCompleted = !liveGame && !state.ticket && ['completed', 'aborted'].includes(recentPrior?.status) ? recentPrior : null;
     const retainedDaily = priorGame?.pool === 'daily'
         ? dailyGames.find(game => game.id === priorGame.id && game.status === 'active') || null
         : null;
@@ -1768,32 +1991,30 @@ function applyState(state, options = {}) {
             if (model.game.tournament_id) selectTab('new');
         }
         if (!resolvedPendingMove && gameVersion(model.game) > previousVersion && previousGameId === model.game.id) announceOpponentMove(model.game);
+        if (model.game.status === 'aborted' && model.game.termination === 'tournament_deadline'
+            && (priorGame?.status !== 'aborted' || priorGame?.termination !== 'tournament_deadline')) {
+            showToast('Arena time expired — Game aborted. No points awarded.');
+        }
     } else if (state.ticket) renderQueue(state.ticket);
     else renderLobby();
 }
 
 function configureTournamentPermissions(permissions) {
+    const communityCreator = permissions?.communityTournamentCreator === true;
     const organizer = permissions?.tournamentOrganizer === true;
     const recurringCreator = permissions?.recurringTournamentCreator === true;
+    model.communityTournamentCreator = communityCreator;
     model.tournamentOrganizer = organizer;
     model.recurringTournamentCreator = recurringCreator;
-    const capabilities = model.config?.capabilities || {};
-    $('directory-tab-create').hidden = !(organizer && capabilities.tournamentCreation === true)
-        && !(recurringCreator && capabilities.recurringTournaments === true);
-    $('weekly-admin-controls').hidden = !organizer
-        || capabilities.weeklyArenas !== true;
-    for (const id of ['weekly-config-form', 'weekly-skip-form']) {
-        const connected = document.getElementById(id);
-        if (!organizer && connected) {
-            detachedWeeklyAdminForms.push(connected);
-            connected.remove();
-        } else if (organizer && !connected) {
-            const detached = detachedWeeklyAdminForms.find(element => element.id === id);
-            if (detached) $('weekly-admin-controls').append(detached);
-        }
-    }
-    if (!organizer && !recurringCreator && model.selectedDirectoryView === 'create') selectDirectoryView('current');
+    syncTournamentCreationAccess();
     configureTournamentCreateType();
+}
+
+function syncTournamentCreationAccess() {
+    const creationAvailable = model.config?.capabilities?.tournamentCreation === true
+        || model.config?.capabilities?.dailyTournamentCreation === true;
+    $('tournament-directory-create').hidden = !creationAvailable;
+    if (!creationAvailable && model.selectedDirectoryView === 'create') selectDirectoryView('current');
 }
 
 function renderLobby() {
@@ -1822,7 +2043,7 @@ function renderQueue(ticket) {
 }
 
 function renderGame(game, options = {}) {
-    const completed = game.status === 'completed';
+    const completed = ['completed', 'aborted'].includes(game.status);
     showView(completed ? 'result' : 'game');
     model.queueStartedAt = null;
     const color = playerColor(game);
@@ -1832,7 +2053,9 @@ function renderGame(game, options = {}) {
     board.setReadOnly(completed || game.turn !== color || !!model.pendingMove);
     ui.curtain.hidden = true;
     renderWorkspaceHeader();
-    ui.status.textContent = completed ? 'Game over. Review the result or choose what to do next.'
+    ui.status.textContent = game.status === 'aborted' && game.termination === 'tournament_deadline'
+        ? 'Arena time expired — Game aborted. No points awarded.'
+        : completed ? 'Game over. Review the result or choose what to do next.'
         : game.pool === 'daily' ? `Daily game · ${formatDailyDeadline(game.move_deadline_at)}` : 'Game in progress.';
     renderPlayerStrips(game, color);
     renderMoves(game.moves || []);
@@ -1911,7 +2134,7 @@ function renderMoves(moves) {
 function moveButton(move, ply, moves) {
     const button = document.createElement('button'); button.textContent = move?.san || '';
     button.disabled = !move;
-    if (move && model.game?.status === 'completed') button.addEventListener('click', () => {
+    if (move && ['completed', 'aborted'].includes(model.game?.status)) button.addEventListener('click', () => {
         const replay = new Chess(model.game.initial_fen || START_FEN);
         for (const item of moves.slice(0, ply)) replay.move({ from: item.from, to: item.to, promotion: item.promotion || 'q' });
         board.setPosition(replay.fen(), { animate: true });
@@ -1987,6 +2210,14 @@ async function sendGameCommand(eventType) {
 }
 
 function renderResult(game, color) {
+    if (game.status === 'aborted' && game.termination === 'tournament_deadline') {
+        ui.resultTitle.textContent = 'Arena time expired';
+        ui.resultDetail.textContent = 'Game aborted · No points awarded';
+        ui.ratingChange.hidden = true;
+        ui.rematch.disabled = true;
+        ui.rematch.textContent = 'Arena ended';
+        return;
+    }
     const won = (game.result === '1-0' && color === 'white') || (game.result === '0-1' && color === 'black');
     const drawn = game.result === '1/2-1/2';
     ui.resultTitle.textContent = drawn ? 'Draw' : won ? 'Victory' : 'Defeat';
@@ -2520,7 +2751,7 @@ function renderSignedOut() {
 }
 
 function showSignInDialog(opener) {
-    if (model.auth?.isSignedIn || model.signInRedirecting) return;
+    if ((model.auth?.isSignedIn && !model.auth?.isGuest) || model.signInRedirecting) return;
     model.signInPromptOpener = opener instanceof HTMLElement ? opener : document.activeElement;
     if (ui.signInDialog.open) return;
     ui.signInDialog.returnValue = '';
@@ -2540,7 +2771,11 @@ function handleSignInDialogClose() {
 }
 
 function selectedOnlineReturnPath() {
-    if (model.tournamentIntent || model.selectedTab === 'tournaments') return '/online/tournaments?directory=1';
+    if (model.tournamentIntent || model.selectedTab === 'tournaments') {
+        return model.tournamentCreateIntent
+            ? '/online/tournaments?directory=1&create=1'
+            : '/online/tournaments?directory=1';
+    }
     const params = new URLSearchParams({ control: model.selectedControl });
     if (model.selectedControl === 'custom') {
         params.set('minutes', boundedInputValue($('custom-minutes')));
@@ -2591,7 +2826,7 @@ function formatPlayerMeta(player) {
     return [rating, pool].filter(Boolean).join(' · ');
 }
 function isGuestSubject(value) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || '')); }
-function resultLabel(value) { return ({ checkmate: 'Checkmate', stalemate: 'Stalemate', repetition: 'Threefold repetition', 'insufficient-material': 'Insufficient material', draw: 'Draw', resignation: 'Resignation', agreement: 'Draw agreed', timeout: 'Time expired' })[value] || 'Game complete'; }
+function resultLabel(value) { return ({ checkmate: 'Checkmate', stalemate: 'Stalemate', repetition: 'Threefold repetition', 'insufficient-material': 'Insufficient material', draw: 'Draw', resignation: 'Resignation', agreement: 'Draw agreed', timeout: 'Time expired', tournament_deadline: 'Arena time expired' })[value] || 'Game complete'; }
 function announceOpponentMove(game) {
     const move = game.moves?.at(-1);
     if (move && move.color !== playerColor(game)) ui.status.textContent = `${opponentName(game, playerColor(game))} moved ${move.san}.`;
@@ -2630,7 +2865,9 @@ function messageForError(error) {
         ARENA_CREATION_LIMIT: 'You already have the maximum number of open tournaments.',
         ARENA_CREATION_COOLDOWN: 'Please wait a minute before creating another tournament.',
         ARENA_CREATION_CONFLICT: 'You already organize a tournament during this time.',
+        TOURNAMENT_CREATION_DISABLED: 'Community tournament creation is not enabled in this environment.',
         ARENA_ORGANIZER_REQUIRED: 'Only this tournament’s organizer may perform that action.',
+        ARENA_NEXT_INVALID_STATE: 'You can request another Arena game only while taking a break.',
         ARENA_MANAGE_INVALID_STATE: 'That organizer action is not available in the current tournament state.',
         ARENA_INVALID: 'Review the tournament name, time, duration, capacity, and time control.',
         RECURRING_NOT_OWNER: 'Only the owner may change this recurring series.',
@@ -2639,6 +2876,7 @@ function messageForError(error) {
         RECURRING_OCCURRENCE_NOT_CANCELLABLE: 'That generated occurrence can no longer be cancelled.',
         RECURRING_INVALID_CONFIGURATION: 'Review the recurrence dates, timezone, frequency and ending condition.',
         RECURRING_RATED_NOT_CERTIFIED: 'Recurring Rated Arena is not certified in this beta.',
+        RECURRING_OPERATOR_REQUIRED: 'Recurring tournaments are administered only through the audited CAISSA operator workflow.',
         STALE_VERSION: 'The board changed; it has been synchronized.',
         ILLEGAL_MOVE: 'That move is not legal.',
         NOT_YOUR_TURN: 'Wait for your turn.',
@@ -2693,6 +2931,8 @@ function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char
 async function dispose() {
     model.disposed = true;
     clearTimeout(model.challengeExpiryTimer);
+    clearTimeout(model.directoryDateTimer);
+    clearInterval(model.directoryDateMonitor);
     stateSyncQueue.close();
     window.removeEventListener('caissa-auth-change', onAuthEvent);
     stopPolling();

@@ -1285,7 +1285,6 @@
 }
 
 @media (max-width: 640px) {
-  .openingdb-page-intro,
   .openingdb-seo-copy {
     display: none !important;
   }
@@ -1299,8 +1298,13 @@
   }
 
   .openingdb-page-intro {
+    display: flex;
     margin-bottom: 12px;
     padding: 0 4px;
+  }
+
+  .openingdb-page-intro .openingdb-eyebrow {
+    display: none;
   }
 
   .openingdb-page-intro h1 {

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFile } from 'node:fs/promises';
 
 const tournamentId = '22222222-2222-4222-8222-222222222222';
 const gameId = '33333333-3333-4333-8333-333333333333';
@@ -9,6 +10,7 @@ test.beforeEach(async ({ page }) => {
     const tournament = tournamentFixture();
     const harness = {
         commands: [],
+        syncTournament: tournament,
         joinDelayMs: 0,
         joinErrorCode: null,
         state: {
@@ -18,6 +20,16 @@ test.beforeEach(async ({ page }) => {
         }
     };
     harnesses.set(page, harness);
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'share', {
+            configurable: true,
+            value: async value => { window.__caissaShared = value; }
+        });
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText: async value => { window.__caissaCopied = value; } }
+        });
+    });
     await page.route('**/js/caissa-auth.js', route => route.fulfill({
         contentType: 'text/javascript',
         body: `window.CAISSA_AUTH={isLoaded:true,isSignedIn:true,userId:'founder_a',fullName:'Founder A',email:'founder@example.test',getToken:async()=> 'arena-token',whenReady:async()=>window.CAISSA_AUTH};`
@@ -46,7 +58,7 @@ test.beforeEach(async ({ page }) => {
             if (command.eventType === 'tournament.sync') {
                 harness.state = {
                     ...harness.state,
-                    arena: { tournaments: harness.state.arena.tournaments, current: tournamentFixture() }
+                    arena: { tournaments: harness.state.arena.tournaments, current: harness.syncTournament }
                 };
             } else if (command.eventType === 'tournament.join') {
                 const current = { ...tournamentFixture(), participantCount: 1, myState: 'registered', standings: standingsFixture() };
@@ -59,6 +71,12 @@ test.beforeEach(async ({ page }) => {
                 harness.state = {
                     ...harness.state,
                     arena: { tournaments: [{ ...directoryTournament(current), joined: false, myState: 'withdrawn' }], current }
+                };
+            } else if (command.eventType === 'tournament.next') {
+                const current = { ...harness.state.arena.current, myState: 'waiting' };
+                harness.state = {
+                    ...harness.state,
+                    arena: { tournaments: [{ ...directoryTournament(current), joined: true, myState: 'waiting' }], current }
                 };
             }
         }
@@ -194,6 +212,139 @@ test('two simultaneous games render in context and tab navigation preserves the 
     expect(Math.abs(after.height - before.height)).toBeLessThan(1);
 });
 
+test('canonical deep link opens authoritative Info and Share without leaking session data', async ({ page }) => {
+    await page.goto(`/online/tournaments?directory=1&tournament=${tournamentId}`);
+    await expect(page.locator('#arena-detail')).toBeVisible();
+    await expect(page.locator('#arena-detail-name')).toHaveText('CAISSA Arena S001 — Founders Beta');
+    await expect(page.locator('#arena-information')).toBeVisible();
+    await expect(page.locator('#arena-information-list')).toContainText('Founder A');
+    await expect(page.locator('#arena-information-list')).toContainText('Win 2 · Draw 1 · Loss 0');
+    if (process.env.CAISSA_CAPTURE_HFX_005 === '1') {
+        await page.screenshot({ path: 'artifacts/hfx-005/tournament-information-desktop.png', fullPage: true });
+    }
+    await page.locator('#arena-detail-share').click();
+    const expected = `http://127.0.0.1:8017/online/tournaments?directory=1&tournament=${tournamentId}`;
+    await expect(page.locator('#tournament-share-url')).toHaveValue(expected);
+    await expect(page.locator('#tournament-share-url')).not.toHaveValue(/token|session|clerk/iu);
+    await page.locator('#tournament-copy-link').click();
+    await expect(page.locator('#tournament-share-feedback')).toHaveText('Link copied.');
+    expect(await page.evaluate(() => window.__caissaCopied)).toBe(expected);
+    await page.locator('#tournament-native-share').click();
+    expect(await page.evaluate(() => window.__caissaShared.url)).toBe(expected);
+    if (process.env.CAISSA_CAPTURE_HFX_005 === '1') {
+        await page.screenshot({ path: 'artifacts/hfx-005/tournament-share-dialog.png', fullPage: true });
+        await page.getByRole('button', { name: 'Close share dialog' }).click();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.screenshot({ path: 'artifacts/hfx-005/tournament-information-mobile.png', fullPage: true });
+    }
+});
+
+test('invalid deep link fails safely without issuing tournament sync', async ({ page }) => {
+    await page.goto('/online/tournaments?directory=1&tournament=not-a-uuid');
+    await expect(page.locator('#arena-directory-message')).toContainText('Invalid tournament link');
+    expect(harnesses.get(page).commands.some(command => command.eventType === 'tournament.sync')).toBe(false);
+});
+
+test('resting survives canonical state and Next Arena Game requests one idempotent transition', async ({ page }) => {
+    const harness = harnesses.get(page);
+    const resting = {
+        ...tournamentFixture(), status: 'active', myState: 'resting', participantCount: 4,
+        startsAt: new Date(Date.now() - 60_000).toISOString(),
+        endsAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+        standings: standingsFixture().map((row, index) => ({ ...row, state: index === 0 ? 'resting' : 'waiting' }))
+    };
+    harness.state.arena = { tournaments: [{ ...directoryTournament(resting), joined: true }], current: resting };
+    await page.goto('/online');
+    await page.locator('#tab-tournaments').click();
+    await expect(page.locator('#arena-pairing-state')).toContainText('Break time');
+    await page.locator('#arena-context-tab-games').click();
+    const next = page.getByRole('button', { name: 'Next Arena Game' });
+    if (process.env.CAISSA_CAPTURE_HFX_005 === '1') {
+        await page.screenshot({ path: 'artifacts/hfx-005/arena-break-next-game.png', fullPage: true });
+    }
+    await next.dblclick();
+    await expect(page.locator('#arena-pairing-state')).toContainText('Waiting for pairing');
+    expect(harness.commands.filter(command => command.eventType === 'tournament.next')).toHaveLength(1);
+});
+
+test('strict deadline abort is announced, unscored, read-only and disables Next Arena Game', async ({ page }) => {
+    const harness = harnesses.get(page);
+    const deadlineGame = {
+        ...activeGame(), status: 'aborted', version: 2, result: null,
+        termination: 'tournament_deadline', clock_started_at: null,
+        completed_at: new Date().toISOString(),
+        pgn: '[Event "CAISSA Deadline QA"]\n[Site "CAISSA"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 *'
+    };
+    const tournament = {
+        ...tournamentFixture(), status: 'completed', myState: 'registered', participantCount: 4,
+        finishingPolicy: 'abort_at_deadline',
+        startsAt: new Date(Date.now() - 61 * 60_000).toISOString(),
+        endsAt: new Date(Date.now() - 60_000).toISOString(),
+        standings: standingsFixture(),
+        games: [{ ...tournamentGame(gameId, 'Founder A', 'Founder B', 1),
+            status: 'aborted', result: null, termination: 'tournament_deadline' }]
+    };
+    harness.state = {
+        ...harness.state, game: null, recentGames: [deadlineGame],
+        arena: { tournaments: [{ ...directoryTournament(tournament), joined: true }], current: tournament }
+    };
+    await page.goto('/online');
+    await page.locator('#tab-games').click();
+    await page.getByRole('tab', { name: 'Game History' }).click();
+    await page.locator('.game-row').click();
+    await expect(page.locator('#result-title')).toHaveText('Arena time expired');
+    await expect(page.locator('#result-detail')).toHaveText('Game aborted · No points awarded');
+    await expect(page.locator('#room-status')).toContainText('Arena time expired — Game aborted. No points awarded.');
+    await expect(page.locator('#rematch-game')).toBeDisabled();
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('#download-pgn').click();
+    const download = await downloadPromise;
+    const exportedPgn = await readFile(await download.path(), 'utf8');
+    expect(exportedPgn).toContain('[Event "CAISSA Deadline QA"]');
+    expect(exportedPgn).toContain('[Site "CAISSA"]');
+    expect(exportedPgn).toContain('[Result "*"]');
+    expect(exportedPgn).toContain('1. e4 e5 2. Nf3 *');
+    expect(exportedPgn).not.toMatch(/\[Result "(?:1-0|0-1|1\/2-1\/2)"\]/u);
+    await page.locator('#tab-tournaments').click();
+    await page.locator('#arena-context-tab-games').click();
+    await expect(page.locator('#arena-games-list')).toContainText('Arena time expired · No points');
+    await expect(page.locator('#arena-standings-body')).toContainText('0');
+    await expect(page.getByRole('button', { name: 'Next Arena Game' })).toHaveCount(0);
+});
+
+test('strict deadline rules and information explain the exact cutoff', async ({ page }) => {
+    const harness = harnesses.get(page);
+    const strict = { ...tournamentFixture(), finishingPolicy: 'abort_at_deadline' };
+    harness.syncTournament = strict;
+    harness.state.arena = { tournaments: [directoryTournament(strict)], current: strict };
+    await page.goto('/online/tournaments?directory=1');
+    await page.getByRole('button', { name: 'Details' }).click();
+    await expect(page.locator('#arena-information-list')).toContainText(
+        'Unfinished games are aborted at the scheduled ending time; no points or rating changes.'
+    );
+    await expect(page.locator('#arena-detail-rules')).toContainText(
+        'Unfinished games are aborted at the scheduled ending time with no points or rating change.'
+    );
+});
+
+test('Manage is server-role-derived and exposes Close only for the active organizer', async ({ page }) => {
+    const harness = harnesses.get(page);
+    const active = {
+        ...tournamentFixture(), status: 'active', organizedByMe: true, myState: 'waiting',
+        startsAt: new Date(Date.now() - 60_000).toISOString(),
+        endsAt: new Date(Date.now() + 30 * 60_000).toISOString()
+    };
+    harness.syncTournament = active;
+    harness.state.arena = { tournaments: [directoryTournament(active)], current: active };
+    await page.goto('/online/tournaments?directory=1');
+    await page.getByRole('button', { name: 'Details' }).click();
+    await expect(page.locator('#arena-detail-manage-toggle')).toBeVisible();
+    await page.locator('#arena-detail-manage-toggle').click();
+    await expect(page.locator('#arena-manage-close')).toBeVisible();
+    await expect(page.locator('#arena-manage-cancel')).toBeHidden();
+    await expect(page.locator('#arena-manage')).toContainText('Emergency Abort remains disabled');
+});
+
 test('refresh recovers membership, active game, and countdown from canonical state', async ({ page }) => {
     const harness = harnesses.get(page);
     const tournament = {
@@ -244,7 +395,8 @@ function tournamentFixture() {
         durationMinutes: 15, lateJoin: true, capacity: 4, minPlayers: 4,
         participantCount: 0, version: 2, scoringContract: 'arena-s001-2-1-0',
         finishingPolicy: 'finish_active_games', myState: null, standings: standingsFixture(),
-        games: [], nextPairing: null
+        games: [], nextPairing: null, source: 'community', organizerDisplayName: 'Founder A',
+        timeZone: 'America/New_York', organizedByMe: false
     };
 }
 

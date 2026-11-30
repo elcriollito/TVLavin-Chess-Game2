@@ -26,8 +26,7 @@ import {
 import { isDailyEnabled, validateDailyCreation } from './_lib/online-daily.js';
 import {
     isRecurringTournamentsEnabled,
-    validateRecurringSeriesAction,
-    validateRecurringSeriesCreate
+    validateRecurringSeriesAction
 } from './_lib/online-recurring-scheduler.js';
 import { isWeeklyArenaEnabled, validateWeeklyAdminAction } from './_lib/online-weekly-scheduler.js';
 import { trustedOnlineSourceKey } from './_lib/online-request-source.js';
@@ -295,12 +294,13 @@ async function handleCommand(req, res, auth, service, dependencies, event) {
         const state = dailyGame
             ? await mergeDailyGameState(service, auth.userId, rawState, event.gameId)
             : rawState?.game ? rawState : focusCompletedGame(rawState, event.gameId);
-        const acceptedType = state?.game?.status === 'completed' ? 'game.result' : 'game.moveAccepted';
+        const acceptedType = ['completed', 'aborted'].includes(state?.game?.status)
+            ? 'game.result' : 'game.moveAccepted';
         audit(acceptedType, {
             gameId: event.gameId,
             version: state?.game?.version || null,
             ply: state?.game?.ply || null,
-            termination: projected.value.termination || null
+            termination: state?.game?.termination || projected.value.termination || null
         });
         await notifyGameChange(dependencies, dependencies.env || process.env, {
             gameId: event.gameId,
@@ -387,6 +387,7 @@ function publicConfig(rollout, env) {
             tournaments: arenaEnabled,
             arenaS001: arenaEnabled,
             tournamentCreation: arenaEnabled && env.CAISSA_ONLINE_ARENA_CREATE === '1',
+            dailyTournamentCreation: dailyEnabled && env.CAISSA_ONLINE_DAILY_CREATE === '1',
             publicTournamentDirectory: false,
             arena100: arenaEnabled && env.CAISSA_ONLINE_ARENA_100 === '1',
             tournamentRated: isArenaRatedEnabled(rollout, env),
@@ -425,9 +426,8 @@ async function handleTournamentCommand(req, res, auth, service, dependencies, ev
 
     let arena;
     if (event.eventType === 'tournament.create') {
-        if (env.CAISSA_ONLINE_ARENA_CREATE !== '1'
-            || !arenaSubjectSet(env.CAISSA_ONLINE_TOURNAMENT_ADMINS).has(auth.userId)) {
-            return res.status(403).json({ code: 'ARENA_ORGANIZER_REQUIRED' });
+        if (env.CAISSA_ONLINE_ARENA_CREATE !== '1') {
+            return res.status(403).json({ code: 'TOURNAMENT_CREATION_DISABLED' });
         }
         const creation = validateArenaCreation(event.payload);
         if (!creation.ok) return res.status(400).json({ code: creation.code });
@@ -465,6 +465,12 @@ async function handleTournamentCommand(req, res, auth, service, dependencies, ev
                 tournamentId: checked.value.tournamentId,
                 eventId: event.eventId,
                 action: event.eventType === 'tournament.cancel' ? 'cancel' : 'close'
+            });
+        } else if (event.eventType === 'tournament.next') {
+            arena = await service.requestNextArenaGame({
+                clerkId: auth.userId,
+                tournamentId: checked.value.tournamentId,
+                eventId: event.eventId
             });
         } else {
             return res.status(501).json({ code: 'EVENT_NOT_ENABLED' });
@@ -524,9 +530,8 @@ async function handleDailyTournamentCommand(req, res, auth, service, dependencie
     if (auth.guest) return res.status(403).json({ code: 'ARENA_MEMBER_ACCOUNT_REQUIRED' });
     let daily;
     if (event.eventType === 'daily.create') {
-        if (env.CAISSA_ONLINE_DAILY_CREATE !== '1'
-            || !arenaSubjectSet(env.CAISSA_ONLINE_TOURNAMENT_ADMINS).has(auth.userId)) {
-            return res.status(403).json({ code: 'ARENA_ORGANIZER_REQUIRED' });
+        if (env.CAISSA_ONLINE_DAILY_CREATE !== '1') {
+            return res.status(403).json({ code: 'TOURNAMENT_CREATION_DISABLED' });
         }
         const creation = validateDailyCreation(event.payload);
         if (!creation.ok) return res.status(400).json({ code: creation.code });
@@ -591,27 +596,13 @@ async function handleRecurringSeriesCommand(req, res, auth, service, dependencie
     }
     if (auth.guest) return res.status(403).json({ code: 'ARENA_MEMBER_ACCOUNT_REQUIRED' });
     const action = event.eventType.slice('series.'.length);
-    let recurring;
-    if (action === 'create') {
-        const checked = validateRecurringSeriesCreate(event.payload, env);
-        if (!checked.ok) return res.status(400).json({ code: checked.code });
-        if (checked.value.capacity > 64 && env.CAISSA_ONLINE_ARENA_100 !== '1') {
-            return res.status(403).json({ code: 'ARENA_100_NOT_ENABLED' });
-        }
-        recurring = await service.createRecurringSeries({
-            clerkId: auth.userId, eventId: event.eventId, ...checked.value
-        });
-    } else {
-        const checked = validateRecurringSeriesAction(action, event.payload);
-        if (!checked.ok) return res.status(400).json({ code: checked.code });
-        if (action === 'sync') recurring = await service.getRecurringSeries(auth.userId);
-        else recurring = await service.manageRecurringSeries({
-            clerkId: auth.userId,
-            eventId: event.eventId,
-            action,
-            payload: checked.value
-        });
+    if (action !== 'sync') {
+        return res.status(403).json({ code: 'RECURRING_OPERATOR_REQUIRED' });
     }
+    let recurring;
+    const checked = validateRecurringSeriesAction(action, event.payload);
+    if (!checked.ok) return res.status(400).json({ code: checked.code });
+    recurring = await service.getRecurringSeries(auth.userId);
     const state = {
         ...(await service.getState(auth.userId)),
         arena: await service.getArenaState(auth.userId),
@@ -629,11 +620,13 @@ function isArenaParticipantAuthorized(rollout, env, userId) {
 }
 
 function onlinePermissions(auth, env) {
+    const authenticatedMember = Boolean(auth?.userId) && auth?.guest !== true;
     return Object.freeze({
-        tournamentOrganizer: auth?.guest !== true
+        communityTournamentCreator: authenticatedMember
+            && (env.CAISSA_ONLINE_ARENA_CREATE === '1' || env.CAISSA_ONLINE_DAILY_CREATE === '1'),
+        tournamentOrganizer: authenticatedMember
             && arenaSubjectSet(env.CAISSA_ONLINE_TOURNAMENT_ADMINS).has(auth?.userId),
-        recurringTournamentCreator: auth?.guest !== true
-            && env.CAISSA_ONLINE_RECURRING_TOURNAMENTS === '1'
+        recurringTournamentCreator: false
     });
 }
 
@@ -730,6 +723,7 @@ function mapError(code) {
     if (value.includes('ARENA_CREATION_COOLDOWN')) return { status: 429, code: 'ARENA_CREATION_COOLDOWN' };
     if (value.includes('ARENA_CREATION_CONFLICT')) return { status: 409, code: 'ARENA_CREATION_CONFLICT' };
     if (value.includes('ARENA_ORGANIZER_REQUIRED')) return { status: 403, code: 'ARENA_ORGANIZER_REQUIRED' };
+    if (value.includes('ARENA_NEXT_INVALID_STATE')) return { status: 409, code: 'ARENA_NEXT_INVALID_STATE' };
     if (value.includes('ARENA_MANAGE_INVALID_STATE')) return { status: 409, code: 'ARENA_MANAGE_INVALID_STATE' };
     if (value.includes('ARENA_NOT_FOUND')) return { status: 404, code: 'ARENA_NOT_FOUND' };
     if (value.includes('ARENA_INVALID')) return { status: 400, code: 'ARENA_INVALID' };
@@ -749,7 +743,8 @@ function serializedBodyBytes(body) {
 
 function distributedRatePolicy(req, event) {
     if (req.method === 'GET') return { bucket: 'read', limit: 120, windowSeconds: 60 };
-    if (event?.eventType === 'tournament.create' || event?.eventType === 'series.create') {
+    if (event?.eventType === 'tournament.create' || event?.eventType === 'daily.create'
+        || event?.eventType === 'series.create') {
         return { bucket: 'tournament-create', limit: 6, windowSeconds: 3600 };
     }
     if (event?.eventType === 'challenge.create' || event?.eventType === 'game.rematch') {

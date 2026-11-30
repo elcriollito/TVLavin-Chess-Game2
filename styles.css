@@ -10947,3 +10947,9 @@ body.debug-layout #arena-right {
         font-size: 10px;
     }
 }
+/* Route-level search introductions for the shared application shell. */
+.caissa-route-intro { max-width: 78rem; margin: 0 auto 1rem; padding: 0 1rem; }
+.caissa-route-intro h1 { margin: 0 0 .35rem; font-size: clamp(1.45rem, 2.4vw, 2rem); line-height: 1.15; }
+.caissa-route-intro p, .caissa-route-lede { margin: 0; color: var(--text-secondary, #aeb8c6); font-size: 1rem; line-height: 1.5; }
+.arena-page-header h1 { margin: 0; color: var(--text-primary); font-size: 20px; font-weight: 800; line-height: 1.2; }
+.spectator-header .caissa-route-lede { max-width: 46rem; margin-top: .35rem; }

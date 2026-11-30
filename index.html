@@ -102,7 +102,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="styles.css?v=2.0.23">
     <link rel="stylesheet" href="css/caissa-standalone-sidebar.css?v=1.3.0">
-    <link rel="stylesheet" href="css/play-simplified-shell.css?v=1.49.0">
+    <link rel="stylesheet" href="css/play-simplified-shell.css?v=1.50.1">
     <link rel="stylesheet" href="css/play-visual-tokens.css?v=1.2.1">
     <link rel="stylesheet" href="css/play-visual-components.css?v=1.2.0">
     <link rel="stylesheet" href="css/mentor-floating-shell.css?v=1.0.0">
@@ -124,7 +124,7 @@
     <link rel="stylesheet" href="css/analyze-v2-shell.css?v=1.2.1">
     <script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script>
     <link rel="stylesheet" href="css/caissa-primary-navigation-transition.css?v=1.0.0">
-    <script src="js/legacy-canonical-section-route-policy.js?v=1.1.1"></script>
+    <script src="js/legacy-canonical-section-route-policy.js?v=1.2.0"></script>
     <link rel="stylesheet" href="css/insights-account.css?v=2.0.0">
     <link rel="stylesheet" href="css/mobile2-destination-header.css?v=1.2.0">
     <script src="js/mobile2-destination-header.js?v=1.2.0"></script>
@@ -809,6 +809,10 @@
 
             <!-- SECTION: ANALYZE (Game Analysis) -->
             <section id="analyzeSection" class="content-section">
+                <header class="caissa-route-intro caissa-route-intro--analyze">
+                    <h1>Chess Analysis</h1>
+                    <p>Import a PGN or set up a position, explore variations on the board, and compare Stockfish lines without leaving CAISSA.</p>
+                </header>
                 <!-- Analyze V2 is a presentation shell over the existing AnalyzeSection owners. -->
                 <div class="caissa-analyze-v2" data-caissa-analyze-v2>
                     <main class="analyze-main caissa-analyze-v2__stage" aria-label="Analysis board">
@@ -1188,7 +1192,7 @@
                     <header class="arena-page-header">
                         <span class="arena-page-icon" aria-hidden="true"><i class="fas fa-bolt"></i></span>
                         <span>
-                            <strong>CAISSA Engine Arena</strong>
+                            <h1>CAISSA Engine Arena</h1>
                             <small>Engine matches, tournaments and analysis</small>
                         </span>
                     </header>
@@ -1707,9 +1711,9 @@
                     <!-- Header -->
                     <div class="dos-chess-header">
                         <div class="dos-chess-title-area">
-                            <h2 class="dos-chess-title">
+                            <h1 class="dos-chess-title">
                                 <i class="fas fa-desktop"></i> All DOS Chess Games
-                            </h2>
+                            </h1>
                             <p class="dos-chess-subtitle">Play classic MS-DOS chess games via external archive links</p>
                         </div>
                     </div>
@@ -2064,7 +2068,7 @@
                     <header class="academy-hero">
                         <div class="academy-hero-copy">
                             <span class="academy-kicker">CAISSA Academy</span>
-                            <h2 id="academyTitle">Welcome to CAISSA Academy</h2>
+                            <h1 id="academyTitle">Welcome to CAISSA Academy</h1>
                             <p class="academy-lede">A calm training center for learning chess with future mentor guidance, structured courses, and clear academic paths. Academy 1.0 Beta is a foundation preview; lessons, certificates, progress, and mentor conversations are not active yet.</p>
                             <div class="academy-motto" aria-label="Academy motto">
                                 <span>Learn.</span>
@@ -3736,7 +3740,8 @@
                     <header class="spectator-header">
                         <div>
                             <span class="spectator-eyebrow">CAISSA LIVE</span>
-                            <h2 class="spectator-title"><i class="fas fa-tv" aria-hidden="true"></i> Chess TV</h2>
+                            <h1 class="spectator-title"><i class="fas fa-tv" aria-hidden="true"></i> Chess TV</h1>
+                            <p class="caissa-route-lede">Browse live FICS channels, choose a game, and follow every move on the CAISSA broadcast board.</p>
                         </div>
                         <span id="spectatorFeaturedBadge" class="caissa-ui-badge caissa-ui-badge--info">Featured</span>
                     </header>
@@ -3932,9 +3937,9 @@
                 <div class="fics-layout">
                     <!-- Header -->
                     <div class="fics-header">
-                        <h2 class="fics-title">
+                        <h1 class="fics-title">
                             <i class="fas fa-globe"></i> Play on FICS
-                        </h2>
+                        </h1>
                         <p class="fics-subtitle">Free Internet Chess Server - Play as guest or with a FICS account</p>
 
                         <div class="fics-disclaimer">
@@ -5384,7 +5389,7 @@
     <script src="js/play/analytics/play-analytics-dispatcher.js?v=1.0.0"></script>
     <script src="js/play/analytics/play-analytics-governance.js?v=1.0.0"></script>
     <script src="js/play/play-route-controller.js?v=1.1.0"></script>
-    <script src="js/caissa-i18n.js?v=1.1.0"></script><script src="js/caissa-first-party-localization.js?v=1.0.0"></script><script src="js/caissa-primary-navigation.js?v=1.22.0"></script>
+    <script src="js/caissa-i18n.js?v=1.2.0"></script><script src="js/caissa-first-party-localization.js?v=1.0.0"></script><script src="js/caissa-primary-navigation.js?v=1.22.0"></script>
     <script src="js/caissa-primary-navigation-transition-policy.js?v=1.0.0"></script>
     <script src="js/caissa-navigation.js?v=1.0.10"></script>
     <script src="js/caissa-game-library-presentation.js?v=1.0.0"></script>
@@ -5469,7 +5474,7 @@
     <script src="js/play/analytics/play-mentor-engagement-analytics.js?v=1.0.0"></script>
     <script src="js/play/post-game-experience.js?v=1.8.0"></script>
     <script src="js/play/play-share-dialog.js?v=1.0.0"></script>
-    <script src="js/play/simplified-play-shell.js?v=1.41.0"></script>
+    <script src="js/play/simplified-play-shell.js?v=1.42.0"></script>
 
     <!-- Auth Scripts -->
     <script src="js/auth-config.js?v=1.0.3"></script>

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { load } from 'cheerio';
+import ecoCatalog from '../api/eco-catalog.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
@@ -61,4 +62,34 @@ test('ECO canonical is listed once and crawling remains allowed', () => {
   assert.equal((sitemap.match(new RegExp(`<loc>${escaped}</loc>`, 'g')) || []).length, 1);
   assert.match(read('public/robots.txt'), /User-agent:\s*\*\s*[\r\n]+Allow:\s*\//);
   assert.match(read('public/robots.txt'), /Sitemap:\s*https:\/\/www\.caissa-chess\.org\/sitemap\.xml/);
+});
+
+test('Vercel serves ECO deep links from the catalog through a Node function', () => {
+  const configuration = JSON.parse(read('vercel.json'));
+  assert.deepEqual(configuration.rewrites.find(rule => rule.source === '/eco/:code'), {
+    source: '/eco/:code',
+    destination: '/api/eco-catalog?code=:code'
+  });
+  const invoke = (code, method = 'GET') => {
+    const response = {
+      headers: new Map(),
+      setHeader(name, value) { this.headers.set(name, value); },
+      end(body) { this.body = body; }
+    };
+    ecoCatalog({ method, query: { code } }, response);
+    return response;
+  };
+  for (const code of ['A40', 'B20', 'C60', 'E57']) {
+    const response = invoke(code);
+    assert.equal(response.statusCode, 200);
+    assert.equal(load(response.body)('link[rel="canonical"]').attr('href'), productionUrl);
+  }
+  for (const code of ['E99', 'ZZZ']) {
+    const response = invoke(code);
+    assert.equal(response.statusCode, 404);
+    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, follow');
+  }
+  const head = invoke('A40', 'HEAD');
+  assert.equal(head.statusCode, 200);
+  assert.equal(head.body, undefined);
 });

@@ -83,7 +83,7 @@
   }
 
   function getCodeFromUrl() {
-    const pathMatch = window.location.pathname.match(/^\/eco\/([A-E]\d{2})$/i);
+    const pathMatch = window.location.pathname.match(/^\/eco\/([A-E]\d{2})\/?$/i);
     if (pathMatch) {
       return parseCode(pathMatch[1]);
     }
