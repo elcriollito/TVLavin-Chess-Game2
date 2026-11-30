@@ -18,7 +18,7 @@ const notice = text => element('p', text, { role: 'status', class: 'chronicles-n
 
 async function read(params, signal) {
     const headers = new Headers();
-    if (['daily', 'personal', 'game'].includes(params.view) && globalThis.CAISSA_AUTH) {
+    if (['daily', 'personal', 'game', 'detail'].includes(params.view) && globalThis.CAISSA_AUTH) {
         await globalThis.CAISSA_AUTH.whenReady();
         const token = await globalThis.CAISSA_AUTH.getToken();
         if (token) headers.set('Authorization', 'Bearer ' + token);

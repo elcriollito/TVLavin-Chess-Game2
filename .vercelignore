@@ -494,6 +494,7 @@
 !/api/_lib/chronicles-persistence.js
 !/api/_lib/chronicles-postgres-read.js
 !/api/_lib/chronicles-preview.js
+!/api/_lib/chronicles-production.js
 !/api/_lib/chronicles-read.js
 !/api/_lib/clerk-migration-verifiers.js
 !/api/_lib/credit-offers.js
@@ -662,6 +663,7 @@
 !/api/checkout/session.js
 !/api/credits/add.js
 !/api/credits/consume.js
+!/api/cron/chronicles-s003.js
 !/api/cron/eae015a-lc0-cleanup.js
 !/api/cron/mentor-economic-maintenance.js
 !/api/eae011.js

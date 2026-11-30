@@ -44,15 +44,19 @@
     },
     {
       "path": "api/_lib/chronicles-postgres-read.js",
-      "sha256": "f64da5eb1e2f7f7b9e054fea5d954e0b62a20cc15aac6070827562f602c2bcb5"
+      "sha256": "9cf957cb7c4d084ee43d419cd3421c76347aaf847028ecb7929d8a443734082f"
     },
     {
       "path": "api/_lib/chronicles-preview.js",
       "sha256": "395664f7a74285da87294b33aa557b2392927a2285bba59aa86d28aa875ae45d"
     },
     {
+      "path": "api/_lib/chronicles-production.js",
+      "sha256": "c70d254d2e74331797f4734f2d410ec8c5a04580107a968788ffd56be3dd6a83"
+    },
+    {
       "path": "api/_lib/chronicles-read.js",
-      "sha256": "bf9aad30baadceacf73b864c0cfd7a276e8b3d69e7bb8baca3f408dda89e9d2c"
+      "sha256": "078d4fd93f5910deeae0f69c270e1f27b5b333bebba8ebaa7a868ca497d9454b"
     },
     {
       "path": "api/_lib/clerk-migration-verifiers.js",
@@ -723,6 +727,10 @@
       "sha256": "3a71deb80f8333b45713b9305f53a7f87c5b997d5d3a217c64b5e466927bc8ca"
     },
     {
+      "path": "api/cron/chronicles-s003.js",
+      "sha256": "b9899c3dae72bcd7cbc55779c90cf6e916d771d20169107bf1e8aae254389679"
+    },
+    {
       "path": "api/cron/eae015a-lc0-cleanup.js",
       "sha256": "0954673ad0487ad86c041076d075cdf546445d0a47a62ffcd32dc2d708eafd18"
     },
@@ -948,7 +956,7 @@
     },
     {
       "path": "api/tournament-chronicles.js",
-      "sha256": "6aee6edf9352140888b918eb924c1d2e5c52f5794139b7843d571ea70d8b7387"
+      "sha256": "5b38c73f4fdf2016520125e8065c6950e63e038473372a32636b92178bf6e2b1"
     },
     {
       "path": "api/user/identity-migration/activate.js",
@@ -3776,7 +3784,7 @@
     },
     {
       "path": "js/tournament-chronicles.js",
-      "sha256": "5f7f3e508381d45558c91629e95167972cc3deb8dc76046a599ce84153642fb5"
+      "sha256": "cada3ed97c3223e3bde5af3ab28e89a0721efee59b8a1a6177f5a31542c50176"
     },
     {
       "path": "js/yahoo-classic-section.js",
@@ -7164,7 +7172,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "a8fcde547c064a37b4ed2b437d2f3dd0b2946a612a9a92084636b704bb642ede"
+      "sha256": "14e7eeeefd1212b199486c77e184e80d21c80fc1e7d78be609d46fa5619e42ce"
     },
     {
       "path": "worker/stats-worker.js",

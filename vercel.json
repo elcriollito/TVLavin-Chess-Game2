@@ -20,6 +20,7 @@
     "api/pgn/opening.js": {
       "maxDuration": 30
     },
+    "api/cron/chronicles-s003.js": { "maxDuration": 30 },
     "api/cron/mentor-economic-maintenance.js": {
       "maxDuration": 10
     },

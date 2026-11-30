@@ -14,7 +14,7 @@ export function createChroniclesReader({
         if (req.method !== 'GET') return error(405, 'Use GET to read Chronicles.');
         const view = url.searchParams.get('view') || 'archive';
         if (!['archive', 'daily', 'personal', 'detail', 'game'].includes(view)) return error(400, 'Unknown view.');
-        const viewer = ['personal', 'game', 'daily'].includes(view) ? await getViewer(req) : null;
+        const viewer = ['personal', 'game', 'daily', 'detail'].includes(view) ? await getViewer(req) : null;
         const subject = viewer?.participantId ?? null;
         if (view === 'personal') {
             if (!viewer) return error(401, 'Sign in to see My Tournaments.');
@@ -28,9 +28,9 @@ export function createChroniclesReader({
                 const game = await readGame(id, subject);
                 return game ? ok(game) : error(404, 'This game is unavailable.');
             }
-            const source = await readSnapshot(id);
+            const source = await readSnapshot(id, subject);
             if (source) return ok({ ...projectPublicTournamentResult(source, await permissions(source, null)), certified: true });
-            const terminal = (await readEvents({ view: 'archive', subject: null })).find(row =>
+            const terminal = (await readEvents({ view: 'detail', subject, tournamentId: id })).find(row =>
                 row.tournamentId === id && ['completed', 'cancelled'].includes(row.status));
             return terminal ? ok({ ...eventSummary(terminal), certified: false, podium: null })
                 : error(404, 'This tournament is unavailable.');
@@ -46,7 +46,7 @@ export function createChroniclesReader({
         if (view === 'personal') {
             const entries = [];
             for (const record of records) {
-                const snapshot = await readSnapshot(record.tournamentId, subject);
+                const snapshot = await readSnapshot(record.tournamentId, subject, { personal: true });
                 if (!snapshot) continue;
                 const projected = projectPersonalTournamentResult(snapshot, subject, await permissions(snapshot, subject));
                 if (projected) entries.push(projected);

@@ -13,6 +13,10 @@ retirement, or Analyzer recovery work, read the
 Keep that runbook current whenever an authorized change affects Analyzer
 architecture, Play handoffs, release state, or recovery procedures.
 
+## Pruebas humanas con cuentas sintéticas
+
+Aplica la [guía de entrega de cuentas sintéticas](docs/qa/CAISSA_QA_CUENTAS_SINTETICAS.md) y envía al usuario la ficha de acceso cuando las cuentas y el escenario estén listos.
+
 ## CAISSA deployment authority and release safety
 
 **Authoritative GitHub repository:** `elcriollito/TVLavin-Chess-Game2`.

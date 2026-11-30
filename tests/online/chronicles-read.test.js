@@ -70,7 +70,7 @@ test('personal history uses the verified participant in both SQL and the final p
             queries.push(values);
             if (values[0] === 'clerk-a') return { rows: [{ id: 'user-a' }] };
             if (values[0] === 'personal') {
-                assert.match(sql, /jsonb_build_object\('participantId', \$2::text\)/u);
+                assert.match(sql, /jsonb_build_object\('participantId', \$2::uuid::text\)/u);
                 return { rows: [{ tournamentId }] };
             }
             return { rows: [{ snapshot }] };
@@ -78,7 +78,7 @@ test('personal history uses the verified participant in both SQL and the final p
         params: '&subject=clerk-b&participantId=user-b&userId=user-b'
     });
     assert.equal(response.status, 200);
-    assert.deepEqual(queries, [['clerk-a'], ['personal', 'user-a', null], [tournamentId]]);
+    assert.deepEqual(queries, [['clerk-a'], ['personal', 'user-a', null, null], [tournamentId, 'user-a']]);
     assert.deepEqual(response.data.events.map(event => event.standings[0].rank), [1]);
 });
 
