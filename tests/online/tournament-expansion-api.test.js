@@ -197,3 +197,32 @@ test('weekly administration is hidden from members and service-only for the orga
         capacity: 100, minimumPlayers: 4, registrationLeadDays: 7, rated: false
     });
 });
+
+test('only a member with the Daily offers capability can post a supported move period or accept a seat', async () => {
+    const calls = [];
+    const setup = {
+        env: { ...baseEnv, CAISSA_ONLINE_DAILY_OFFERS: '1' }, rateLimit, trustedSourceKey: () => 'lab-source',
+        authenticate: async () => ({ authenticated: true, userId, guest: false }),
+        service: {
+            checkRateLimit: rateLimit,
+            async dailyOffer(input) { calls.push(input); return input.offerId ? tournamentId : null; },
+            async getDailyState(subject, tournament, game) { return { game: game ? { id: game } : null }; },
+            async getState() { return {}; }
+        }
+    };
+    for (const [event, payload, overrides, status] of [
+        ['daily.offer.create', { daysPerMove: 7 }, { env: baseEnv }, 404],
+        ['daily.offer.create', { daysPerMove: 7 }, { authenticate: async () => ({ authenticated: true, userId, guest: true }) }, 403],
+        ['daily.offer.create', { daysPerMove: 4 }, {}, 400],
+        ['daily.offer.accept', { offerId: 'invalid' }, {}, 400],
+        ['daily.offer.create', { daysPerMove: 7 }, {}, 200],
+        ['daily.offer.accept', { offerId: tournamentId }, {}, 200],
+        ['daily.offer.cancel', { offerId: tournamentId }, {}, 200]
+    ]) {
+        const res = response();
+        await handler(command(event, payload), res, { ...setup, ...overrides });
+        assert.equal(res.statusCode, status, res.body?.code);
+    }
+    assert.deepEqual(calls.map(({ action, daysPerMove, clerkId }) => [action, daysPerMove, clerkId]),
+        [['create', 7, userId], ['accept', null, userId], ['cancel', null, userId]]);
+});

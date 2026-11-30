@@ -191,6 +191,10 @@ export function createOnlineService(options = {}) {
                 p_event_id: eventId
             }));
         },
+        async dailyOffer({ clerkId, eventId, action, daysPerMove, offerId }) {
+            return rpc(db, 'caissa_online_daily_offer', { p_clerk_id: clerkId, p_event_id: eventId,
+                p_action: action, p_offer_id: offerId, p_days: daysPerMove });
+        },
         async getDailyState(clerkId, tournamentId = null, gameId = null) {
             return safeDailyState(await rpc(db, 'caissa_online_daily_sync', {
                 p_clerk_id: clerkId,

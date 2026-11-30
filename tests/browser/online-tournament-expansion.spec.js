@@ -48,7 +48,14 @@ test.beforeEach(async ({ page }) => {
         if (request.method() === 'POST') {
             const command = request.postDataJSON();
             harness.commands.push(command);
-            if (command.eventType === 'daily.join') {
+            if (command.eventType === 'daily.offer.create') {
+                harness.state.daily.offers = [{ id: gameId, mine: true, daysPerMove: command.payload.daysPerMove }];
+            } else if (command.eventType === 'daily.offer.cancel') {
+                harness.state.daily.offers = [];
+            } else if (command.eventType === 'daily.offer.accept') {
+                const game = { ...dailyGame(), tournament_id: null };
+                harness.state.daily = { ...harness.state.daily, offers: [], game, games: [game] };
+            } else if (command.eventType === 'daily.join') {
                 const tournament = { ...dailyTournament(), participantCount: 1, myState: 'registered' };
                 harness.state = {
                     ...harness.state,
@@ -433,3 +440,36 @@ function dailyGame() {
         clock_started_at: null, draw_offer_by: null
     };
 }
+
+test('a member posts and cancels a seven-day offer and accepts an open seat', async ({ page }) => {
+    const harness = harnesses.get(page);
+    harness.capabilities.dailyOffers = true;
+    harness.state.daily.offers = [];
+    await page.goto('/online?games=daily');
+    await page.getByRole('button', { name: 'Browse Daily offers' }).click();
+    const panel = page.locator('#daily-offers');
+    await expect(panel.getByLabel('Days per move')).toHaveValue('7');
+    await panel.getByRole('button', { name: 'Offer unrated game' }).click();
+    await expect(panel.getByRole('button', { name: 'Cancel my offer' })).toBeVisible();
+    expect(harness.commands.find(command => command.eventType === 'daily.offer.create').payload.daysPerMove).toBe(7);
+    await panel.getByRole('button', { name: 'Cancel my offer' }).click();
+    await expect(panel).toContainText('No open Daily offers.');
+    harness.state.daily.offers = [{ id: gameId, mine: false, daysPerMove: 7 }];
+    await page.reload();
+    await page.locator('#tab-lobby').click();
+    await page.locator('#lobby-tab-offers').click();
+    await panel.getByRole('button', { name: 'Accept offer' }).click();
+    await expect(page.locator('#workspace-title')).toContainText('Playing Opponent');
+});
+
+test('a completed Daily opens its final group and shows the saved period', async ({ page }) => {
+    const state = harnesses.get(page).state;
+    const finished = { ...dailyTournament(), status: 'completed', daysPerMove: 1, myState: 'finished',
+        finalGroupId: gameId, standings: [{ rank: 1, displayName: 'Daily Player', points: 3, tieBreak: 9 }] };
+    state.daily.current = finished;
+    state.daily.tournaments = [finished];
+    state.arena.current = { ...finished, playCategory: 'live', daysPerMove: null, format: 'round-robin' };
+    await page.goto('/online/tournaments?directory=1&tournament=' + dailyId);
+    await expect(page.locator('#daily-final-standings tbody tr')).toHaveText('1Daily Player39');
+    await expect(page.locator('#arena-detail-control')).toHaveText('1 day / move');
+});

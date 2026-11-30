@@ -178,9 +178,11 @@ function configureCapabilities(capabilities) {
     if (!ratedEnabled) ui.rated.checked = false;
 
     const openGamesEnabled = capabilities.openGames === true;
-    $('games-open-unavailable').hidden = openGamesEnabled;
-    $('games-open-empty').hidden = !openGamesEnabled;
-    $('games-open-status').textContent = openGamesEnabled ? 'Joinable now' : 'Coming soon';
+    const dailyOffersEnabled = capabilities.dailyOffers === true;
+    $('games-open-daily').hidden = !dailyOffersEnabled;
+    $('games-open-unavailable').hidden = openGamesEnabled || dailyOffersEnabled;
+    $('games-open-empty').hidden = !openGamesEnabled || dailyOffersEnabled;
+    $('games-open-status').textContent = dailyOffersEnabled ? 'Daily' : openGamesEnabled ? 'Joinable now' : 'Coming soon';
 
     const spectatorsEnabled = capabilities.spectators === true;
     $('games-watch-unavailable').hidden = spectatorsEnabled;
@@ -305,6 +307,11 @@ function bindControls() {
         tab.addEventListener('keydown', event => handleRovingTabs(event, '[data-lobby-tab]', 'lobbyTab', selectLobbyView));
     });
     [$('custom-minutes'), $('custom-increment')].forEach(input => input.addEventListener('input', updateSignInHref));
+    $('games-open-daily').addEventListener('click', () => {
+        selectTab('lobby');
+        selectLobbyView('offers');
+    });
+    $('daily-offer-create').addEventListener('click', () => sendDailyOffer('create', { daysPerMove: Number($('daily-offer-days').value) }));
     ui.find.addEventListener('click', findGame);
     ui.guest.addEventListener('click', playAsGuest);
     ui.cancel.addEventListener('click', cancelSearch);
@@ -495,7 +502,10 @@ function renderArena(arena) {
     } else {
         void disconnectTournamentRealtime();
     }
-    if (model.selectedTournamentId && current?.id === model.selectedTournamentId) renderArenaDetail(current);
+    if (model.selectedTournamentId) {
+        const selected = selectedTournament();
+        if (selected && (selected.id === current?.id || selected.id === model.daily?.current?.id)) renderArenaDetail(selected);
+    }
     if (model.tournamentIntent && model.auth?.isSignedIn && !model.auth?.isGuest) {
         const requestedView = model.tournamentCreateIntent ? 'create' : 'current';
         model.tournamentIntent = false;
@@ -854,19 +864,21 @@ async function openArenaDetails(tournamentId, options = {}) {
         return;
     }
     model.selectedTournamentId = tournamentId;
+    const daily = options.playCategory === 'daily' || model.daily?.current?.id === tournamentId
+        || model.daily?.tournaments?.some(row => row.id === tournamentId);
     if (options.updateHistory !== false) updateTournamentUrl(tournamentId);
     model.arenaBusy = true;
     try {
-        const eventType = options.playCategory === 'daily' ? 'daily.sync' : 'tournament.sync';
+        const eventType = daily ? 'daily.sync' : 'tournament.sync';
         const envelope = await api.command(eventType, { tournamentId });
         applyState(envelope.data?.state);
     } catch (error) {
         handleError(error, 'The tournament could not be opened.');
     } finally {
         model.arenaBusy = false;
-        const current = options.playCategory === 'daily' ? model.daily?.current : model.arena?.current;
+        const current = daily ? model.daily?.current : model.arena?.current;
         if (current?.id === tournamentId) {
-            renderArenaDetail({ ...current, playCategory: options.playCategory || 'live' });
+            renderArenaDetail({ ...current, playCategory: daily ? 'daily' : 'live' });
             if (options.focusAction) {
                 ui.arenaDetail.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 queueMicrotask(() => {
@@ -893,6 +905,7 @@ function renderArenaDetail(tournament) {
     const daily = isDailyTournament(tournament);
     $('arena-detail-kicker').textContent = `${daily ? 'DAILY · ROUND ROBIN' : String(tournament.format || 'arena').toUpperCase()} · ${tournament.rated ? 'RATED' : 'UNRATED'}`;
     $('arena-detail-control').textContent = arenaControl(tournament);
+    $('arena-detail-duration').previousElementSibling.textContent = daily ? 'Group size' : 'Duration';
     $('arena-detail-duration').textContent = daily ? `Groups of ${tournament.groupSize || 4}` : `${tournament.durationMinutes} min`;
     $('arena-detail-players').textContent = `${tournament.participantCount} / ${tournament.capacity || '∞'}`;
     const joined = tournament.joined || (!!tournament.myState && tournament.myState !== 'withdrawn');
@@ -911,7 +924,20 @@ function renderArenaDetail(tournament) {
     ui.arenaJoin.textContent = full ? 'Tournament full' : registrationOpen ? 'Join tournament' : 'Registration not open';
     ui.arenaWithdraw.hidden = !joined || completed;
     ui.arenaWithdraw.disabled = model.arenaBusy;
-    ui.arenaViewResults.hidden = !completed;
+    const standings = $('daily-final-standings');
+    standings.hidden = true;
+    const table = standings.querySelector('tbody');
+    table.replaceChildren();
+    if (daily && completed && tournament.finalGroupId) {
+        for (const entry of tournament.standings || []) {
+            const row = table.insertRow();
+            for (const value of [entry.rank, entry.displayName, entry.points, entry.tieBreak]) {
+                row.insertCell().textContent = value ?? '—';
+            }
+        }
+        standings.hidden = !table.rows.length;
+    }
+    ui.arenaViewResults.hidden = !completed || (daily && !standings.hidden);
     $('arena-information').hidden = false;
     $('arena-detail-info-toggle').setAttribute('aria-expanded', 'true');
     $('arena-manage').hidden = true;
@@ -1737,7 +1763,8 @@ function updateArenaCountdownElement(element) {
 }
 
 function isDailyTournament(tournament) {
-    return tournament.playCategory === 'daily' || tournament.pool === 'daily' || Number(tournament.daysPerMove) > 0;
+    return tournament.playCategory === 'daily' || tournament.pool === 'daily' || Number(tournament.daysPerMove) > 0
+        || (tournament.format === 'round-robin' && model.daily?.tournaments?.some(row => row.id === tournament.id));
 }
 
 function dailyMovePeriod(tournament) {
@@ -2267,7 +2294,52 @@ function renderGames(games) {
     });
 }
 
+async function sendDailyOffer(action, payload) {
+    if (model.dailyOfferBusy) return;
+    model.dailyOfferBusy = true;
+    renderDailyOffers();
+    try {
+        const reply = await api.command('daily.offer.' + action, payload);
+        applyState(reply.data.state);
+        if (action === 'accept' && reply.data.state.daily?.game) selectTab('new');
+    } catch (error) {
+        handleError(error, 'The Daily offer could not be changed.');
+        await syncState();
+    } finally {
+        model.dailyOfferBusy = false;
+        renderDailyOffers();
+    }
+}
+
+function renderDailyOffers() {
+    const enabled = !!(model.config?.capabilities?.dailyOffers && model.auth?.isSignedIn && !model.auth.isGuest);
+    $('daily-offers').hidden = !enabled;
+    $('offers-table-wrap').hidden = enabled;
+    $('offers-fixture-banner').hidden = enabled;
+    const list = $('daily-offer-list');
+    list.replaceChildren();
+    if (!enabled) return;
+    const offers = model.daily?.offers;
+    $('daily-offer-create').disabled = !Array.isArray(offers) || !!model.dailyOfferBusy || offers.some(row => row.mine);
+    if (!offers?.length) {
+        list.textContent = Array.isArray(offers) ? 'No open Daily offers.' : 'Loading Daily offers…';
+        return;
+    }
+    for (const offer of offers) {
+        const row = document.createElement('p');
+        row.append(`${offer.daysPerMove} ${offer.daysPerMove === 1 ? 'day' : 'days'} per move · Unrated `);
+        const action = document.createElement('button');
+        action.type = 'button';
+        action.disabled = !!model.dailyOfferBusy;
+        action.textContent = offer.mine ? 'Cancel my offer' : 'Accept offer';
+        action.addEventListener('click', () => sendDailyOffer(offer.mine ? 'cancel' : 'accept', { offerId: offer.id }));
+        row.append(action);
+        list.append(row);
+    }
+}
+
 function renderDailyGames() {
+    renderDailyOffers();
     const list = $('games-daily-list');
     const status = $('games-daily-status');
     const enabled = model.config?.capabilities?.dailyTournaments === true;
@@ -2334,10 +2406,9 @@ async function openDailyGame(game) {
     if (!game?.id || model.arenaBusy) return;
     model.arenaBusy = true;
     try {
-        const envelope = await api.command('daily.sync', {
-            tournamentId: game.tournament_id,
-            gameId: game.id
-        });
+        const envelope = game.tournament_id
+            ? await api.command('daily.sync', { tournamentId: game.tournament_id, gameId: game.id })
+            : await api.command('game.sync', {}, { gameId: game.id });
         applyState(envelope.data?.state);
         selectTab('new');
     } catch (error) {

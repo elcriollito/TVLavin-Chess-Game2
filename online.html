@@ -165,6 +165,7 @@
                         </div>
                         <section class="open-games-space" id="games-open" aria-labelledby="open-games-title">
                             <header><div><p>LOBBY DIRECTORY</p><h3 id="open-games-title">Open Games</h3></div><small id="games-open-status">Coming soon</small></header>
+                            <button id="games-open-daily" type="button" hidden>Browse Daily offers</button>
                             <div id="games-open-unavailable"><p>Public joinable games are not enabled in this version.</p></div>
                             <div id="games-open-empty" hidden><p>No open games right now. Check again soon.</p></div>
                         </section>
@@ -185,6 +186,12 @@
                         </section>
 
                         <section id="lobby-panel-offers" role="tabpanel" aria-labelledby="lobby-tab-offers" data-lobby-panel="offers" hidden>
+                            <section id="daily-offers" hidden aria-labelledby="daily-offers-title">
+                                <h3 id="daily-offers-title">Open Daily games</h3>
+                                <label>Days per move <select id="daily-offer-days"><option>1</option><option>3</option><option>5</option><option selected>7</option></select></label>
+                                <button id="daily-offer-create" type="button">Offer unrated game</button>
+                                <div id="daily-offer-list"></div>
+                            </section>
                             <div id="offers-table-wrap" class="offers-table-wrap">
                                 <table class="offers-table">
                                     <caption class="sr-only">Local visual fixtures for the future public offers directory</caption>
@@ -322,6 +329,12 @@
                     <div class="arena-detail__hero"><div><p id="arena-detail-kicker">ARENA · UNRATED</p><h3 id="arena-detail-name">Tournament</h3><p id="arena-detail-status" class="arena-detail__status">Registration open</p></div><time id="arena-detail-countdown"><span>Starts in</span><strong>—</strong></time></div>
                     <dl class="arena-facts"><div><dt>Time control</dt><dd id="arena-detail-control">3+2</dd></div><div><dt>Duration</dt><dd id="arena-detail-duration">15 min</dd></div><div><dt>Players</dt><dd id="arena-detail-players">0 / 4</dd></div><div><dt>Registration</dt><dd id="arena-detail-registration">Open</dd></div></dl>
                     <div class="arena-detail__actions"><button id="arena-join" class="primary-action" type="button">Join tournament</button><button id="arena-withdraw" type="button" hidden>Withdraw</button><button id="arena-view-results" type="button" hidden>View Results</button></div>
+                    <section id="daily-final-standings" hidden>
+                        <table class="arena-standings"><caption>Final group standings</caption>
+                            <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Points</th><th scope="col">SB</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </section>
                     <section class="arena-rules"><h4>Season 001 rules</h4><ul id="arena-detail-rules"><li>Win 2 · Draw 1 · Loss 0</li><li>New pairings stop when Arena time expires.</li><li>Games already in progress finish normally.</li><li>Immediate rematches are avoided when alternatives exist.</li></ul></section>
                 </section>
             </div>
