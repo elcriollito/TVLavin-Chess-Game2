@@ -311,7 +311,6 @@ function bindControls() {
         selectTab('lobby');
         selectLobbyView('offers');
     });
-    $('daily-offer-create').addEventListener('click', () => sendDailyOffer('create', { daysPerMove: Number($('daily-offer-days').value) }));
     ui.find.addEventListener('click', findGame);
     ui.guest.addEventListener('click', playAsGuest);
     ui.cancel.addEventListener('click', cancelSearch);
@@ -964,6 +963,8 @@ function ensureTournamentDetailTools() {
     const mount = $('tournament-detail-tools-mount');
     if (mount.children.length) return;
     mount.append($('tournament-detail-tools-template').content.cloneNode(true));
+    const results = $('tournament-results-template');
+    results.after(results.content.cloneNode(true));
     $('arena-detail-back').addEventListener('click', showArenaDirectory);
     $('arena-detail-info-toggle').addEventListener('click', toggleTournamentInformation);
     $('arena-detail-share').addEventListener('click', () => openTournamentShare(selectedTournament()));
@@ -2318,13 +2319,20 @@ async function sendDailyOffer(action, payload) {
 
 function renderDailyOffers() {
     const enabled = !!(model.config?.capabilities?.dailyOffers && model.auth?.isSignedIn && !model.auth.isGuest);
-    $('daily-offer-composer').hidden = !enabled;
+    if (enabled && !$('daily-offer-composer')) {
+        const template = $('daily-composer-template');
+        template.after(template.content.cloneNode(true));
+        $('daily-offer-create').addEventListener('click', () =>
+            sendDailyOffer('create', { daysPerMove: Number($('daily-offer-days').value) }));
+    }
+    const composer = $('daily-offer-composer');
+    if (composer) composer.hidden = !enabled;
     $('games-open-daily').hidden = !enabled;
     const list = $('daily-offer-list');
     const offers = model.daily?.offers;
     const live = model.daily?.liveQueue || [];
     const busy = !!model.dailyOfferBusy;
-    $('daily-offer-create').disabled = !Array.isArray(offers) || busy || offers.some(row => row.mine);
+    if (composer) $('daily-offer-create').disabled = !Array.isArray(offers) || busy || offers.some(row => row.mine);
     const signature = JSON.stringify([enabled, live, offers, busy, model.dailyLoad]);
     if (model.offerListSnapshot === signature) return;
     model.offerListSnapshot = signature;
