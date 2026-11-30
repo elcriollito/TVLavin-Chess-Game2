@@ -345,6 +345,27 @@ test('2+1 is selectable for New Game and tournament creation stays within a phon
     }
 });
 
+for (const days of [1, 3, 5, 7, null]) {
+    test(`Daily context and directory use the saved move period (${days ?? 'unknown'})`, async ({ page }) => {
+        const state = harnesses.get(page).state;
+        const summary = { ...dailyTournament(), pool: 'daily', myState: 'registered' };
+        delete summary.daysPerMove;
+        state.arena.current = summary;
+        state.arena.tournaments = [summary];
+        state.daily.tournaments = [{ ...summary, daysPerMove: days }];
+        state.daily.current = { ...dailyTournament(), id: weeklyId, daysPerMove: 7 };
+
+        await page.goto('/online');
+        const label = days ? `${days} ${days === 1 ? 'day' : 'days'} / move` : 'Daily';
+        await expect(page.locator('#arena-context-meta')).toHaveText(`${label} · Unrated · Registration open`);
+        await page.goto('/online/tournaments?directory=1');
+        await page.locator('#directory-tab-schedule').click();
+        const cards = page.locator('#arena-schedule-list .arena-card');
+        await expect(cards).toHaveCount(1);
+        await expect(cards).toContainText(label + ' ·');
+    });
+}
+
 test('ordinary member joins Daily, sees persistence, and opens the correspondence board', async ({ page }) => {
     await page.goto('/online/tournaments?directory=1');
     await page.locator('#directory-tab-schedule').click();

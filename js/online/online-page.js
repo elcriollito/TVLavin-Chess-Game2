@@ -532,7 +532,7 @@ function renderArenaDirectory() {
     const seriesIndex = createRecurringSeriesIndex(recurringSeries);
     const liveRows = (model.arena.tournaments || []).map(tournament => decorateTournamentSeries({
         ...tournament,
-        playCategory: 'live'
+        playCategory: tournament.pool === 'daily' ? 'daily' : tournament.playCategory || 'live'
     }, seriesIndex));
     const dailyRows = (model.daily?.tournaments || []).map(tournament => ({
         ...tournament,
@@ -564,7 +564,7 @@ function renderArenaDirectory() {
             seriesTitle: series.title || null,
             source: occurrence.source || series.source
         })));
-    const tournaments = dedupeTournamentDirectoryRows([...liveRows, ...dailyRows], plannedRows).filter(tournament => {
+    const tournaments = dedupeTournamentDirectoryRows([...dailyRows, ...liveRows], plannedRows).filter(tournament => {
         const category = arenaStatusCategory(tournament.status);
         const identity = tournamentIdentity(tournament.source)?.kind;
         return (!query || String(tournament.name || '').toLocaleLowerCase().includes(query))
@@ -890,7 +890,7 @@ function renderArenaDetail(tournament) {
     ui.arenaDetail.hidden = false;
     renderTournamentIdentity('arena-detail-identity', tournament.source);
     $('arena-detail-name').textContent = tournament.name;
-    const daily = tournament.playCategory === 'daily' || Number(tournament.daysPerMove) > 0;
+    const daily = isDailyTournament(tournament);
     $('arena-detail-kicker').textContent = `${daily ? 'DAILY · ROUND ROBIN' : String(tournament.format || 'arena').toUpperCase()} · ${tournament.rated ? 'RATED' : 'UNRATED'}`;
     $('arena-detail-control').textContent = arenaControl(tournament);
     $('arena-detail-duration').textContent = daily ? `Groups of ${tournament.groupSize || 4}` : `${tournament.durationMinutes} min`;
@@ -959,7 +959,8 @@ function renderTournamentInformation(tournament, daily) {
     add('Rating', tournament.rated ? 'Rated' : 'Unrated');
     add('Format', daily ? 'Daily correspondence · Round robin' : 'Live Arena · Standard chess');
     if (daily) {
-        add('Days per move', tournament.daysPerMove ? `${tournament.daysPerMove} ${tournament.daysPerMove === 1 ? 'day' : 'days'} per move` : null);
+        const days = dailyMovePeriod(tournament);
+        add('Days per move', days ? `${days} ${days === 1 ? 'day' : 'days'} per move` : null);
         add('Group configuration', tournament.groupSize ? `${tournament.groupSize} players per group` : null);
         add('Advancement', tournament.qualifiersPerGroup ? `${tournament.qualifiersPerGroup} advance per group` : null);
     } else {
@@ -1735,9 +1736,24 @@ function updateArenaCountdownElement(element) {
         : `${minutes}:${String(remainder).padStart(2, '0')}`;
 }
 
+function isDailyTournament(tournament) {
+    return tournament.playCategory === 'daily' || tournament.pool === 'daily' || Number(tournament.daysPerMove) > 0;
+}
+
+function dailyMovePeriod(tournament) {
+    // Arena summaries can reference a Daily event without carrying its time control.
+    const daily = model.daily;
+    const current = daily?.current;
+    const days = Number(tournament.daysPerMove
+        ?? (current && current.id === tournament.id ? current.daysPerMove : null)
+        ?? daily?.tournaments?.find(row => row.id === tournament.id)?.daysPerMove);
+    return [1, 3, 5, 7].includes(days) ? days : null;
+}
+
 function arenaControl(tournament) {
-    if (Number(tournament?.daysPerMove) > 0 || tournament?.playCategory === 'daily') {
-        const days = Number(tournament.daysPerMove || 7);
+    if (isDailyTournament(tournament)) {
+        const days = dailyMovePeriod(tournament);
+        if (!days) return 'Daily';
         return `${days} day${days === 1 ? '' : 's'} / move`;
     }
     return `${Math.floor(Number(tournament.baseMs || 0) / 60000)}+${Math.floor(Number(tournament.incrementMs || 0) / 1000)}`;
