@@ -2980,7 +2980,7 @@
     },
     {
       "path": "js/online/online-page.js",
-      "sha256": "21e8f7c9f42a5d34152066fe3db27a52a081b3392066ff60527715f0a6237463"
+      "sha256": "b0251a0ec0e0136c37da3aa9b6c4d71399d9688ebefc68d22a909b206802a862"
     },
     {
       "path": "js/online/online-protocol.js",
@@ -4196,7 +4196,7 @@
     },
     {
       "path": "online.html",
-      "sha256": "c8c4197c5709550a71319ec14ce30966e1c5e3b2909b889d9d2934cc423db265"
+      "sha256": "9fee51e62f2becb1aa780fb37d2e22d219d76892eea83219a86f1bec8350f689"
     },
     {
       "path": "opening-database.html",

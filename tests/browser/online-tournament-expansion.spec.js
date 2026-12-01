@@ -481,7 +481,7 @@ test('a member posts and cancels a seven-day offer and accepts an open seat', as
     harness.state.daily.offers = [{ id: gameId, displayName: 'DailyKnight', rating: 1500, mine: false, daysPerMove: 7 }];
     await page.goto('/online?games=daily');
     await expect(daily).toContainText('DailyKnight');
-    await expect(daily).not.toContainText('BlitzKnight');
+    await expect(daily.locator('tbody tr').first()).toContainText('BlitzKnight');
     await page.locator('#tab-lobby').click();
     await page.locator('#lobby-tab-offers').click();
     await expect(rows).toHaveCount(2);
@@ -504,4 +504,35 @@ test('a completed Daily opens its final group and shows the saved period', async
     await page.goto('/online/tournaments?directory=1&tournament=' + dailyId);
     await expect(page.locator('#daily-final-standings tbody tr')).toHaveText('1Daily Player39');
     await expect(page.locator('#arena-detail-control')).toHaveText('1 day / move');
+});
+
+test('a finished Daily moves to History on sync while available Live offers and ongoing games stay visible', async ({ page }) => {
+    const { state, capabilities } = harnesses.get(page);
+    capabilities.dailyOffers = true;
+    const playing = dailyGame();
+    const other = { ...playing, id: weeklyId, black_display_name: 'Second opponent' };
+    state.daily.games = [playing, other];
+    state.daily.liveQueue = [{ displayName: 'BlitzKnight', baseMs: 300000, incrementMs: 0 }];
+    state.daily.offers = [];
+    await page.goto('/online?games=daily');
+    const daily = page.locator('#games-panel-daily');
+    await expect(daily.locator('.daily-game-row')).toHaveCount(2);
+    const drawn = { ...playing, version: 2, status: 'completed', result: '1/2-1/2', termination: 'draw_agreed' };
+    const previous = { ...drawn, id: dailyId, black_display_name: 'Older opponent' };
+    state.daily.games = [other];
+    state.daily.recentGames = [drawn, previous];
+    state.recentGames = [drawn, other];
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(daily.locator('.daily-game-row')).toHaveCount(1);
+    await expect(daily.locator('.daily-game-row')).toContainText('Second opponent');
+    await expect(daily).toContainText('BlitzKnight');
+    await page.locator('#games-tab-history').click();
+    const results = page.locator('#games-list .game-row');
+    await expect(results).toHaveCount(2);
+    await expect(results.filter({ hasText: 'Older opponent' })).toHaveCount(1);
+    await expect(results.first()).toContainText('1/2-1/2');
+    await page.reload();
+    await expect(daily.locator('.daily-game-row')).toHaveCount(1);
+    await page.locator('#games-tab-history').click();
+    await expect(results).toHaveCount(2);
 });
