@@ -1,5 +1,5 @@
 const ENABLED_VALUES = new Set(['1', 'true']);
-const SCOPES = Object.freeze(['board:play', 'challenge:read', 'challenge:write']);
+const SCOPES = Object.freeze(['board:play']);
 
 export function lichessConnectConfig(env = process.env) {
     const enabled = ENABLED_VALUES.has(String(env.CAISSA_LICHESS_CONNECT_ENABLED || '').toLowerCase());

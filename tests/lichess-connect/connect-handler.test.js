@@ -24,7 +24,7 @@ test('OAuth start binds a one-time transaction to the Clerk owner without exposi
     const url = new URL(res.body.authorizationUrl);
     assert.equal(url.origin, 'https://lichess.org');
     assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
-    assert.equal(url.searchParams.get('scope'), 'board:play challenge:read challenge:write');
+    assert.equal(url.searchParams.get('scope'), 'board:play');
     assert.equal(Object.values(res.body).join(' ').includes(transaction.verifier_ciphertext), false);
     assert.equal(transaction.clerk_user_id, 'user_owner1');
     assert.match(transaction.state_hash, /^[a-f0-9]{64}$/);

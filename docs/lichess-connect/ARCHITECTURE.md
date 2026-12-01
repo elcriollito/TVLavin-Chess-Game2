@@ -14,6 +14,7 @@ The native provider and its contracts are unchanged. External identities use the
 - Clerk authenticates the CAISSA owner before OAuth starts or any Board action is relayed. The callback GET redirects to Online with the short-lived response in a URL fragment because the Clerk session JWT may expire during Lichess consent. Online removes the fragment and posts the response with a current Clerk bearer token. The database atomically consumes only an unexpired transaction owned by that verified Clerk subject.
 - OAuth state is 256-bit random, stored only as a SHA-256 hash, expires in ten minutes, and is consumed atomically before code exchange.
 - PKCE verifier and Lichess access token use AES-256-GCM with distinct identity-bound AAD. The encryption key is server-only.
+- Lichess consent requests only `board:play`. Lichess accepts that scope on the account event stream and on direct-challenge creation.
 - One Lichess account has a database uniqueness constraint and cannot be linked to two CAISSA identities.
 - Tokens never enter browser responses, URLs, logs, analytics, or public Supabase roles.
 - Lichess calls use a fixed origin, validated identifiers, minimal scopes, an identifying User-Agent, sequential requests, and explicit 429 handling.

@@ -132,7 +132,7 @@
     },
     {
       "path": "api/_lib/lichess-connect-config.js",
-      "sha256": "2411556d9732fb559a784984b0d276d8319b0bf91264b05dee6bfbb07c88cd4c"
+      "sha256": "e3c3cdd8f01a5eaa228f91fc5ae22095ea63021a90cf960318640fb13420d055"
     },
     {
       "path": "api/_lib/lichess-crypto.js",
