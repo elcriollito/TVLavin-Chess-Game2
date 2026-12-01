@@ -177,13 +177,6 @@ function configureCapabilities(capabilities) {
         : 'Casual games do not change ratings.';
     if (!ratedEnabled) ui.rated.checked = false;
 
-    const openGamesEnabled = capabilities.openGames === true;
-    const dailyOffersEnabled = capabilities.dailyOffers === true;
-    $('games-open-daily').hidden = !dailyOffersEnabled;
-    $('games-open-unavailable').hidden = openGamesEnabled || dailyOffersEnabled;
-    $('games-open-empty').hidden = !openGamesEnabled || dailyOffersEnabled;
-    $('games-open-status').textContent = dailyOffersEnabled ? 'Daily' : openGamesEnabled ? 'Joinable now' : 'Coming soon';
-
     const spectatorsEnabled = capabilities.spectators === true;
     $('games-watch-unavailable').hidden = spectatorsEnabled;
     $('games-watch-empty').hidden = !spectatorsEnabled;
@@ -307,10 +300,7 @@ function bindControls() {
         tab.addEventListener('keydown', event => handleRovingTabs(event, '[data-lobby-tab]', 'lobbyTab', selectLobbyView));
     });
     [$('custom-minutes'), $('custom-increment')].forEach(input => input.addEventListener('input', updateSignInHref));
-    $('games-open-daily').addEventListener('click', () => {
-        selectTab('lobby');
-        selectLobbyView('offers');
-    });
+    $('daily-control').addEventListener('click', () => showDailyComposer(true));
     ui.find.addEventListener('click', findGame);
     ui.guest.addEventListener('click', playAsGuest);
     ui.cancel.addEventListener('click', cancelSearch);
@@ -382,10 +372,22 @@ function bindControls() {
     ui.muteInvitationPopups.addEventListener('change', () => void updateInvitationPreference());
 }
 
+function showDailyComposer(open) {
+    const tile = $('daily-control');
+    const composer = $('daily-offer-composer');
+    tile.classList.toggle('selected', open);
+    tile.setAttribute('aria-expanded', String(open));
+    if (composer) composer.hidden = !open;
+    $('lobby-view').classList.toggle('daily-selected', open);
+    for (const button of document.querySelectorAll('[data-control]')) {
+        button.classList.toggle('selected', !open && button.dataset.control === model.selectedControl);
+    }
+}
+
 function selectTimeControl(button) {
     if (!button || model.game?.status === 'active' || model.state?.ticket) return;
     model.selectedControl = button.dataset.control;
-    document.querySelectorAll('[data-control]').forEach(item => item.classList.toggle('selected', item === button));
+    showDailyComposer(false);
     $('custom-clock').hidden = model.selectedControl !== 'custom';
     updateSignInHref();
 }
@@ -2023,7 +2025,7 @@ function applyState(state, options = {}) {
     updateReturnToGameControl();
     renderPlayers(state.players || [], state.challenges || []);
     renderChallengeNotice(state.challenges || []);
-    renderGames(state.recentGames || []);
+    renderGames((state.recentGames || []).filter(game => ['completed', 'aborted'].includes(game.status)));
     if (model.game) {
         if (!preservePendingPresentation) {
             renderGame(model.game, { animate: !resolvedPendingMove && !staleSameGame && options.animate !== false });
@@ -2289,7 +2291,10 @@ function renderGames(games) {
     ui.gamesList.className = 'games-list';
     games.forEach(game => {
         const row = document.createElement('button'); row.className = 'game-row';
-        row.innerHTML = `<strong>${escapeHtml(game.white_display_name)} <span>${escapeHtml(game.result || 'vs')}</span> ${escapeHtml(game.black_display_name)}</strong><small>${escapeHtml(formatTimeControl(game))} · ${escapeHtml(titleCase(game.pool))}</small>`;
+        const control = game.pool === 'daily'
+            ? (game.days_per_move ? game.days_per_move + (Number(game.days_per_move) === 1 ? ' day/move' : ' days/move') + ' · Daily' : 'Daily')
+            : formatTimeControl(game) + ' · ' + titleCase(game.pool);
+        row.innerHTML = `<strong>${escapeHtml(game.white_display_name)} <span>${escapeHtml(game.result || 'vs')}</span> ${escapeHtml(game.black_display_name)}</strong><small>${escapeHtml(control)}</small>`;
         row.addEventListener('click', () => { model.game = game; renderGame(game); selectTab('new'); });
         ui.gamesList.append(row);
     });
@@ -2326,8 +2331,10 @@ function renderDailyOffers() {
             sendDailyOffer('create', { daysPerMove: Number($('daily-offer-days').value) }));
     }
     const composer = $('daily-offer-composer');
-    if (composer) composer.hidden = !enabled;
-    $('games-open-daily').hidden = !enabled;
+    $('daily-control').hidden = !enabled;
+    if (composer) $('daily-control').setAttribute('aria-controls', composer.id);
+    if (!enabled) showDailyComposer(false);
+    const dailyTable = $('games-daily-offers');
     const list = $('daily-offer-list');
     const offers = model.daily?.offers;
     const live = model.daily?.liveQueue || [];
@@ -2337,6 +2344,9 @@ function renderDailyOffers() {
     if (model.offerListSnapshot === signature) return;
     model.offerListSnapshot = signature;
     list.replaceChildren();
+    const dailyRows = dailyTable.querySelector('tbody');
+    dailyRows.replaceChildren();
+    dailyTable.hidden = !enabled || !offers?.length || model.dailyLoad !== 'ready';
     if (!enabled) {
         renderOffersDirectory();
         ui.offersFixtureBanner.hidden = false;
@@ -2347,8 +2357,8 @@ function renderDailyOffers() {
     ui.offersStatus.textContent = Array.isArray(offers) ? 'No open offers' : 'Daily challenges';
     ui.offersState.textContent = Array.isArray(offers) ? 'Post a Daily challenge from New Game.'
         : model.dailyLoad === 'error' ? 'Could not load offers.' : 'Loading offers…';
-    function appendOffer(offer, time, type, action) {
-        const row = list.insertRow();
+    function appendOffer(target, offer, time, type, action) {
+        const row = target.insertRow();
         const name = row.insertCell();
         name.textContent = offer.mine ? 'You' : offer.displayName || 'Player';
         name.title = name.textContent;
@@ -2368,14 +2378,16 @@ function renderDailyOffers() {
     for (const ticket of live) {
         const minutes = ticket.baseMs / 60000;
         const seconds = ticket.incrementMs / 1000;
-        appendOffer(ticket, minutes + '+' + seconds, ticket.rated ? 'Live · Rated' : 'Live · Casual', null);
+        appendOffer(list, ticket, minutes + '+' + seconds, ticket.rated ? 'Live · Rated' : 'Live · Casual', null);
     }
     for (const offer of offers || []) {
-        const action = button(offer.mine ? 'Cancel' : 'Join', () =>
-            sendDailyOffer(offer.mine ? 'cancel' : 'accept', { offerId: offer.id }));
-        action.disabled = busy;
         const time = offer.daysPerMove + (offer.daysPerMove === 1 ? ' day' : ' days') + '/move';
-        appendOffer(offer, time, 'Daily · Unrated', action);
+        for (const target of [list, dailyRows]) {
+            const action = button(offer.mine ? 'Cancel' : 'Join', () =>
+                sendDailyOffer(offer.mine ? 'cancel' : 'accept', { offerId: offer.id }));
+            action.disabled = busy;
+            appendOffer(target, offer, time, 'Daily · Unrated', action);
+        }
     }
 }
 
@@ -2416,7 +2428,12 @@ function renderDailyGames() {
 
     const games = [...(model.daily?.games || []), ...(model.daily?.recentGames || [])];
     if (!games.length) {
-        return showMessage('No Daily games', 'Join a Daily tournament to receive group pairings.');
+        if (!$('games-daily-offers').hidden) {
+            list.replaceChildren();
+            return;
+        }
+        return showMessage('No Daily games', model.config?.capabilities?.dailyOffers
+            ? 'Create a Daily challenge or join a Daily tournament.' : 'Join a Daily tournament to receive group pairings.');
     }
     list.classList.add('daily-games-list');
     list.replaceChildren();

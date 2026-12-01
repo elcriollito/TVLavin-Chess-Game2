@@ -39,7 +39,11 @@ for (const [label, engine, options] of [
     const assertArena = () => expect(heading('Autumn Arena')).toBeVisible();
 
     await goto('/online/tournaments');
-    await page.getByRole('navigation', { name: 'Tournament Chronicles' }).getByRole('link', { name: 'Tournament Archive', exact: true }).click();
+    await expect(page.locator('#panel-tournaments a[href="/tournaments/history"]')).toHaveCount(0);
+    await goto('/history');
+    const archiveNav = page.getByRole('navigation', { name: 'Tournament archives' });
+    await expect(archiveNav.getByRole('link', { name: 'Daily Hub' })).toBeVisible();
+    await archiveNav.getByRole('link', { name: 'Tournament Archive', exact: true }).click();
     await expect(heading('Tournament Archive')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Load more' })).toBeVisible();
     await page.getByRole('button', { name: 'Load more' }).click();
