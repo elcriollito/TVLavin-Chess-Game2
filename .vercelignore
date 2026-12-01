@@ -512,7 +512,12 @@
 !/api/_lib/insights-runtime.js
 !/api/_lib/insights-validation.js
 !/api/_lib/legacy-route-metadata.js
+!/api/_lib/lichess-board-policy.js
+!/api/_lib/lichess-client.js
+!/api/_lib/lichess-connect-config.js
+!/api/_lib/lichess-crypto.js
 !/api/_lib/lichess-games.js
+!/api/_lib/lichess-store.js
 !/api/_lib/logger.js
 !/api/_lib/mentor-canary-policy.js
 !/api/_lib/mentor-capacity.js
@@ -678,6 +683,8 @@
 !/api/library/delete.js
 !/api/library/pull.js
 !/api/library/push.js
+!/api/lichess/board.js
+!/api/lichess/connect.js
 !/api/lichess/games.js
 !/api/mentor/chat.js
 !/api/mentor/result/\[operationId\].js
@@ -1117,6 +1124,7 @@
 !/js/engine-adapter.js
 !/js/engine-registry.js
 !/js/engine/stockfish-client.js
+!/js/external-fair-play-gate.js
 !/js/featured-external-tournament-status.js
 !/js/fics-analyze-handoff.js
 !/js/fics-board-view.js
@@ -1222,6 +1230,7 @@
 !/js/mentor/mentor-summary-templates.js
 !/js/mentor/mentor-summary.js
 !/js/mobile2-destination-header.js
+!/js/online/lichess-provider.js
 !/js/online/online-api.js
 !/js/online/online-clock.js
 !/js/online/online-guest-session.js

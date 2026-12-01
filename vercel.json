@@ -27,6 +27,9 @@
     "api/online.js": {
       "maxDuration": 10
     },
+    "api/lichess/board.js": {
+      "maxDuration": 300
+    },
     "api/beta/scanner.js": {
       "includeFiles": "api/_private/scanner-beta-index.html"
     },

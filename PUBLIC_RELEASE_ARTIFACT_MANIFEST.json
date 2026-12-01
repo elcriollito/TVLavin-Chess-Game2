@@ -123,8 +123,28 @@
       "sha256": "eb83ad84c7441139ef41c858460b68f0abfd9801edeb45347a9ca5388fd1cf49"
     },
     {
+      "path": "api/_lib/lichess-board-policy.js",
+      "sha256": "904f6e9922531ec2129c27286fdc444cc07a27a16a8e645d8d047437d2b6e66e"
+    },
+    {
+      "path": "api/_lib/lichess-client.js",
+      "sha256": "d892c583b61d2b2c43196f5edf382e46b1f70faf6bf66e8503d29ef68e52b512"
+    },
+    {
+      "path": "api/_lib/lichess-connect-config.js",
+      "sha256": "2411556d9732fb559a784984b0d276d8319b0bf91264b05dee6bfbb07c88cd4c"
+    },
+    {
+      "path": "api/_lib/lichess-crypto.js",
+      "sha256": "1bdd9b3875189cd3cf91613ff8836ca229e7b1322c059c86fa10c0f3eda77369"
+    },
+    {
       "path": "api/_lib/lichess-games.js",
       "sha256": "dfee44c6fa273e45a729884f4c3d890081e52aadbfc6f544dbf35a749a901833"
+    },
+    {
+      "path": "api/_lib/lichess-store.js",
+      "sha256": "a7014c62b7a2e4ff1ff7445b4328f9008e0fd31304d79f51188c253819bd1955"
     },
     {
       "path": "api/_lib/logger.js",
@@ -785,6 +805,14 @@
     {
       "path": "api/library/push.js",
       "sha256": "dbb1a18e5a5a0519616057aea32429e2115f7ab057afa44edec1c6b1237c0010"
+    },
+    {
+      "path": "api/lichess/board.js",
+      "sha256": "da83df9816d30b78cdca8f5ea1cdd1acd44b61185e629c356f6073552cc036cc"
+    },
+    {
+      "path": "api/lichess/connect.js",
+      "sha256": "511f189e05bf790b624f2cbc55fa1b5094272376e40f7caf4b613f1fe5971476"
     },
     {
       "path": "api/lichess/games.js",
@@ -1744,7 +1772,7 @@
     },
     {
       "path": "css/online.css",
-      "sha256": "0838566c1e97402974b56f9a4790ee3fd5d1a06669919ec77584f023d9f8f81c"
+      "sha256": "a2e9a4f53bef2c5c36a8f4ebdff9eaf8af658ffc07ef7fbe35b7a152ce1a2cd8"
     },
     {
       "path": "css/opening-book.css",
@@ -2040,7 +2068,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "31db572336908336351537fc669c2fad3b3f359d7967d21a7840e1b3d2be13d4"
+      "sha256": "484c38632f6a89193cf2cf352f80dcf4815fbdacd5a1993b3273a8fa306e0660"
     },
     {
       "path": "integrations/chessbase-pgn-replayer.html",
@@ -2532,7 +2560,7 @@
     },
     {
       "path": "js/engine-adapter.js",
-      "sha256": "5ff8857e2713829aff98520b5eb5bfeb418f08cb77c6de3fcba1159cfaf002a9"
+      "sha256": "7724e04774bbd46ded13a916b94c0fb17f1dec0947d26e753bd5650e20bb0f4a"
     },
     {
       "path": "js/engine-registry.js",
@@ -2541,6 +2569,10 @@
     {
       "path": "js/engine/stockfish-client.js",
       "sha256": "ad7123ae40da151b23264536c85487657cecffd47560ebffa7a899abc9b9a0c3"
+    },
+    {
+      "path": "js/external-fair-play-gate.js",
+      "sha256": "3261c3474dcb935b8721f469dd2d22c8cb0e6dc4f52d4544eb0efbbe7736d8e2"
     },
     {
       "path": "js/featured-external-tournament-status.js",
@@ -2963,6 +2995,10 @@
       "sha256": "845a4bc87c48f96098710dc56e8f0628beeecdbe602d9cb87290862b0ffde567"
     },
     {
+      "path": "js/online/lichess-provider.js",
+      "sha256": "6a3030f4e787f879dbf745a16e5173c5bbf8636399bbe96cec1b0705b04bcc2b"
+    },
+    {
       "path": "js/online/online-api.js",
       "sha256": "1fb58d2e87f6a2ec125133b2c4b3b77e3b4bead365e215414a653115e31a3552"
     },
@@ -2980,7 +3016,7 @@
     },
     {
       "path": "js/online/online-page.js",
-      "sha256": "b0251a0ec0e0136c37da3aa9b6c4d71399d9688ebefc68d22a909b206802a862"
+      "sha256": "a36d9c41d8b29f0a3f194a434d83e9584a54ca160561a4696fd45f90cbc2f793"
     },
     {
       "path": "js/online/online-protocol.js",
@@ -4196,7 +4232,7 @@
     },
     {
       "path": "online.html",
-      "sha256": "9fee51e62f2becb1aa780fb37d2e22d219d76892eea83219a86f1bec8350f689"
+      "sha256": "2a3840c5ebe4e5ba241bcc3eca828f8e7a046729c52ce4a7996f226cd061ebe7"
     },
     {
       "path": "opening-database.html",
@@ -4372,7 +4408,7 @@
     },
     {
       "path": "playwright.online.config.js",
-      "sha256": "4c839c066820972da774506579f72cac5c4486371021c135c7fcd01aaf18093b"
+      "sha256": "3c76f117664bf9b5c5fa599172c121558ff41dad3609c4c4b409177f732b1a61"
     },
     {
       "path": "playwright.release.config.js",
@@ -7172,7 +7208,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "14e7eeeefd1212b199486c77e184e80d21c80fc1e7d78be609d46fa5619e42ce"
+      "sha256": "662a14b98265a44bb99ec227279f00cf53851868a3bc174bdddb7e806c654390"
     },
     {
       "path": "worker/stats-worker.js",
