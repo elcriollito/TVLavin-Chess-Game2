@@ -1744,7 +1744,7 @@
     },
     {
       "path": "css/online.css",
-      "sha256": "f3e774c46197f1058784e3e05a036271438294ff355b3e450299883c0091bbcb"
+      "sha256": "0838566c1e97402974b56f9a4790ee3fd5d1a06669919ec77584f023d9f8f81c"
     },
     {
       "path": "css/opening-book.css",
@@ -2040,7 +2040,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "afdd259d6101bd176383934f54156f4af9419f8900c4a7c17c40b1248e4e2226"
+      "sha256": "31db572336908336351537fc669c2fad3b3f359d7967d21a7840e1b3d2be13d4"
     },
     {
       "path": "integrations/chessbase-pgn-replayer.html",
@@ -2980,7 +2980,7 @@
     },
     {
       "path": "js/online/online-page.js",
-      "sha256": "f74a95a2d2c957fdf06d62249154d0141848b65b0717fd68bfdee8fb7eff2889"
+      "sha256": "21e8f7c9f42a5d34152066fe3db27a52a081b3392066ff60527715f0a6237463"
     },
     {
       "path": "js/online/online-protocol.js",
@@ -4196,7 +4196,7 @@
     },
     {
       "path": "online.html",
-      "sha256": "62984e6419f47a78dd6656a14b68eec3554d46999883f909b4b469867ff1e9f9"
+      "sha256": "c8c4197c5709550a71319ec14ce30966e1c5e3b2909b889d9d2934cc423db265"
     },
     {
       "path": "opening-database.html",
