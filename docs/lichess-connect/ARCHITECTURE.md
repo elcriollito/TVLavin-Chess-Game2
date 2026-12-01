@@ -1,0 +1,44 @@
+# Lichess Connect S001 architecture
+
+```text
+CAISSA Online UI
+  ├─ Native provider → /api/online → CAISSA PostgreSQL authority
+  └─ Lichess provider → /api/lichess/* → official Lichess OAuth/Board APIs
+                                      └→ encrypted server-only connection records
+```
+
+The native provider and its contracts are unchanged. External identities use the tuple `(provider, external_game_id)` and cannot collide with native UUIDs. External games never enter native rating, tournament, standings, podium, or Hall of Fame code paths.
+
+## Security boundaries
+
+- Clerk authenticates the CAISSA owner before OAuth starts or any Board action is relayed.
+- OAuth state is 256-bit random, stored only as a SHA-256 hash, expires in ten minutes, and is consumed atomically before code exchange.
+- PKCE verifier and Lichess access token use AES-256-GCM with distinct identity-bound AAD. The encryption key is server-only.
+- One Lichess account has a database uniqueness constraint and cannot be linked to two CAISSA identities.
+- Tokens never enter browser responses, URLs, logs, analytics, or public Supabase roles.
+- Lichess calls use a fixed origin, validated identifiers, minimal scopes, an identifying User-Agent, sequential requests, and explicit 429 handling.
+- Disconnect revokes upstream first, then marks the local connection revoked.
+
+## Required preview environment
+
+Use Preview Secrets for credentials and branch-scoped Preview Config for flags. Do not assign these values to Production for S001.
+
+| Variable | Type | Purpose |
+| --- | --- | --- |
+| `CAISSA_LICHESS_CONNECT_ENABLED=1` | Preview Config | Kill switch; absent/off in Production. |
+| `CAISSA_LICHESS_CLIENT_ID` | Preview Config | Unique public OAuth client ID. |
+| `CAISSA_LICHESS_BASE_URL` | Branch Preview Config | Exact protected preview origin used as OAuth redirect base. |
+| `CAISSA_LICHESS_USER_AGENT` | Preview Config | Contactable application identity for Lichess. |
+| `CAISSA_LICHESS_TOKEN_ENCRYPTION_KEY` | Preview Secret | Exactly 32 random bytes encoded as canonical base64. |
+| `SUPABASE_URL` / `SUPABASE_SECRET_KEY` | Preview Secret | Isolated QA database only. |
+| Clerk keys/authority variables | Preview Secret/Config | Isolated QA Clerk instance only. |
+
+Generate the encryption value locally without printing it into logs, then add it via stdin as a Vercel Secret. Never prefix it with `NEXT_PUBLIC_`.
+
+## Rollback
+
+1. Set `CAISSA_LICHESS_CONNECT_ENABLED=0` (or remove it) in Preview and redeploy.
+2. Existing CAISSA Online behavior continues; the provider is not a startup dependency.
+3. Revoke test Lichess grants.
+4. In the isolated database only, run the paired rollback SQL if data removal is required.
+5. Revert the S001 commit/PR. No production migration or production flag is part of this candidate.
