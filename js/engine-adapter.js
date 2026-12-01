@@ -245,6 +245,15 @@
                 });
                 const worker = new Worker(workerUrl);
                 this.engine = worker;
+                if (window.CaissaExternalFairPlayGate) {
+                    this.externalFairPlayListener = () => {
+                        if (!window.CaissaExternalFairPlayGate.isBlocked()) return;
+                        this.terminate('external-fair-play');
+                        try { window.CaissaExternalFairPlayGate.assertAllowed(); }
+                        catch (error) { this.notifyRuntimeUnavailable(error); }
+                    };
+                    window.addEventListener?.('caissa:external-fair-play', this.externalFairPlayListener);
+                }
                 worker.onmessage = (event) => {
                     if (generation !== this.workerGeneration || worker !== this.engine) return;
                     const message = typeof event.data === 'string'
@@ -659,6 +668,14 @@
         }
 
         send(command) {
+            if (/^go(?:\s|$)/u.test(command)) {
+                try { window.CaissaExternalFairPlayGate?.assertAllowed?.(); }
+                catch (error) {
+                    this.terminate('external-fair-play');
+                    this.notifyRuntimeUnavailable(error);
+                    return;
+                }
+            }
             if (this.engine) {
                 this.engine.postMessage(command);
             } else if (!this.ready) {
@@ -891,6 +908,10 @@
         }
 
         terminate(reason = 'owner-exit') {
+            if (this.externalFairPlayListener) {
+                window.removeEventListener?.('caissa:external-fair-play', this.externalFairPlayListener);
+                this.externalFairPlayListener = null;
+            }
             const wasAnalyzing = this.analyzing;
             this.workerGeneration += 1;
             this.clearHandshakeTimer();

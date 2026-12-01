@@ -16,7 +16,7 @@ export default async function handler(req, res, dependencies = {}) {
     const config = lichessConnectConfig(env);
     const action = String(req.query?.action || 'status');
     if (!CONNECT_ACTIONS.has(action)) return res.status(405).json({ code: 'METHOD_NOT_ALLOWED' });
-    if (action === 'callback' && req.method === 'GET') return returnToOnline(req, res, config);
+    if (action === 'callback' && req.method === 'GET') return returnToLichess(req, res, config);
     if (!setCorsHeaders(req, res, ['GET', 'POST', 'DELETE'])) return;
     if (req.method === 'OPTIONS') return res.status(204).end();
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
@@ -73,19 +73,19 @@ async function status(res, auth, store) {
     });
 }
 
-function returnToOnline(req, res, config) {
+function returnToLichess(req, res, config) {
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('Referrer-Policy', 'no-referrer');
     const state = String(req.query?.state || '');
     const code = String(req.query?.code || '');
     if (!config.enabled || !config.redirectUri || !OAUTH_STATE.test(state)) {
-        return res.redirect(303, '/online?network=lichess&lichess=invalid_state');
+        return res.redirect(303, '/lichess?connection=invalid_state');
     }
     const fragment = new URLSearchParams({ lichessReturn: '1', state });
     if (req.query?.error) fragment.set('error', req.query.error === 'access_denied' ? 'access_denied' : 'oauth_error');
     else if (OAUTH_CODE.test(code)) fragment.set('code', code);
-    else return res.redirect(303, '/online?network=lichess&lichess=invalid_code');
-    return res.redirect(303, `/online?network=lichess#${fragment}`);
+    else return res.redirect(303, '/lichess?connection=invalid_code');
+    return res.redirect(303, `/lichess#${fragment}`);
 }
 
 async function callback(req, res, auth, store, config, env, fetchImpl) {

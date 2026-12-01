@@ -2,6 +2,8 @@
 
 Baseline: `ea765924fca32bf265cae7eaaa3e7ce54deb5ee4` (`origin/main`, 2026-11-30).
 
+The owner’s December 1 architecture revision places S001 on the standalone `/lichess` route. The capability assessment below applies to that product. See [Architecture](ARCHITECTURE.md) for the route, data and recovery decisions.
+
 ## Existing architecture
 
 - CAISSA Online is a static board-first page (`online.html`) with a single `CaissaBoardAdapter`, a tabbed workspace, Clerk session JWTs, `/api/online`, and server-authoritative Supabase/PostgreSQL state.
@@ -21,7 +23,7 @@ Verified against the official Lichess OpenAPI repository, API documentation, Fai
 | Refresh tokens | NOT SUPPORTED | Lichess does not issue refresh tokens; reconnect after token expiry/revocation. |
 | Board API human play | SUPPORTED | `board:play`; never use Bot API for human accounts. |
 | Public seek matchmaking | RESTRICTED | Rapid, Classical, Correspondence only. |
-| Direct challenge | SUPPORTED | Blitz, Rapid, Classical, Correspondence; standard chess in S001. |
+| Direct challenge | SUPPORTED | Blitz, Rapid, Classical and Correspondence in Standard. Board-compatible incoming challenges can be accepted or declined. Outgoing challenges can be cancelled. |
 | Bullet public seek | NOT SUPPORTED | Hidden/disabled for Lichess matchmaking. |
 | Event stream | SUPPORTED | One global stream per token; opening a new stream closes the previous stream. |
 | Game stream | SUPPORTED | NDJSON `gameFull`, `gameState`, chat, and opponent-gone events. |

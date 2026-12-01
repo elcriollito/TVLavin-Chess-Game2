@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, follow">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#0b1712">
+    <title>CAISSA Lichess Connect</title>
+    <link rel="icon" href="/favicon.ico?v=4">
+    <link rel="stylesheet" href="/css/caissa-board.css">
+    <link rel="stylesheet" href="/css/lichess-connect.css">
+    <script src="/js/auth-config.js" defer></script>
+    <script src="/js/caissa-auth.js" defer></script>
+    <script src="/js/external-fair-play-gate.js" defer></script>
+    <script src="/js/play/analyze-handoff.js" defer></script>
+    <script src="/js/lichess/lichess-page.js" type="module"></script>
+</head>
+<body class="lichess-page">
+    <header class="lc-header">
+        <nav aria-label="CAISSA destinations">
+            <a class="lc-brand" href="/">CAISSA<span> / Lichess Connect</span></a>
+            <a href="/online">CAISSA Online</a>
+            <a href="/fics">FICS</a>
+        </nav>
+    </header>
+    <main class="lc-main">
+        <div class="lc-title">
+            <div>
+                <h1>CAISSA Lichess Connect</h1>
+                <p>Play on the Lichess network using the CAISSA chess interface.</p>
+            </div>
+            <p id="connection-state" class="lc-pill" role="status">Checking availability…</p>
+        </div>
+        <div id="lichess-workspace" class="lc-layout" hidden>
+            <section class="lc-play" aria-label="Lichess game">
+                <div class="lc-player">
+                    <span id="top-player">Black</span><span class="lc-clock" id="top-clock">—</span>
+                </div>
+                <div id="lichess-board"></div>
+                <div class="lc-player">
+                    <span id="bottom-player">White</span><span class="lc-clock" id="bottom-clock">—</span>
+                </div>
+                <p id="game-status" class="lc-game-status" role="status">Connect your Lichess account to play.</p>
+                <div id="game-actions" class="lc-actions" hidden>
+                    <button id="offer-draw" type="button">Offer draw</button>
+                    <button id="decline-draw" type="button" hidden>Decline draw</button>
+                    <button id="resign" type="button">Resign</button>
+                </div>
+                <section id="moves" class="lc-moves" aria-label="Moves" hidden>
+                    <h2>Moves</h2>
+                    <ol id="move-list" class="lc-move-list"></ol>
+                </section>
+            </section>
+            <section class="lc-workspace" aria-label="Lichess workspace">
+                <div class="lc-tabs" role="tablist" aria-label="Lichess workspace views">
+                    <button id="new-tab" role="tab" type="button" aria-controls="new-panel" aria-selected="true">New Game</button>
+                    <button id="games-tab" role="tab" type="button" aria-controls="games-panel" aria-selected="false" tabindex="-1">Games</button>
+                    <button id="history-tab" role="tab" type="button" aria-controls="history-panel" aria-selected="false" tabindex="-1">Game History</button>
+                </div>
+                <div class="lc-panels">
+                    <section id="new-panel" role="tabpanel" aria-labelledby="new-tab">
+                        <h2>Lichess account</h2>
+                        <div class="lc-account">
+                            <a id="sign-in" class="lc-button lc-primary" href="/signin?redirect_url=%2Flichess" hidden>Sign in to CAISSA</a>
+                            <button id="connect" class="lc-primary" type="button" hidden>Connect Lichess Account</button>
+                            <a id="profile" target="_blank" rel="noopener noreferrer" hidden></a>
+                            <button id="disconnect" type="button" hidden>Disconnect</button>
+                        </div>
+                        <form id="match-form" class="lc-form" hidden>
+                            <h2>Matchmaking</h2>
+                            <label for="time-control">Time control</label>
+                            <select id="time-control" aria-describedby="control-note">
+                                <optgroup label="Live">
+                                    <option value="10+0">10 + 0 · Rapid</option>
+                                    <option value="15+10">15 + 10 · Rapid</option>
+                                    <option value="30+0">30 + 0 · Classical</option>
+                                    <option value="5+0">5 + 0 · Blitz (direct challenge)</option>
+                                </optgroup>
+                                <optgroup label="Correspondence">
+                                    <option value="1d">1 day per move</option>
+                                    <option value="2d">2 days per move</option>
+                                    <option value="3d">3 days per move</option>
+                                    <option value="5d">5 days per move</option>
+                                    <option value="7d">7 days per move</option>
+                                    <option value="10d">10 days per move</option>
+                                    <option value="14d">14 days per move</option>
+                                </optgroup>
+                            </select>
+                            <p id="control-note" class="lc-muted">Standard chess. Public live searches start at Rapid.</p>
+                            <label class="lc-check"><input type="checkbox" id="rated"> Rated on Lichess</label>
+                            <label class="lc-check"><input type="checkbox" id="fair-play"> I agree to follow Lichess Fair Play during every game.</label>
+                            <div class="lc-actions">
+                                <button id="find" class="lc-primary" type="submit">Find Opponent</button>
+                                <button id="cancel-search" type="button" hidden>Cancel Search</button>
+                            </div>
+                            <h3>Direct Challenge</h3>
+                            <label for="opponent">Lichess username</label>
+                            <div class="lc-actions">
+                                <input id="opponent" type="text" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false">
+                                <button id="challenge" type="button">Send Challenge</button>
+                            </div>
+                        </form>
+                    </section>
+                    <section id="games-panel" role="tabpanel" aria-labelledby="games-tab" hidden>
+                        <h2>Active Live Games</h2>
+                        <div id="live-games"></div>
+                        <h2>Active Correspondence Games</h2>
+                        <div id="correspondence-games"></div>
+                        <h2>Challenges</h2>
+                        <div id="challenges"></div>
+                    </section>
+                    <section id="history-panel" role="tabpanel" aria-labelledby="history-tab" hidden>
+                        <h2>Completed Lichess Games</h2>
+                        <div id="history-list"></div>
+                    </section>
+                </div>
+                <footer class="lc-workspace-footer">
+                    <a href="https://lichess.org/page/fair-play" target="_blank" rel="noopener noreferrer">Lichess Fair Play</a>
+                    <a href="https://lichess.org" target="_blank" rel="noopener noreferrer">Lichess ↗</a>
+                </footer>
+            </section>
+        </div>
+        <p id="lichess-message" class="lc-message" role="status"></p>
+        <p id="lichess-unavailable" hidden><a href="/online">Play on CAISSA Online</a></p>
+    </main>
+    <dialog id="promotion">
+        <form method="dialog">
+            <h2>Promote pawn</h2>
+            <div class="lc-actions">
+                <button value="q">Queen</button><button value="r">Rook</button>
+                <button value="b">Bishop</button><button value="n">Knight</button>
+                <button value="">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>

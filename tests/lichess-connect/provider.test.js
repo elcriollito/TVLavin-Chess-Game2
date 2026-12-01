@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createLichessProvider, projectGame } from '../../js/online/lichess-provider.js';
+import { createLichessProvider, projectGame } from '../../js/lichess/lichess-provider.js';
 
 test('game stream projection makes Lichess authoritative state usable by the CAISSA board', () => {
     const projected = projectGame({ id: 'abcdEF12', initialFen: 'startpos', rated: true,

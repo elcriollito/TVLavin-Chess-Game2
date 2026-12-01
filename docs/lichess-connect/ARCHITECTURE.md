@@ -1,51 +1,25 @@
 # Lichess Connect S001 architecture
 
-```text
-CAISSA Online UI
-  ├─ Native provider → /api/online → CAISSA PostgreSQL authority
-  └─ Lichess provider → /api/lichess/* → official Lichess OAuth/Board APIs
-                                      └→ encrypted server-only connection records
-```
+The owner’s December 1 revision replaces the shared workspace in candidate `ce548b5ab68f5fb78bf91d17f4c236cfb9f95e7e` with three independent product routes.
 
-The native provider and its contracts are unchanged. External identities use the tuple `(provider, external_game_id)` and cannot collide with native UUIDs. External games never enter native rating, tournament, standings, podium, or Hall of Fame code paths.
+| Route | Workspace and authority |
+| --- | --- |
+| `/online` | CAISSA Online board and native controller, using `/api/online` and CAISSA PostgreSQL. |
+| `/lichess` | Lichess board and controller, using `/api/lichess/board`, the official Board API and separate QA connection and history storage. |
+| `/fics` | FICS board, client and gateway. |
 
-## Security boundaries
+The native Online document, stylesheet and controller match the S001 main baseline. Lichess imports the shared board adapter, chess rules library and pure clock functions. It keeps its own board instance, selected game, clock projection, move queue, connection lifecycle and game lists. The native competitive database, ratings, events, tournaments, standings, podiums and history have separate code paths. Lichess history uses `(clerk_user_id, provider, external_game_id)` and accepts completed exports. Browser state for Lichess is limited to route selection, account-scoped streams and a Fair Play marker. Completed PGN goes to Analyze V2 through the existing short-lived opaque handoff.
 
-- Clerk authenticates the CAISSA owner before OAuth starts or any Board action is relayed. The callback GET redirects to Online with the short-lived response in a URL fragment because the Clerk session JWT may expire during Lichess consent. Online removes the fragment and posts the response with a current Clerk bearer token. The database atomically consumes only an unexpired transaction owned by that verified Clerk subject.
-- OAuth state is 256-bit random, stored only as a SHA-256 hash, expires in ten minutes, and is consumed atomically before code exchange.
-- PKCE verifier and Lichess access token use AES-256-GCM with distinct identity-bound AAD. The encryption key is server-only.
-- Lichess consent requests only `board:play`. Lichess accepts that scope on the account event stream and on direct-challenge creation.
-- One Lichess account has a database uniqueness constraint and cannot be linked to two CAISSA identities.
-- Tokens never enter browser responses, URLs, logs, analytics, or public Supabase roles.
-- Lichess calls use a fixed origin, validated identifiers, minimal scopes, an identifying User-Agent, sequential requests, and explicit 429 handling.
-- Disconnect revokes upstream first, then marks the local connection revoked.
+## Connection, streams and Fair Play
 
-## Fair Play boundary
+- Clerk authenticates the CAISSA owner before each account or Board request. OAuth uses a ten-minute, one-use, owner-bound state and PKCE S256. The callback GET sends the response to a fragment on `/lichess`. The new page strips the fragment and posts the response with a current Clerk session. State is stored as a hash, and the verifier and token use identity-bound AES-256-GCM. RLS and explicit revokes restrict the credential tables to server use.
+- The server uses the `board:play` scope, a fixed upstream origin, validated IDs and an identifying User-Agent. Disconnect revokes the upstream grant and marks the isolated QA connection revoked. The branch flag and the stable protected origin are reused with the existing Clerk, Supabase and encryption configuration.
+- Web Locks elect an upstream event stream per account, a game stream per account and game, and one live seek per account in a browser profile. Account-scoped BroadcastChannel messages carry game and challenge projections. The bounded Vercel lifecycle closes the relay and the client reconnects with backoff. Separate devices and browser profiles coordinate through Lichess.
+- Active IDs include live and correspondence games. The shared Fair Play marker blocks engine startup and searches, stops running workers across tabs, and blocks direct explorer, tablebase and Scanner handoffs. The gate clears when upstream confirms a game ended or an authoritative active-games read reconciles the set. Disconnect can leave the marker active until upstream status can be confirmed after reconnection. The existing marker expiry is 30 days. CAISSA enforces these controls within the same origin and browser profile.
+- Live matchmaking offers Rapid and Classical. Direct challenges add Blitz. Correspondence seeks are acknowledged and managed by Lichess until they match. S001 plays Standard games. The ongoing list links unsupported variants to Lichess. The history and ongoing queries are bounded to 50 entries each.
 
-An active-game marker is shared across same-origin tabs and refreshed from Lichess's authoritative ongoing-game and game-stream state. The common engine adapter rejects construction while that marker is active. Direct mentor explorer, opening database, endgame tablebase, scanner, Play V2, and legacy analysis entry points load the gate before their analysis services; non-engine explorer and tablebase requests also assert the gate. A completed/absent ongoing game clears the marker and restores post-game analysis.
+## Preview and recovery
 
-This is a CAISSA product control, not an anti-tamper guarantee: CAISSA cannot prevent a player from using another device, site, browser profile, or modified local client. Real-account Human QA remains mandatory before release.
+`CAISSA_LICHESS_CONNECT_ENABLED` controls the standalone route, desktop and mobile entries, and the account and Board APIs. The flag uses Preview configuration. The stable alias is the OAuth origin and gives both routes the same Clerk session. Keep `CAISSA_LICHESS_BASE_URL` on that origin and retain the existing Preview encryption key and QA data.
 
-## Required preview environment
-
-Use Preview Secrets for credentials and branch-scoped Preview Config for flags. Do not assign these values to Production for S001.
-
-| Variable | Type | Purpose |
-| --- | --- | --- |
-| `CAISSA_LICHESS_CONNECT_ENABLED=1` | Preview Config | Kill switch; absent/off in Production. |
-| `CAISSA_LICHESS_CLIENT_ID` | Preview Config | Unique public OAuth client ID. |
-| `CAISSA_LICHESS_BASE_URL` | Branch Preview Config | Stable protected branch origin used for sign-in and OAuth redirects. |
-| `CAISSA_LICHESS_USER_AGENT` | Preview Config | Contactable application identity for Lichess. |
-| `CAISSA_LICHESS_TOKEN_ENCRYPTION_KEY` | Preview Secret | Exactly 32 random bytes encoded as canonical base64. |
-| `SUPABASE_URL` / `SUPABASE_SECRET_KEY` | Preview Secret | Isolated QA database only. |
-| Clerk keys/authority variables | Preview Secret/Config | Isolated QA Clerk instance only. |
-
-Generate the encryption value locally without printing it into logs, then add it via stdin as a Vercel Secret. Never prefix it with `NEXT_PUBLIC_`.
-
-## Rollback
-
-1. Set `CAISSA_LICHESS_CONNECT_ENABLED=0` (or remove it) in Preview and redeploy.
-2. Existing CAISSA Online behavior continues; the provider is not a startup dependency.
-3. Revoke test Lichess grants from Lichess Settings → OAuth Apps or use Disconnect Account while the provider is enabled. The Preview kill switch preserves QA records.
-4. For immediate comparison, open the previous flag-off deployment by its immutable URL. Redeploy the S001 branch after changing its Preview variable to update the stable alias.
-5. Preserve QA records unless isolated data removal is separately authorized.
+For a kill switch, set the branch Preview flag to 0 and redeploy the branch. To recover the preceding architecture in Git, revert the standalone commit on the S001 branch. The previous candidate is the ancestor `ce548b5ab68f5fb78bf91d17f4c236cfb9f95e7e` and is also available as [its protected immutable deployment](https://tv-lavin-chess-game2-klt411pf8-elcriollitos-projects.vercel.app/online). Use the stable origin when exercising OAuth. Keep Issue #144 and draft PR #145 open while the owner runs the [Human QA checklist](HUMAN_QA.md).

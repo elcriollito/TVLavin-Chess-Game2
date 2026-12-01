@@ -4,12 +4,16 @@
   const VERSION = '1.1.0';
 
   function createLichessAnalysisUrl(fen) {
+    if (global.CaissaExternalFairPlayGate?.isBlocked()) return '';
     const normalized = typeof fen === 'string' ? fen.trim().replace(/\s+/g, '_') : '';
     if (!normalized) return '';
     return 'https://lichess.org/analysis/standard/' + normalized;
   }
 
   function prepareCaissaAnalyzeHandoff(fen, options = {}) {
+    if (global.CaissaExternalFairPlayGate?.isBlocked()) {
+      return Object.freeze({ ok: false, status: 'unavailable', reasonCode: 'EXTERNAL_ACTIVE_GAME_FAIR_PLAY' });
+    }
     const transport = global.CaissaAnalyzeHandoff?.createTransport?.();
     if (!transport || typeof fen !== 'string' || !fen.trim()) {
       return Object.freeze({ ok: false, status: 'unavailable', reasonCode: 'HANDOFF_UNAVAILABLE' });

@@ -42,7 +42,7 @@ export function createLichessStore({ db = getSupabase() } = {}) {
         },
         async gamesForUser(clerkUserId, limit = 50) {
             const { data, error } = await db.from('caissa_external_games').select('*')
-                .eq('clerk_user_id', clerkUserId).eq('provider', 'lichess')
+                .eq('clerk_user_id', clerkUserId).eq('provider', 'lichess').eq('status', 'completed')
                 .order('finished_at', { ascending: false, nullsFirst: false }).limit(limit);
             if (error) throw storeError(error, 'LICHESS_HISTORY_READ_FAILED');
             return data || [];

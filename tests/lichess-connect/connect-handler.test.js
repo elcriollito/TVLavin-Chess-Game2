@@ -16,7 +16,7 @@ function response() {
 
 test('OAuth start binds a one-time transaction to the Clerk owner without exposing verifier or token', async () => {
     let transaction;
-    const req = { method: 'POST', query: { action: 'start' }, headers: {}, body: { returnPath: '/online?network=lichess' } };
+    const req = { method: 'POST', query: { action: 'start' }, headers: {} };
     const res = response();
     await handler(req, res, { env, authenticate: auth, rateLimit: () => ({ allowed: true }),
         store: { createTransaction: async row => { transaction = row; } } });
@@ -30,7 +30,7 @@ test('OAuth start binds a one-time transaction to the Clerk owner without exposi
     assert.match(transaction.state_hash, /^[a-f0-9]{64}$/);
 });
 
-test('OAuth navigation returns to Online without depending on the old Clerk cookie', async () => {
+test('OAuth navigation returns to Lichess Connect without depending on the old Clerk cookie', async () => {
     const state = 'E'.repeat(43);
     const res = response();
     await handler({ method: 'GET', query: { action: 'callback', state, code: 'CODE_12345678' }, headers: {} }, res, {
@@ -40,8 +40,8 @@ test('OAuth navigation returns to Online without depending on the old Clerk cook
     assert.equal(res.statusCode, 303);
     assert.equal(res.headers['Referrer-Policy'], 'no-referrer');
     const next = new URL(res.location, 'https://preview.example.test');
-    assert.equal(next.pathname, '/online');
-    assert.equal(next.search, '?network=lichess');
+    assert.equal(next.pathname, '/lichess');
+    assert.equal(next.search, '');
     assert.equal(new URLSearchParams(next.hash.slice(1)).get('state'), state);
 });
 
@@ -125,7 +125,7 @@ test('invalid callback state fails before storage or upstream access', async () 
         env, store: { consumeTransaction: async () => { touched = true; } }, fetchImpl: async () => { touched = true; }
     });
     assert.equal(touched, false);
-    assert.match(res.location, /lichess=invalid_state/u);
+    assert.match(res.location, /connection=invalid_state/u);
 });
 
 test('unknown connect actions are rejected before authentication or rate-limit allocation', async () => {

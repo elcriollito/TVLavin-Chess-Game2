@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/css/mobile2-destination-header.css?v=1.2.0">
   <link rel="stylesheet" href="/css/play-hub.css?v=1.0.0">
   <script src="/js/mobile2-destination-header.js?v=1.2.0"></script>
+  <script src="/js/lichess/lichess-discovery.js" defer></script>
 </head>
 <body class="play-hub-page">
   <header class="play-hub-header" data-caissa-mobile2-header-host></header>
@@ -40,6 +41,13 @@
         <span class="play-hub-card__copy"><strong>FICS</strong><small>Enter the Free Internet Chess Server.</small></span>
         <span class="play-hub-card__chevron" aria-hidden="true">&#8250;</span>
       </a>
+      <template data-lichess-entry>
+        <a class="play-hub-card" data-play-hub-destination="lichess" href="/lichess">
+          <span class="play-hub-card__icon" aria-hidden="true">&#9822;</span>
+          <span class="play-hub-card__copy"><strong>Lichess Connect</strong><small>Play on the Lichess network.</small></span>
+          <span class="play-hub-card__chevron" aria-hidden="true">&#8250;</span>
+        </a>
+      </template>
     </nav>
   </main>
 </body>

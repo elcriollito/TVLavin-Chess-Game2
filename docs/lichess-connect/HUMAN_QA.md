@@ -1,30 +1,26 @@
 # CAISSA Lichess Connect S001 — Human QA
 
-Open the stable protected branch alias at [CAISSA Online](https://tv-lavin-chess-game2-git-feature-l-b30100-elcriollitos-projects.vercel.app/online). Authenticate with an authorized Vercel account, then sign in with your own CAISSA QA account. Use the same browser and hostname for Online and the OAuth return. Use a Lichess account you control.
+Use the same browser profile and stable Preview hostname for both products and the OAuth return. Sign in to deployment protection with authorized Vercel access and to CAISSA with an isolated QA identity. Use a Lichess account you control. For direct challenges prepare a second person with a distinct CAISSA QA identity and Lichess account.
 
-1. Sign in to the preview, open Online, select Lichess, and connect through the official consent screen. Reload and verify persistence.
-2. Confirm Bullet/Blitz are unavailable for public matchmaking, while 10+0 and 15+10 work. Confirm Blitz remains available for a direct challenge.
-3. Accept the Fair Play notice, find an opponent, and play a casual test game. Confirm moves, promotion, castling, en passant, clocks, draw, and resignation as applicable.
-4. Reload mid-game and verify `/api/account/playing` plus the game stream restore the board.
-5. In other tabs, try Analyze, Opening Database/Explorer, Mentor Explorer, Endgame Tablebase, and Scanner-to-analysis during the active game. Engine construction and non-engine assistance requests must be denied with `EXTERNAL_ACTIVE_GAME_FAIR_PLAY`; correspondence remains fail-closed too.
-6. Finish the game. Verify it leaves active Games, appears once in Game History under Lichess, and does not change any CAISSA rating/tournament statistic.
-7. Use Analyze Game and View on Lichess. Confirm Analyze V2 receives the completed PGN and engine analysis is restored.
-8. Repeat essential play at 390×844 on iPhone Safari or Android Chrome. Confirm board, clocks, controls, and orientation remain visible.
-9. Switch back to CAISSA Chess and run native matchmaking, Daily Games, Lobby, and Tournaments smoke tests.
-10. Disconnect. Confirm the upstream token is revoked, status does not persist as connected, and reconnect works.
+- [CAISSA Online Native](https://tv-lavin-chess-game2-git-feature-l-b30100-elcriollitos-projects.vercel.app/online)
+- [CAISSA Lichess Connect](https://tv-lavin-chess-game2-git-feature-l-b30100-elcriollitos-projects.vercel.app/lichess)
 
-Record each item as `HUMAN QA VERIFIED` or `FAIL`. Automated mocks cannot replace these checks.
+The owner starts Human QA after accepting the visual separation. Mark each row PASS, FAIL, or SKIP with device, browser, approximate time, and a screen capture if appropriate. Keep consent URLs, tokens, session cookies, and unrelated account details out of evidence.
 
-| ID | Evidence to record |
+| ID | Steps and expected result |
 | --- | --- |
-| HQA-01 | Start at Connect Account. Sign in and authorize in Lichess, return to CAISSA, then reload and check that the connection persists. Also try cancelling consent. |
-| HQA-02 | Find a casual Rapid opponent and confirm that a game starts. |
-| HQA-03 | Play a casual human game. Verify colors, moves, clocks and result. |
-| HQA-04 | Reload during a game and verify it recovers. Play long enough to cross the default four-minute stream lifetime and confirm play continues without reload. |
-| HQA-05 | Confirm the completed game appears once in the Lichess history filter. |
-| HQA-06 | Open the completed game in Analyze V2. |
-| HQA-07 | Confirm analysis assistance is denied on separate CAISSA tabs during an active external game and restored after it ends. |
-| HQA-08 | Repeat connect and play on a phone. |
-| HQA-09 | Confirm CAISSA is the default provider and check Online, Lobby, Games and History. |
-| HQA-10 | Disconnect, confirm revocation, then reconnect. |
-| HQA-11 | If a second human is available, exchange a casual direct challenge between two distinct CAISSA QA and Lichess accounts. |
+| HQA-01 | Open Online and Lichess in separate tabs. Online opens its native workspace with Lobby, Daily Games, Tournaments, ratings and Game History. The main navigation and mobile Play hub list Lichess Connect beside FICS. The Lichess route has its own board, New Game, Games and Game History. |
+| HQA-02 | Cancel Lichess consent once. Confirm the handler returns to /lichess with a cancellation message. Connect again, approve the official consent screen, and confirm the username and profile link. Reload and verify the link persists. |
+| HQA-03 | Accept Fair Play, select casual 10+0, and use Find Opponent. Cancel one live search and verify that it ends. Find an opponent and verify the game appears on the dedicated board. Check the allowed controls, including that 5+0 requires Direct Challenge. |
+| HQA-04 | Play a real casual game. Verify player orientation, legal moves, SAN history, clock progression and end state. Exercise promotion, castling, en passant, draw or resignation when the test position permits. |
+| HQA-05 | Reload /lichess mid-game, resume from Games, and let a session pass the configured four-minute relay lifetime. Verify recovery from the current position and check that a second tab sees both players’ moves without opening a duplicate upstream stream. |
+| HQA-06 | Open native /online while the Lichess game is active. Check that native matchmaking, Lobby, game lists and clocks remain available. Run a native Daily game to completion and verify that it moves to native history. Confirm native rating, standings, Chronicles, podiums and Hall of Fame with existing QA fixtures. |
+| HQA-07 | While the Lichess game is active, use direct routes in separate tabs for Analyze V2, Opening Explorer, Mentor Explorer, Tablebase and Scanner. Confirm engine assistance and Scanner handoffs are blocked. Repeat while only a correspondence game remains active. |
+| HQA-08 | Finish the Lichess game. It leaves Games and appears once in Lichess Game History with opponent, result, date, control and rated/casual status. Check PGN download and View on Lichess. Open Analyze Game and confirm Analyze V2 imports the PGN and restores engine analysis after all active Lichess games finish. Compare native history and rating with HQA-06. |
+| HQA-09 | Post a correspondence seek and verify the returned acknowledgement and eventual placement under Active Correspondence Games. Check side to move and resume on the Lichess board. Correspondence seeks are managed with Lichess after posting. |
+| HQA-10 | On iPhone Safari and Android Chrome, verify a square board, clocks, status, essential actions, moves and secondary panels in that order. Check portrait, landscape, and normal scrolling without horizontal overflow. Repeat a connection and game resume on mobile. |
+| HQA-11 | Disconnect and confirm the linked status disappears. Verify the grant is revoked in Lichess OAuth settings, then reconnect. Finish any active Lichess games before disconnecting to leave Fair Play in a confirmed terminal state. |
+| HQA-12 | With a second QA player, exchange a casual direct challenge. Verify incoming and outgoing rows, accept, decline and cancel, and resume the accepted game. |
+| HQA-13 | Open FICS and check its existing lobby and board. Run the Scanner smoke and confirm Scanner-to-Analyze works after the Fair Play gate clears. |
+
+An automated upstream fixture can exercise the UI and state transitions. Consent, real matchmaking, play under real clocks, reconnection on an uninterrupted human game, and the delivery of external challenges require Human QA.

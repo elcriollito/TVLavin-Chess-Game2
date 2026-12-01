@@ -4,7 +4,6 @@ import { createOnlineApi, OnlineApiError } from './online-api.js';
 import { formatClock, projectOnlineClock } from './online-clock.js';
 import { createOnlineGuestSession } from './online-guest-session.js';
 import { createOnlineLobbyPreferenceStore } from './online-lobby-preferences.js';
-import { createLichessProvider } from './lichess-provider.js';
 import {
     createOnlineRealtime,
     createOnlineResyncQueue,
@@ -19,7 +18,6 @@ import {
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const PAGE_PARAMS = new URLSearchParams(location.search);
-const oauthReturn = readLichessReturn();
 const TOURNAMENT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const REQUESTED_TOURNAMENT_ID = PAGE_PARAMS.get('tournament');
 const TOURNAMENT_DEMO = location.pathname === '/online/tournament-demo' || PAGE_PARAMS.get('demo') === 'tournament';
@@ -65,8 +63,6 @@ const ui = {
 
 const model = {
     config: null, state: null, auth: null, game: null, selectedControl: 'blitz-3-2',
-    network: PAGE_PARAMS.get('network') === 'lichess' ? 'lichess' : 'caissa',
-    lichessConfig: null, lichessStatus: null, lichessSearching: false, lichessHistory: [], nativeHistory: [], historyProvider: 'all',
     pendingMove: null, queueStartedAt: null, realtime: null, realtimeGameId: null,
     realtimeUserId: null, realtimeTarget: null, realtimeEpoch: 0,
     polling: null, pollEpoch: 0, presencePolling: null, syncing: false, disposed: false,
@@ -97,24 +93,6 @@ const api = createOnlineApi({
     tokenProvider: onlineAccessToken
 });
 const lobbyPreferences = createOnlineLobbyPreferenceStore();
-const lichess = createLichessProvider({
-    tokenProvider: onlineAccessToken,
-    onEvent: event => {
-        if (event.type === 'gameStart' && event.game?.id) {
-            localStorage.setItem('caissa:fair-play:active-external-game', JSON.stringify({ provider: 'lichess', gameId: event.game.id, updatedAt: Date.now() }));
-        }
-        if (event.type === 'gameFinish' && event.game?.id) {
-            try {
-                const active = JSON.parse(localStorage.getItem('caissa:fair-play:active-external-game') || 'null');
-                if (active?.gameId === event.game.id) localStorage.removeItem('caissa:fair-play:active-external-game');
-            } catch { localStorage.removeItem('caissa:fair-play:active-external-game'); }
-        }
-    },
-    onGame: game => applyLichessGame(game),
-    onGameFinish: () => void refreshLichessHistory(),
-    onSearching: searching => renderLichessSearching(searching),
-    onError: error => handleError(error, 'The Lichess network connection was interrupted.')
-});
 
 const board = new CaissaBoardAdapter($('online-board'), {
     position: START_FEN,
@@ -157,12 +135,7 @@ else {
 async function boot() {
     setConnection('reconnecting', 'Connecting');
     try {
-        const [nativeConfig, lichessConfig] = await Promise.all([
-            api.config(), fetch('/api/lichess/connect?action=config').then(response => response.ok ? response.json() : { enabled: false })
-        ]);
-        model.config = nativeConfig;
-        model.lichessConfig = lichessConfig;
-        configureNetworkAvailability();
+        model.config = await api.config();
         if (!model.config.enabled) {
             renderDailyGames();
             return renderUnavailable('Online play is not available right now.');
@@ -172,11 +145,6 @@ async function boot() {
             model.guestSession = await createOnlineGuestSession(model.config.realtime);
         }
         const memberAuth = await waitForAuth();
-        if (oauthReturn && model.lichessConfig?.enabled) {
-            await finishLichessReturn(memberAuth);
-        } else if (model.lichessConfig?.enabled && PAGE_PARAMS.has('lichess')) {
-            showToast('Lichess authorization could not be completed. Try Connect Account again.');
-        }
         if (memberAuth?.isSignedIn) {
             await activateIdentity(memberAuth, 'boot');
             return;
@@ -248,12 +216,6 @@ async function handleAuthChange(nextAuth) {
     const previousUserId = previousAuth?.isSignedIn ? previousAuth.userId : null;
     const nextUserId = nextAuth?.isSignedIn ? nextAuth.userId : null;
     if (previousUserId !== nextUserId) {
-        lichess.stop();
-        model.lichessStatus = null;
-        model.lichessSearching = false;
-        model.lichessHistory = [];
-        if (model.game?.provider === 'lichess') model.game = null;
-        renderLichessAccount();
         renderGames([]);
         model.daily = null;
         model.dailyLoad = nextUserId ? 'loading' : 'signed-out';
@@ -302,7 +264,6 @@ async function activateIdentity(auth, reason) {
     await api.command('presence.join');
     await syncState(reason);
     startPolling();
-    if (!auth.isGuest && model.lichessConfig?.enabled) await refreshLichessConnection();
 }
 
 async function resumeFromBackground() {
@@ -323,13 +284,6 @@ async function waitForAuth() {
 }
 
 function bindControls() {
-    document.querySelectorAll('[data-network]').forEach(button => button.addEventListener('click', () => selectNetwork(button.dataset.network)));
-    document.querySelectorAll('[data-history-provider]').forEach(button => button.addEventListener('click', () => selectHistoryProvider(button.dataset.historyProvider)));
-    $('lichess-connect').addEventListener('click', event => {
-        if (!model.auth?.isSignedIn || model.auth.isGuest) return showSignInDialog(event.currentTarget);
-        void lichess.connect().catch(error => handleError(error, 'Lichess authorization could not be started.'));
-    });
-    $('lichess-disconnect').addEventListener('click', () => void disconnectLichess());
     document.querySelectorAll('[data-tab]').forEach(tab => {
         tab.addEventListener('click', () => {
             selectTab(tab.dataset.tab);
@@ -361,7 +315,6 @@ function bindControls() {
     ui.rematch.addEventListener('click', requestRematch);
     $('play-friend').addEventListener('click', event => {
         if (!model.auth?.isSignedIn) return showSignInDialog(event.currentTarget);
-        if (model.network === 'lichess') return openLichessChallenge();
         selectLobbyView('players');
         selectTab('lobby');
     });
@@ -418,167 +371,6 @@ function bindControls() {
     ui.setupOpen.addEventListener('click', event => openSetup(event.currentTarget));
     ui.setupDialog.addEventListener('close', closeSetup);
     ui.muteInvitationPopups.addEventListener('change', () => void updateInvitationPreference());
-}
-
-function configureNetworkAvailability() {
-    const button = document.querySelector('[data-network="lichess"]');
-    button.hidden = model.lichessConfig?.enabled !== true;
-    if (button.hidden && model.network === 'lichess') model.network = 'caissa';
-    selectNetwork(model.network);
-    if (button.hidden) {
-        document.querySelectorAll('#network-selector, [data-history-provider="lichess"], #lichess-account-panel, #lichess-fair-play-notice, #lichess-challenge-dialog')
-            .forEach(element => element.remove());
-    }
-}
-
-function readLichessReturn() {
-    const fragment = new URLSearchParams(location.hash.slice(1));
-    if (fragment.get('lichessReturn') !== '1') return null;
-    history.replaceState(history.state, '', location.pathname + location.search);
-    return { state: fragment.get('state'), code: fragment.get('code'), error: fragment.get('error') };
-}
-
-async function finishLichessReturn(auth) {
-    if (!auth?.isSignedIn || auth.isGuest) {
-        showToast('Sign in to CAISSA and restart Lichess authorization.');
-        return;
-    }
-    try {
-        const result = await lichess.completeConnection(oauthReturn);
-        if (result === 'connected') showToast('Lichess account connected.');
-        else if (result === 'cancelled') showToast('Lichess authorization cancelled.');
-        else showToast('Lichess authorization could not be completed. Try Connect Account again.');
-    } catch (error) {
-        handleError(error, 'Lichess authorization could not be completed. Try Connect Account again.');
-    }
-}
-
-async function refreshLichessConnection() {
-    try {
-        model.lichessStatus = await lichess.status();
-        renderLichessAccount();
-        if (model.lichessStatus.connected) {
-            void lichess.startEvents();
-            const ongoing = await lichess.ongoing();
-            if (ongoing.nowPlaying?.[0]?.gameId) void lichess.openGame(ongoing.nowPlaying[0].gameId);
-            else window.CaissaExternalFairPlayGate?.clear?.();
-            void refreshLichessHistory();
-        }
-    } catch (error) { model.lichessStatus = { connected: false }; renderLichessAccount(); handleError(error, 'Lichess account status is unavailable.'); }
-}
-
-function selectNetwork(network) {
-    if (!['caissa', 'lichess'].includes(network) || (network === 'lichess' && model.lichessConfig?.enabled !== true)) network = 'caissa';
-    if (model.game?.status === 'active' && model.game.provider !== network && !(network === 'caissa' && !model.game.provider)) {
-        return showToast('Finish or leave the active game before changing networks.');
-    }
-    model.network = network;
-    document.querySelectorAll('[data-network]').forEach(button => {
-        const selected = button.dataset.network === network;
-        button.classList.toggle('selected', selected); button.setAttribute('aria-checked', String(selected));
-    });
-    if ($('lichess-account-panel')) $('lichess-account-panel').hidden = network !== 'lichess';
-    $('daily-control').hidden = network === 'lichess' || model.config?.capabilities?.dailyTournaments !== true;
-    $('browse-tournaments').hidden = network === 'lichess';
-    $('network-trust-note').innerHTML = network === 'lichess'
-        ? '<span aria-hidden="true">◆</span> Powered by Lichess. Lichess is the authority for moves, clocks, ratings and results.'
-        : '<span aria-hidden="true">◆</span> Legal moves, clocks and results are verified by CAISSA\'s server.';
-    ui.find.textContent = network === 'lichess' ? 'Find Opponent' : 'Start Game';
-    $('play-friend').textContent = network === 'lichess' ? 'Challenge a Friend' : 'Play a Friend';
-    ui.footContext.textContent = network === 'lichess' ? 'External game · Powered by Lichess' : 'Private, server-verified games';
-    for (const button of document.querySelectorAll('[data-control]')) {
-        const unsupported = network === 'lichess' && ['bullet-1-0', 'bullet-2-1', 'blitz-3-2', 'blitz-5-0'].includes(button.dataset.control);
-        button.disabled = unsupported; button.title = unsupported ? 'Lichess public Board API matchmaking requires Rapid or slower.' : '';
-    }
-    if (network === 'lichess' && document.querySelector(`[data-control="${model.selectedControl}"]`)?.disabled) {
-        selectTimeControl(document.querySelector('[data-control="rapid-10-0"]'));
-    }
-    renderLichessAccount();
-}
-
-function renderLichessAccount() {
-    if (!$('lichess-account-title')) return;
-    const connected = model.lichessStatus?.connected === true;
-    const account = model.lichessStatus?.account;
-    $('lichess-fair-play-notice').hidden = model.network !== 'lichess' || !connected;
-    $('lichess-account-title').textContent = connected ? `${account.title ? account.title + ' ' : ''}${account.username}` : 'Connect your account';
-    $('lichess-account-copy').textContent = connected ? 'Connected securely · ratings remain separate from CAISSA.' : 'Authorization is handled securely by Lichess.';
-    $('lichess-connect').hidden = connected; $('lichess-disconnect').hidden = !connected;
-    $('lichess-profile-link').hidden = !connected;
-    if (connected) $('lichess-profile-link').href = model.lichessStatus.profileUrl;
-    if (model.network === 'lichess') {
-        ui.find.disabled = !connected || !$('lichess-fair-play-accepted').checked;
-        $('lichess-fair-play-accepted').onchange = () => { ui.find.disabled = !connected || !$('lichess-fair-play-accepted').checked; };
-        ui.status.textContent = connected ? 'Choose a supported time control, accept Fair Play, then find an opponent.' : 'Connect your Lichess account to play.';
-    }
-}
-
-async function disconnectLichess() {
-    try { await lichess.disconnect(); model.lichessStatus = { connected: false }; model.lichessHistory = []; renderLichessAccount(); renderUnifiedHistory(); showToast('Lichess account disconnected.'); }
-    catch (error) { handleError(error, 'The Lichess account could not be disconnected.'); }
-}
-
-function lichessClockPayload() {
-    const fixed = { 'bullet-1-0': [1, 0], 'bullet-2-1': [2, 1], 'blitz-3-2': [3, 2], 'blitz-5-0': [5, 0], 'rapid-10-0': [10, 0], 'rapid-15-10': [15, 10] };
-    const [time, increment] = fixed[model.selectedControl] || [Number($('custom-minutes').value), Number($('custom-increment').value)];
-    return { time, increment, rated: ui.rated.checked === true };
-}
-
-async function findLichessGame() {
-    if (!model.lichessStatus?.connected) return showToast('Connect your Lichess account first.');
-    if (!$('lichess-fair-play-accepted').checked) return showToast('Accept the Fair Play notice before matchmaking.');
-    try { await lichess.seek(lichessClockPayload()); }
-    catch (error) { if (error.name !== 'AbortError') handleError(error, 'Lichess matchmaking could not start.'); }
-}
-
-function renderLichessSearching(searching) {
-    model.lichessSearching = searching;
-    if (model.network !== 'lichess') return;
-    if (!searching) return model.game ? undefined : renderLobby();
-    model.queueStartedAt = Date.now(); showView('queue'); ui.queueControl.textContent = `${lichessClockPayload().time}+${lichessClockPayload().increment} · Lichess`;
-    ui.status.textContent = 'Waiting for Lichess to confirm an opponent…'; ui.curtain.hidden = false;
-    ui.curtainTitle.textContent = 'Searching on Lichess'; ui.curtainCopy.textContent = 'Closing or cancelling this search releases the seek.';
-}
-
-function applyLichessGame(game) {
-    model.network = 'lichess'; model.pendingMove = null; model.game = game;
-    if (game.status === 'active') localStorage.setItem('caissa:fair-play:active-external-game', JSON.stringify({ provider: 'lichess', gameId: game.id, updatedAt: Date.now() }));
-    else { localStorage.removeItem('caissa:fair-play:active-external-game'); void refreshLichessHistory(); }
-    renderGame(game, { animate: false }); selectTab('new');
-}
-
-function openLichessChallenge() {
-    if (!model.lichessStatus?.connected) return showToast('Connect your Lichess account first.');
-    if (!$('lichess-fair-play-accepted').checked) return showToast('Accept the Fair Play notice before challenging an opponent.');
-    const dialog = $('lichess-challenge-dialog'); $('lichess-challenge-username').value = '';
-    dialog.showModal(); dialog.addEventListener('close', async () => {
-        if (dialog.returnValue !== 'confirm') return;
-        const username = $('lichess-challenge-username').value.trim();
-        if (!/^[A-Za-z0-9_-]{1,64}$/u.test(username)) return showToast('Enter a valid Lichess username.');
-        const clock = lichessClockPayload();
-        try { await lichess.challenge({ username, limit: Math.round(clock.time * 60), increment: clock.increment, rated: clock.rated }); showToast('Lichess challenge sent.'); }
-        catch (error) { handleError(error, 'The Lichess challenge could not be sent.'); }
-    }, { once: true });
-}
-
-async function refreshLichessHistory() {
-    if (!model.lichessStatus?.connected) return;
-    try { model.lichessHistory = (await lichess.history()).games || []; renderUnifiedHistory(); }
-    catch (error) { handleError(error, 'Lichess history could not be refreshed.'); }
-}
-
-function selectHistoryProvider(provider) {
-    model.historyProvider = ['all', 'caissa', 'lichess'].includes(provider) ? provider : 'all';
-    document.querySelectorAll('[data-history-provider]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.historyProvider === model.historyProvider)));
-    renderUnifiedHistory();
-}
-
-function renderUnifiedHistory() {
-    const native = model.nativeHistory.map(game => ({ ...game, provider: 'caissa' }));
-    const external = model.lichessHistory.map(game => ({ ...game, provider: 'lichess' }));
-    const games = [...native, ...external].filter(game => model.historyProvider === 'all' || game.provider === model.historyProvider)
-        .sort((a, b) => Date.parse(b.finished_at || b.completed_at || b.created_at || 0) - Date.parse(a.finished_at || a.completed_at || a.created_at || 0));
-    renderGames(games);
 }
 
 function showDailyComposer(open) {
@@ -2130,7 +1922,6 @@ async function playAsGuest() {
 async function findGame() {
     if (!model.auth?.isSignedIn) return showSignInDialog(ui.find);
     if (ui.find.disabled) return;
-    if (model.network === 'lichess') return findLichessGame();
     setBusy(ui.find, true, 'Joining queue…');
     try {
         const envelope = await api.command('queue.join', selectedQueuePayload());
@@ -2140,7 +1931,6 @@ async function findGame() {
 }
 
 async function cancelSearch() {
-    if (model.network === 'lichess') { lichess.cancelSeek(); renderLobby(); return; }
     setBusy(ui.cancel, true, 'Cancelling…');
     try {
         const envelope = await api.command('queue.leave');
@@ -2186,7 +1976,6 @@ function applyState(state, options = {}) {
     if (!Object.hasOwn(state, 'daily') && model.daily) state = { ...state, daily: model.daily };
     if (!Object.hasOwn(state, 'recurring') && model.recurring) state = { ...state, recurring: model.recurring };
     const priorGame = model.game;
-    const externalGame = model.network === 'lichess' && priorGame?.provider === 'lichess';
     const previousGameId = priorGame?.id;
     const previousVersion = gameVersion(priorGame);
     const dailyGames = [...(state.daily?.games || []), ...(state.daily?.recentGames || [])];
@@ -2227,7 +2016,7 @@ function applyState(state, options = {}) {
     if (staleSameGame) nextGame = priorGame;
 
     model.state = state;
-    model.game = externalGame ? priorGame : nextGame;
+    model.game = nextGame;
     model.arena = state.arena || null;
     model.daily = state.daily || null;
     model.recurring = state.recurring || null;
@@ -2238,10 +2027,8 @@ function applyState(state, options = {}) {
     updateReturnToGameControl();
     renderPlayers(state.players || [], state.challenges || []);
     renderChallengeNotice(state.challenges || []);
-    model.nativeHistory = [...history.values()].sort((a, b) =>
-        (Date.parse(b.completed_at || b.created_at) || 0) - (Date.parse(a.completed_at || a.created_at) || 0));
-    renderUnifiedHistory();
-    if (externalGame || (model.network === 'lichess' && model.lichessSearching)) return;
+    renderGames([...history.values()].sort((a, b) =>
+        (Date.parse(b.completed_at || b.created_at) || 0) - (Date.parse(a.completed_at || a.created_at) || 0)));
     if (model.game) {
         if (!preservePendingPresentation) {
             renderGame(model.game, { animate: !resolvedPendingMove && !staleSameGame && options.animate !== false });
@@ -2289,10 +2076,6 @@ function renderLobby() {
     board.setPosition(START_FEN, { animate: false }); board.setReadOnly(true);
     board.setInteractive(false);
     resetPlayerStrips('idle');
-    if (model.network === 'lichess') {
-        ui.find.textContent = 'Find Opponent';
-        renderLichessAccount();
-    }
 }
 
 function renderQueue(ticket) {
@@ -2337,8 +2120,7 @@ function updateReturnToGameControl() {
 }
 
 function renderGameActions(game) {
-    const incomingDraw = game.draw_offer_by && (game.provider === 'lichess'
-        ? game.draw_offer_by !== playerColor(game) : game.draw_offer_by !== model.auth?.userId);
+    const incomingDraw = game.draw_offer_by && game.draw_offer_by !== model.auth?.userId;
     const pending = !!model.pendingGameCommand;
     const actions = document.querySelector('.game-actions');
     actions.setAttribute('aria-busy', String(pending));
@@ -2434,10 +2216,6 @@ async function submitMove(intent) {
     board.highlightSquares([{ square: intent.from, type: 'last' }, { square: intent.to, type: 'last' }]);
     board.setReadOnly(true);
     try {
-        if (game.provider === 'lichess') {
-            await lichess.move(game.id, `${intent.from}${intent.to}${promotion || ''}`);
-            return;
-        }
         const envelope = await api.command('game.move', {
             from: intent.from, to: intent.to, promotion, expectedVersion: game.version
         }, { gameId: game.id });
@@ -2470,12 +2248,6 @@ async function sendGameCommand(eventType) {
     model.pendingGameCommand = eventType;
     renderGameActions(pendingGame);
     try {
-        if (pendingGame.provider === 'lichess') {
-            const action = ({ 'game.resign': 'resign', 'game.drawOffer': 'draw', 'game.drawAccept': 'draw', 'game.drawDecline': 'draw' })[eventType];
-            if (!action) throw new Error('LICHESS_ACTION_UNSUPPORTED');
-            await lichess.command(action, pendingGame.id, eventType === 'game.drawDecline' ? { accept: false } : {});
-            return;
-        }
         const envelope = await api.command(eventType, {}, { gameId: pendingGame.id });
         applyState(envelope.data?.state);
     } catch (error) { handleError(error, messageForError(error)); }
@@ -2536,18 +2308,6 @@ function renderGames(games) {
     }
     ui.gamesList.className = 'games-list';
     games.forEach(game => {
-        if (game.provider === 'lichess') {
-            const row = document.createElement('article'); row.className = 'game-row game-row--external';
-            const result = game.result || 'Completed';
-            row.innerHTML = `<strong>${escapeHtml(game.opponent_name || 'Lichess player')} <span>${escapeHtml(result)}</span></strong><small>Lichess · ${escapeHtml(titleCase(game.speed || 'game'))} · ${game.rated ? 'Rated' : 'Casual'}</small>`;
-            const actions = document.createElement('div'); actions.className = 'game-row__actions';
-            if (game.pgn) {
-                const analyze = document.createElement('button'); analyze.type = 'button'; analyze.textContent = 'Analyze Game';
-                analyze.addEventListener('click', () => analyzeExternalGame(game)); actions.append(analyze);
-            }
-            const view = document.createElement('a'); view.href = game.source_url; view.target = '_blank'; view.rel = 'noopener noreferrer'; view.textContent = 'View on Lichess'; actions.append(view);
-            row.append(actions); ui.gamesList.append(row); return;
-        }
         const row = document.createElement('button'); row.className = 'game-row';
         const control = game.pool === 'daily'
             ? (game.days_per_move ? game.days_per_move + (Number(game.days_per_move) === 1 ? ' day/move' : ' days/move') + ' · Daily' : 'Daily')
@@ -2556,17 +2316,6 @@ function renderGames(games) {
         row.addEventListener('click', () => { model.game = game; renderGame(game); selectTab('new'); });
         ui.gamesList.append(row);
     });
-}
-
-function analyzeExternalGame(game) {
-    if (game.status !== 'completed' || !game.pgn) return showToast('Analysis is available after the game is complete.');
-    try {
-        const transport = window.CaissaAnalyzeHandoff?.createTransport?.();
-        const created = transport?.create?.({ intent: 'analyze-game', source: 'lichess', pgn: game.pgn,
-            metadata: { provider: 'lichess', externalGameId: game.external_game_id, sourceUrl: game.source_url } });
-        if (!created?.ok) throw new Error('HANDOFF_FAILED');
-        location.assign(`/analyze?handoff=${encodeURIComponent(created.value.token)}`);
-    } catch { showToast('Analysis handoff is unavailable in this browser.'); }
 }
 
 async function sendDailyOffer(action, payload) {
@@ -3224,7 +2973,7 @@ function formatTimeControl(item) { return `${Math.floor(Number(item.base_ms || 0
 function formatElapsed(ms) { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 function titleCase(value) { const text = String(value || ''); return text ? text[0].toUpperCase() + text.slice(1) : ''; }
 function initials(value) { return String(value || '?').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(); }
-function playerColor(game) { return game?.provider === 'lichess' ? game.playerColor : model.auth?.userId === game.white_clerk_id ? 'white' : model.auth?.userId === game.black_clerk_id ? 'black' : null; }
+function playerColor(game) { return model.auth?.userId === game.white_clerk_id ? 'white' : model.auth?.userId === game.black_clerk_id ? 'black' : null; }
 function opponentName(game, color) { return color === 'white' ? game.black_display_name : game.white_display_name; }
 function opponentClerkId(game) {
     const color = playerColor(game);
@@ -3352,6 +3101,5 @@ async function dispose() {
     await disconnectRealtime();
     await disconnectTournamentRealtime();
     model.guestSession?.close?.();
-    lichess.dispose();
     board.destroy();
 }

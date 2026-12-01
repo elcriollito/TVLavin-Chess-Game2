@@ -24,7 +24,6 @@
     <script src="/js/auth-config.js" defer></script>
     <script src="/js/caissa-auth.js" defer></script>
     <script src="/js/play/analyze-handoff.js" defer></script>
-    <script src="/js/external-fair-play-gate.js?v=1.0.0" defer></script>
     <script type="module" src="/js/online/online-page.js?v=tournament-expansion-s001"></script>
 </head>
 <body class="online-page">
@@ -87,18 +86,6 @@
                 <div class="workspace-body">
                     <section id="panel-new" role="tabpanel" aria-labelledby="tab-new" data-panel="new">
                         <div id="lobby-view">
-                            <fieldset class="network-fieldset" id="network-selector"><legend>Network</legend>
-                                <div class="network-options" role="radiogroup" aria-label="Chess network">
-                                    <button type="button" class="selected" data-network="caissa" role="radio" aria-checked="true"><b>CAISSA Chess</b><span>Native network</span></button>
-                                    <button type="button" data-network="lichess" role="radio" aria-checked="false" hidden><b>Lichess</b><span>External network</span></button>
-                                </div>
-                            </fieldset>
-                            <section id="lichess-account-panel" class="lichess-account-panel" hidden aria-live="polite">
-                                <div><p>LICHESS NETWORK</p><h3 id="lichess-account-title">Connect your account</h3><small id="lichess-account-copy">Authorization is handled securely by Lichess.</small></div>
-                                <a id="lichess-profile-link" href="https://lichess.org" target="_blank" rel="noopener noreferrer" hidden>View profile</a>
-                                <button id="lichess-connect" type="button">Connect Lichess Account</button>
-                                <button id="lichess-disconnect" type="button" hidden>Disconnect Account</button>
-                            </section>
                             <fieldset class="mode-fieldset"><legend>Time control</legend>
                                 <div class="time-grid" id="time-controls">
                                     <button data-control="bullet-1-0"><b>1+0</b><span>Bullet</span></button>
@@ -123,8 +110,7 @@
                                 <button id="play-friend">Play a Friend</button>
                             </div>
                             <button class="tournament-cta" id="browse-tournaments" type="button" aria-haspopup="dialog" aria-controls="tournament-directory-dialog"><span aria-hidden="true">&#127942;</span><span><strong>Tournaments</strong><small>Browse and join CAISSA Arenas</small></span><span aria-hidden="true">&#8250;</span></button>
-                            <p class="trust-note" id="network-trust-note"><span aria-hidden="true">◆</span> Legal moves, clocks and results are verified by CAISSA's server.</p>
-                            <label id="lichess-fair-play-notice" class="lichess-fair-play-notice" hidden><input type="checkbox" id="lichess-fair-play-accepted"><span><b>Fair Play</b> During an active Lichess game, CAISSA disables engines, evaluations, opening assistance, tablebases and coaching. Correspondence games permit opening books, but this Season keeps all assistance disabled.</span></label>
+                            <p class="trust-note"><span aria-hidden="true">◆</span> Legal moves, clocks and results are verified by CAISSA's server.</p>
                             <div class="lobby-access" id="lobby-access">
                                 <p>Play with a CAISSA account or as a guest.</p>
                                 <div class="lobby-access__actions"><a id="online-login" href="/signin?redirect_url=%2Fonline">Log in</a><a id="online-signup" href="/signup?redirect_url=%2Fonline">Sign up</a><button id="play-as-guest" hidden>Play as Guest</button></div>
@@ -178,7 +164,6 @@
                                 </div>
                             </section>
                             <section id="games-panel-history" role="tabpanel" aria-labelledby="games-tab-history" data-games-panel="history" hidden>
-                                <div class="history-provider-filters" role="group" aria-label="Filter game history"><button type="button" data-history-provider="all" aria-pressed="true">All Games</button><button type="button" data-history-provider="caissa" aria-pressed="false">CAISSA</button><button type="button" data-history-provider="lichess" aria-pressed="false">Lichess</button></div>
                                 <div id="games-list" class="empty-state empty-state--compact"><strong>No games yet</strong><p>Your first online game will be saved automatically.</p></div>
                             </section>
                             <section id="games-panel-watch" role="tabpanel" aria-labelledby="games-tab-watch" data-games-panel="watch" hidden>
@@ -359,7 +344,6 @@
             <output id="tournament-share-feedback" aria-live="polite"></output>
         </form>
     </template>
-    <dialog id="lichess-challenge-dialog" class="online-dialog"><form method="dialog"><h2>Challenge a Lichess player</h2><p>Enter their exact Lichess username. The selected clock and rated/casual setting will be used.</p><label>Username<input id="lichess-challenge-username" type="text" maxlength="64" pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off"></label><div><button value="cancel">Cancel</button><button id="lichess-challenge-submit" value="confirm">Send challenge</button></div></form></dialog>
     <div id="online-toast" role="alert" aria-live="assertive" hidden></div>
 </body>
 </html>

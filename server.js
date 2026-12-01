@@ -677,6 +677,8 @@ const server = http.createServer(async (req, res) => {
     '/opening-database/': '/opening-database',
     '/puzzles.html': '/puzzles',
     '/online.html': '/online',
+    '/lichess.html': '/lichess',
+    '/lichess/': '/lichess',
     '/blog/index.html': '/blog'
   }[pathname];
   if (canonicalAlias) {
@@ -854,6 +856,12 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('X-Robots-Tag', pathname === '/online' || pathname === '/online/'
       ? 'index, follow' : 'noindex, nofollow, noarchive');
+  }
+  if (pathname === '/lichess') {
+    filePath = './lichess.html';
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    res.setHeader('X-Robots-Tag', 'noindex, follow');
+    res.setHeader('Referrer-Policy', 'no-referrer');
   }
   if (/^\/tournaments\/[a-z0-9-]+\/?$/iu.test(pathname)) {
     filePath = './tournament-chronicles.html';

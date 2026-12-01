@@ -1,98 +1,252 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test.beforeEach(async ({ page }) => {
-    await page.route('**/js/caissa-auth.js', route => route.fulfill({
+const liveGame = { gameId: 'AbCd1234', speed: 'rapid', variant: { key: 'standard' }, isMyTurn: true, opponent: { username: 'LiveRival' } };
+const dailyGame = { gameId: 'Daily123', speed: 'correspondence', variant: { key: 'standard' }, isMyTurn: false, opponent: { username: 'DailyRival' } };
+const completed = { provider: 'lichess', status: 'completed', external_game_id: 'History1', opponent_name: 'HistoryRival',
+    player_color: 'white', rated: true, speed: 'rapid', result: '1-0', started_at: '2026-11-12T18:00:00Z',
+    pgn: '[Event "Lichess QA"]\n[Result "1-0"]\n\n1. e4 e5 1-0' };
+const state = (moves = '', status = 'started') => ({ type: 'gameState', status, moves, wtime: 600000, btime: 600000, winner: status === 'mate' ? 'white' : undefined });
+const full = (game = liveGame, moves = '') => ({
+    type: 'gameFull', id: game.gameId, initialFen: 'startpos', speed: game.speed,
+    white: { id: 'qauser', name: 'QAUser', rating: 1600 }, black: { id: 'rival', name: game.opponent.username, rating: 1700 },
+    state: state(moves)
+});
+const push = (page, stream, value) => page.evaluate(({ stream, value }) => window.qaLichessStreams[stream].send(value), { stream, value });
+
+async function fixture(context, settings = {}) {
+    const data = { games: [], enabled: true, connected: true, history: [], mutations: [], ...settings };
+    await context.route(/\/js\/caissa-auth\.js(?:\?|$)/, route => route.fulfill({
         contentType: 'text/javascript',
-        body: `window.CAISSA_AUTH={isLoaded:true,isSignedIn:true,userId:'lichess_test_user',fullName:'Alex',getToken:async()=> 'test-token',whenReady:async()=>window.CAISSA_AUTH};`
+        body: "window.CAISSA_AUTH={isLoaded:true,isSignedIn:true,userId:'qa',fullName:'QA',getToken:async()=> 'test-token',whenReady:async()=>window.CAISSA_AUTH};"
     }));
-    await page.route('**/api/online**', route => {
+    await context.route('**/api/online**', route => {
         const action = new URL(route.request().url()).searchParams.get('action');
-        const json = action === 'config' ? {
+        return route.fulfill({ json: action === 'config' ? {
             protocolVersion: '1.0.0', rollout: 'preview', enabled: true,
             capabilities: { matchmaking: true, rated: true, tournaments: true, multiboard: true }
-        } : { data: { state: {
-            profile: { display_name: 'Alex' }, ticket: null, game: null, recentGames: [], players: [], challenges: []
-        } } };
-        return route.fulfill({ json });
+        } : { data: { state: { profile: { display_name: 'QA', rating: 1200 }, ticket: null, game: null,
+            recentGames: [{ id: 'native-id', opponent_display_name: 'NativeRival' }], players: [], challenges: [] } } } });
     });
-    await page.route('**/api/lichess/connect**', route => {
-        const url = new URL(route.request().url());
-        if (url.searchParams.get('action') === 'config') return route.fulfill({ json: { enabled: true } });
-        if (url.searchParams.get('action') === 'status') return route.fulfill({ json: {
-            connected: true, account: { username: 'CaissaTester', title: null }, profileUrl: 'https://lichess.org/@/CaissaTester'
-        } });
-        return route.fulfill({ json: { games: [] } });
-    });
-    await page.route('**/api/lichess/board**', route => route.fulfill({ json: { nowPlaying: [] } }));
-});
-
-test('OAuth return clears the fragment and completes with the loaded Clerk session', async ({ page }) => {
-    await page.route('**/api/lichess/connect?action=callback', route =>
-        route.fulfill({ json: { result: 'cancelled' } }));
-    const state = 'A'.repeat(43);
-    const completed = page.waitForRequest(req => req.method() === 'POST'
-        && new URL(req.url()).searchParams.get('action') === 'callback');
-    await page.goto(`/online?network=lichess#lichessReturn=1&state=${state}&error=access_denied`);
-    const request = await completed;
-    expect(request.headers()['authorization']).toBe('Bearer test-token');
-    expect(request.postDataJSON()).toEqual({ state, error: 'access_denied', code: null });
-    await expect(page).toHaveURL(/\/online\?network=lichess$/);
-    await expect(page.locator('#online-toast')).toHaveText('Lichess authorization cancelled.');
-    await expect(page.locator('#lichess-fair-play-notice')).toBeVisible();
-});
-
-test('a native refresh leaves the active Lichess board in place', async ({ page }) => {
-    await page.route('**/api/lichess/board**', route => {
+    await context.route('**/api/lichess/connect**', route => {
+        if (data.upstreamDown) return route.fulfill({ status: 503, json: {} });
         const action = new URL(route.request().url()).searchParams.get('action');
-        if (action === 'ongoing') return route.fulfill({ json: { nowPlaying: [{ gameId: 'AbCd1234' }] } });
-        if (action === 'game-stream') return route.fulfill({
-            contentType: 'application/x-ndjson',
-            body: JSON.stringify({
-                type: 'gameFull', id: 'AbCd1234', initialFen: 'startpos',
-                white: { id: 'caissatester', name: 'CaissaTester' },
-                black: { id: 'rival', name: 'Rival' },
-                state: { status: 'started', moves: 'e2e4', wtime: 600000, btime: 600000 }
-            }) + '\n'
-        });
-        if (action === 'events') return route.fulfill({ contentType: 'application/x-ndjson', body: '\n' });
-        return route.fulfill({ json: { games: [] } });
+        if (action === 'config') return route.fulfill({ json: { enabled: data.enabled } });
+        if (action === 'status') return route.fulfill({ json: data.connected
+            ? { connected: true, account: { id: 'qauser', username: 'QAUser' } } : { connected: false } });
+        if (action === 'disconnect') {
+            data.connected = false;
+            return route.fulfill({ status: 204 });
+        }
+        return route.fulfill({ json: { result: 'cancelled' } });
     });
-    await page.goto('/online?network=lichess');
+    await context.route('**/api/lichess/board**', route => {
+        const action = new URL(route.request().url()).searchParams.get('action');
+        if (action === 'ongoing') return route.fulfill({ json: { nowPlaying: data.games } });
+        if (action === 'history') return route.fulfill({ json: { games: data.history } });
+        data.mutations.push({ action, payload: route.request().postDataJSON() });
+        return route.fulfill({ json: { ok: true, id: 'Seek1234' } });
+    });
+    await context.addInitScript(() => {
+        const fetch = window.fetch.bind(window);
+        window.qaLichessStreams = {};
+        window.qaLichessConnections = [];
+        window.fetch = (input, init) => {
+            const url = new URL(input, location.origin);
+            const action = url.searchParams.get('action');
+            const realtimeSeek = action === 'seek' && !('days' in JSON.parse(init.body));
+            if (url.pathname !== '/api/lichess/board' || (!['events', 'game-stream'].includes(action) && !realtimeSeek)) return fetch(input, init);
+            const key = action === 'game-stream' ? url.searchParams.get('gameId') : action;
+            window.qaLichessConnections.push(key);
+            const encoder = new TextEncoder();
+            const body = new ReadableStream({
+                start(controller) {
+                    window.qaLichessStreams[key] = {
+                        send(value) { controller.enqueue(encoder.encode(JSON.stringify(value) + '\n')); },
+                        end() { controller.close(); delete window.qaLichessStreams[key]; }
+                    };
+                    init.signal.addEventListener('abort', () => window.qaLichessStreams[key]?.end(), { once: true });
+                }
+            });
+            return Promise.resolve(new Response(body, { headers: { 'Content-Type': 'application/x-ndjson' } }));
+        };
+    });
+    return data;
+}
+
+async function waitStream(page, key) {
+    await page.waitForFunction(key => Boolean(window.qaLichessStreams[key]), key);
+}
+
+test('native Online ignores the Lichess flag, provider outages and old network parameter', async ({ page, context }) => {
+    const data = await fixture(context);
+    const seen = [];
+    page.on('request', request => {
+        if (/\/api\/lichess\/|\/js\/lichess\//u.test(request.url())) seen.push(new URL(request.url()).pathname);
+    });
+    for (const scenario of [{ enabled: true }, { enabled: false }, { upstreamDown: true }]) {
+        Object.assign(data, scenario);
+        await page.goto('/online?network=lichess');
+        await expect(page.locator('#online-board')).toBeVisible();
+        await expect(page.locator('#tab-tournaments')).toBeVisible();
+        await expect(page.locator('#connection-label')).toHaveText('Connected');
+        await expect(page.locator('#lichess-board, [data-network="lichess"]')).toHaveCount(0);
+        await expect(page.getByText('Lichess Connect', { exact: true })).toHaveCount(0);
+    }
+    expect(seen).toEqual([]);
+});
+
+test('OAuth callback posts with the loaded Clerk session, cleans the URL and preserves account status', async ({ page, context }) => {
+    const data = await fixture(context);
+    const oauthState = 'A'.repeat(43);
+    const posted = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('action=callback'));
+    await page.goto(`/lichess#lichessReturn=1&state=${oauthState}&error=access_denied`);
+    const request = await posted;
+    expect(request.headers().authorization).toBe('Bearer test-token');
+    expect(request.postDataJSON()).toEqual({ state: oauthState, error: 'access_denied', code: null });
+    await expect(page).toHaveURL(/\/lichess$/);
+    await expect(page.locator('#lichess-message')).toHaveText('Lichess authorization was cancelled.');
+    await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+    await page.reload();
+    await expect(page.getByRole('link', { name: '@QAUser ↗' })).toHaveAttribute('href', 'https://lichess.org/@/QAUser');
+    await page.getByRole('button', { name: 'Disconnect' }).click();
+    expect(data.connected).toBe(false);
+    await expect(page.getByRole('button', { name: 'Connect Lichess Account' })).toBeEnabled();
+});
+
+test('the flag controls desktop and mobile Lichess entry points', async ({ page, context }) => {
+    const data = await fixture(context, { enabled: false });
+    await page.goto('/lichess');
+    await expect(page.locator('#connection-state')).toHaveText('Lichess Connect is unavailable');
+    await expect(page.locator('#lichess-board')).toBeHidden();
+    await page.goto('/play-hub');
+    await expect(page.getByRole('link', { name: /FICS/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Lichess Connect/ })).toHaveCount(0);
+    data.enabled = true;
+    await page.reload();
+    await expect(page.getByRole('link', { name: /Lichess Connect/ })).toHaveAttribute('href', '/lichess');
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: /Lichess Connect/ }).first()).toHaveAttribute('href', '/lichess');
+});
+
+test('matches, challenges, correspondence and cancellation use the dedicated Board API', async ({ page, context }) => {
+    const data = await fixture(context);
+    await page.goto('/lichess');
+    await waitStream(page, 'events');
+    await page.getByRole('button', { name: 'Find Opponent' }).click();
+    await expect(page.locator('#lichess-message')).toContainText('Confirm the Fair Play agreement');
+    await page.locator('#fair-play').check();
+    await page.getByRole('button', { name: 'Find Opponent' }).click();
+    await waitStream(page, 'seek');
+    await page.getByRole('button', { name: 'Cancel Search' }).click();
+    await expect(page.locator('#lichess-message')).toHaveText('Search cancelled.');
+    await page.locator('#time-control').selectOption('5+0');
+    await expect(page.getByRole('button', { name: 'Find Opponent' })).toBeDisabled();
+    await page.locator('#opponent').fill('Rival');
+    await page.getByRole('button', { name: 'Send Challenge' }).click();
+    await expect(page.locator('#lichess-message')).toContainText('Challenge sent');
+    await push(page, 'events', { type: 'challenge', compat: { board: true }, challenge: {
+        id: 'Direct12', challenger: { id: 'rival', name: 'Rival' }, speed: 'blitz', rated: false, variant: { key: 'standard' }
+    } });
+    await page.getByRole('button', { name: 'Accept' }).click();
+    await expect(page.locator('#lichess-message')).toHaveText('Challenge accepted.');
+    await page.getByRole('tab', { name: 'New Game' }).click();
+    await page.locator('#time-control').selectOption('3d');
+    await page.getByRole('button', { name: 'Find Opponent' }).click();
+    await expect(page.locator('#lichess-message')).toContainText('Correspondence seek posted');
+    expect(data.mutations).toEqual([
+        { action: 'challenge', payload: { username: 'Rival', limit: 300, increment: 0, rated: false } },
+        { action: 'challenge', payload: { operation: 'accept', challengeId: 'Direct12' } },
+        { action: 'seek', payload: { days: 3, rated: false } }
+    ]);
+});
+
+test('two tabs share one stream, play on a dedicated board and release Fair Play only after all games finish', async ({ page, context }) => {
+    const data = await fixture(context, { games: [liveGame, dailyGame], history: [completed, { ...completed, provider: 'caissa', opponent_name: 'NativeRival' }] });
+    await page.goto('/lichess');
+    await waitStream(page, 'events');
+    await page.getByRole('tab', { name: 'Games', exact: true }).click();
+    await expect(page.locator('#correspondence-games')).toContainText('DailyRival');
+    await page.locator('#live-games').getByRole('button', { name: 'Resume Game' }).click();
+    await waitStream(page, liveGame.gameId);
+    await push(page, liveGame.gameId, full());
+    const follower = await context.newPage();
+    await follower.goto('/lichess?game=AbCd1234');
+    await expect(follower.locator('#top-player')).toContainText('LiveRival');
+    expect(await follower.evaluate(() => window.qaLichessConnections)).toEqual([]);
+    const pawn = page.locator('#lichess-board [role="gridcell"][data-square="e2"]');
+    await expect(pawn).toBeVisible();
+    await pawn.click();
+    await page.locator('#lichess-board [role="gridcell"][data-square="e4"]').click();
+    await expect.poll(() => data.mutations).toContainEqual({ action: 'move', payload: { gameId: liveGame.gameId, move: 'e2e4' } });
+    await push(page, liveGame.gameId, state('e2e4'));
+    await expect(follower.locator('#move-list')).toContainText('e4');
+    await page.getByRole('tab', { name: 'Game History' }).click();
+    await expect(page.locator('#history-list')).toContainText('HistoryRival');
+    await expect(page.locator('#history-list')).not.toContainText('NativeRival');
+    await expect(page.getByRole('button', { name: 'Analyze Game' })).toBeDisabled();
+
+    const native = await context.newPage();
+    await native.goto('/online');
+    await expect(native.locator('#online-board')).toBeVisible();
+    await expect(native.locator('#lichess-board')).toHaveCount(0);
     await expect(page.locator('#move-list')).toContainText('e4');
-    const nativeRefresh = page.waitForResponse(res => res.url().includes('/api/online?action=state'));
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await nativeRefresh;
-    await expect(page.locator('#connection-label')).toHaveText('Connected');
-    await expect(page.locator('#game-view')).toBeVisible();
-    await expect(page.locator('#move-list')).toContainText('e4');
+
+    const analyze = await context.newPage();
+    await analyze.goto('/analyze');
+    await expect(analyze.locator('html')).toHaveAttribute('data-external-fair-play-blocked', 'true');
+    await expect.poll(() => analyze.evaluate(async () => {
+        if (!window.EngineAdapter) return null;
+        try { await new window.EngineAdapter({ autoStart: false }).start(); } catch (error) { return error.code; }
+        return null;
+    })).toBe('EXTERNAL_ACTIVE_GAME_FAIR_PLAY');
+
+    data.games = [dailyGame];
+    await push(page, liveGame.gameId, state('e2e4 e7e5', 'mate'));
+    await expect(follower.locator('#game-status')).toContainText('Game ended');
+    await expect(analyze.locator('html')).toHaveAttribute('data-external-fair-play-blocked', 'true');
+    data.games = [];
+    await push(page, 'events', { type: 'gameFinish', game: { id: dailyGame.gameId, speed: 'correspondence' } });
+    await expect(analyze.locator('html')).not.toHaveAttribute('data-external-fair-play-blocked', 'true');
+    await expect(page.getByRole('button', { name: 'Analyze Game' })).toBeEnabled();
+
+    const handoff = page.waitForURL(/\/analyze\?handoff=[A-Za-z0-9_-]+$/);
+    await page.getByRole('button', { name: 'Analyze Game' }).click();
+    await handoff;
+    const stored = await page.evaluate(() => {
+        const token = new URL(location.href).searchParams.get('handoff');
+        return JSON.parse(sessionStorage.getItem('caissa:analyze:handoff:v1:' + token) || '{}');
+    });
+    expect(stored.payload).toMatchObject({ pgn: completed.pgn, mode: 'human-online', recordStatus: 'completed' });
+    expect(stored.source).toBe('lichess');
 });
 
 for (const viewport of [
     { label: 'desktop', width: 1440, height: 900 },
-    { label: 'mobile', width: 390, height: 844 }
+    { label: 'laptop', width: 1024, height: 768 },
+    { label: 'tablet', width: 768, height: 1024 },
+    { label: 'phone', width: 390, height: 844 }
 ]) {
-    test(`Lichess network is accessible and responsive on ${viewport.label}`, async ({ page }) => {
+    test(`board-first layout stays square on ${viewport.label}`, async ({ page, context }) => {
+        await fixture(context);
         await page.setViewportSize(viewport);
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
-        await page.goto('/online');
-        const lichessNetwork = page.locator('[data-network="lichess"]');
-        await expect(lichessNetwork).toBeVisible();
-        await lichessNetwork.click();
-        await expect(lichessNetwork).toHaveAttribute('aria-checked', 'true');
-        await expect(page.locator('#lichess-account-title')).toHaveText('CaissaTester');
-        await expect(page.locator('#lichess-fair-play-notice')).toBeVisible();
-        await expect(page.locator('#find-game')).toBeDisabled();
-        await page.locator('#lichess-fair-play-accepted').check();
-        await expect(page.locator('#find-game')).toBeEnabled();
-        await expect(page.locator('[data-control="bullet-1-0"]')).toBeDisabled();
-        await expect(page.locator('[data-control="rapid-10-0"]')).toBeEnabled();
-        await expect(page.locator('body')).not.toHaveCSS('overflow-x', 'scroll');
-        // The shell has one pre-existing best-practice `region` finding for its
-        // screen-reader-only H1. Keep this integration gate focused on WCAG rules.
-        const accessibility = await new AxeBuilder({ page }).disableRules(['region']).analyze();
-        expect(accessibility.violations).toEqual([]);
+        await page.goto('/lichess');
+        await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+        const board = await page.locator('#lichess-board').boundingBox();
+        const workspace = await page.locator('.lc-workspace').boundingBox();
+        expect(Math.abs(board.width - board.height)).toBeLessThan(2);
+        const grid = page.locator('#lichess-board [role="gridcell"]');
+        expect(await grid.nth(0).evaluate(square => getComputedStyle(square).backgroundColor))
+            .not.toBe(await grid.nth(1).evaluate(square => getComputedStyle(square).backgroundColor));
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+        if (viewport.width <= 760) expect(board.y + board.height).toBeLessThan(workspace.y);
+        else expect(board.x + board.width).toBeLessThan(workspace.x);
+        if (viewport.label === 'desktop' || viewport.label === 'phone') {
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        }
         expect(errors).toEqual([]);
     });
 }

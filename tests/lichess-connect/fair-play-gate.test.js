@@ -10,6 +10,9 @@ function install(value) {
     const attrs = new Set();
     const window = {
         localStorage: {
+            get length() { return data.size; },
+            key: index => [...data.keys()][index],
+            setItem: (key, value) => data.set(key, value),
             getItem: key => data.get(key) || null,
             removeItem: key => data.delete(key)
         },
@@ -29,6 +32,19 @@ test('active external games block analysis and clear atomically after completion
     installed.gate.clear('game1234');
     assert.equal(installed.gate.isBlocked(), false);
     assert.equal(installed.attrs.has('data-external-fair-play-blocked'), false);
+});
+
+test('reconciling or finishing one account cannot clear a different active account', () => {
+    const { gate } = install();
+    gate.mark('game0001', 'alice');
+    gate.mark('game0002', 'alice');
+    gate.mark('game0003', 'bob');
+    gate.clear('game0001', 'alice');
+    assert.deepEqual(Array.from(gate.record().gameIds), ['game0002', 'game0003']);
+    gate.replace([], 'bob');
+    assert.equal(gate.isBlocked(), true);
+    gate.replace([], 'alice');
+    assert.equal(gate.isBlocked(), false);
 });
 
 test('analysis entry points load the gate before engine access and guard non-engine assistance', () => {

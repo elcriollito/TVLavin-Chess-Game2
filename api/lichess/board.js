@@ -7,6 +7,7 @@ import { decryptLichessSecret } from '../_lib/lichess-crypto.js';
 import { createLichessStore } from '../_lib/lichess-store.js';
 
 const BOARD_ACTIONS = new Set(['events', 'game-stream', 'seek', 'ongoing', 'challenge', 'move', 'resign', 'abort', 'draw', 'history']);
+const CHALLENGE_ACTIONS = new Set(['accept', 'decline', 'cancel']);
 
 export default async function handler(req, res, dependencies = {}) {
     const env = dependencies.env || process.env;
@@ -42,14 +43,27 @@ export default async function handler(req, res, dependencies = {}) {
         if (action === 'seek' && req.method === 'POST') {
             const checked = validateSeek(req.body);
             if (!checked.ok) return res.status(400).json({ code: checked.code });
-            return await relay(req, res, client, '/api/board/seek', {
+            const request = {
                 method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: formBody(checked.value)
-            }, config.streamMaxMs);
+            };
+            if (checked.value.days !== undefined) {
+                return res.status(200).json(await readLichessJson(await client.request('/api/board/seek', request)));
+            }
+            return await relay(req, res, client, '/api/board/seek', request, config.streamMaxMs);
         }
         if (action === 'ongoing' && req.method === 'GET') {
             return res.status(200).json(await readLichessJson(await client.request('/api/account/playing?nb=50')));
         }
         if (action === 'challenge' && req.method === 'POST') {
+            const operation = req.body?.operation;
+            if (operation !== undefined) {
+                const id = req.body?.challengeId;
+                if (!CHALLENGE_ACTIONS.has(operation) || !validGameId(id)) {
+                    return res.status(400).json({ code: 'LICHESS_CHALLENGE_INVALID' });
+                }
+                const path = `/api/challenge/${encodeURIComponent(id)}/${operation}`;
+                return res.status(200).json(await readLichessJson(await client.request(path, { method: 'POST' })));
+            }
             const checked = validateChallenge(req.body);
             if (!checked.ok) return res.status(400).json({ code: checked.code });
             const { username, limit, increment, ...values } = checked.value;
@@ -85,25 +99,34 @@ async function history(res, auth, connection, client, store) {
     const upstream = await client.request(path, { accept: 'application/x-ndjson' });
     if (!upstream.ok) await readLichessJson(upstream);
     const text = await upstream.text();
-    const games = text.split(/\r?\n/u).filter(Boolean).map(line => JSON.parse(line)).map(game => normalizeHistory(auth.userId, connection, game));
+    const exports = text.split(/\r?\n/u).filter(Boolean).map(line => JSON.parse(line))
+        .filter(game => validGameId(game.id) && typeof game.status === 'string'
+            && !['created', 'started', 'aborted', 'noStart'].includes(game.status));
+    const games = exports.map(game => normalizeHistory(auth.userId, connection, game));
+    const timeControls = new Map(exports.map(game => [game.id, {
+        limit: game.clock?.initial, increment: game.clock?.increment, days: game.daysPerTurn
+    }]));
     await store.saveGames(games);
-    return res.status(200).json({ games: await store.gamesForUser(auth.userId, 50) });
+    const saved = await store.gamesForUser(auth.userId, 50);
+    return res.status(200).json({ games: saved.filter(game => game.status === 'completed').map(game => ({
+        ...game, time_control: timeControls.get(game.external_game_id) || null
+    })) });
 }
 
 function normalizeHistory(clerkUserId, connection, game) {
-    const playerIsWhite = String(game.players?.white?.userId || '').toLowerCase() === connection.lichess_user_id;
+    const white = game.players?.white;
+    const playerIsWhite = String(white?.user?.id || white?.userId || '').toLowerCase() === connection.lichess_user_id;
     const opponent = playerIsWhite ? game.players?.black : game.players?.white;
     const winner = game.winner || null;
-    const result = winner === 'white' ? '1-0' : winner === 'black' ? '0-1' : game.status === 'aborted' ? '*' : '1/2-1/2';
-    const complete = !['created', 'started'].includes(game.status);
+    const result = winner === 'white' ? '1-0' : winner === 'black' ? '0-1' : '1/2-1/2';
     return {
         clerk_user_id: clerkUserId, provider: 'lichess', external_game_id: String(game.id),
-        status: game.status === 'aborted' ? 'aborted' : complete ? 'completed' : 'active',
+        status: 'completed',
         opponent_name: opponent?.user?.name || opponent?.name || 'Lichess player', player_color: playerIsWhite ? 'white' : 'black',
-        rated: game.rated === true, speed: game.speed || null, result: complete ? result : null,
+        rated: game.rated === true, speed: game.speed || null, result,
         opening_name: game.opening?.name || null, pgn: game.pgn || null,
         source_url: `https://lichess.org/${game.id}`, started_at: game.createdAt ? new Date(game.createdAt).toISOString() : null,
-        finished_at: complete && game.lastMoveAt ? new Date(game.lastMoveAt).toISOString() : null,
+        finished_at: game.lastMoveAt ? new Date(game.lastMoveAt).toISOString() : null,
         updated_at: new Date().toISOString()
     };
 }

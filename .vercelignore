@@ -172,6 +172,8 @@
 /js/insights/*
 !/js/learning
 /js/learning/*
+!/js/lichess
+/js/lichess/*
 !/js/mentor
 /js/mentor/*
 !/js/online
@@ -917,6 +919,7 @@
 !/css/home/home.css
 !/css/home/mobile-home.css
 !/css/insights-account.css
+!/css/lichess-connect.css
 !/css/lichess-tv.css
 !/css/live-blitz.css
 !/css/live-tournaments.css
@@ -1180,6 +1183,9 @@
 !/js/lichess-broadcasts-config.js
 !/js/lichess-broadcasts-parent.js
 !/js/lichess-tv-parent.js
+!/js/lichess/lichess-discovery.js
+!/js/lichess/lichess-page.js
+!/js/lichess/lichess-provider.js
 !/js/live-tournaments-config.js
 !/js/live-tournaments-parent.js
 !/js/mentor/concept-evidence.js
@@ -1230,7 +1236,6 @@
 !/js/mentor/mentor-summary-templates.js
 !/js/mentor/mentor-summary.js
 !/js/mobile2-destination-header.js
-!/js/online/lichess-provider.js
 !/js/online/online-api.js
 !/js/online/online-clock.js
 !/js/online/online-guest-session.js
@@ -1531,6 +1536,7 @@
 !/library-page.js
 !/library.html
 !/lichess-tv.html
+!/lichess.html
 !/live-blitz.html
 !/live-tournaments.html
 !/llm-provider.js

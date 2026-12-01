@@ -117,6 +117,8 @@ Si después de pulsar Analyze desde Play aparece la segunda disposición, **diag
 
 **Invariantes del handoff:** PGN completo, FEN inicial/final, `selectedPly`, orientación, color y etiquetas de jugadores, resultado, terminación, estado del registro y modo de Play. Debe preservarse tanto el handoff postgame como la compatibilidad con posiciones activas que corresponda.
 
+Lichess Connect S001 abre Analyze V2 desde el historial de `/lichess` con el PGN de una partida terminada, el color, el resultado y el origen `lichess`. Usa el transporte existente en `sessionStorage` y navega a `/analyze?handoff=<token>`. Fair Play bloquea esa acción mientras haya partidas Lichess activas en el mismo perfil de navegador, incluidas las de correspondencia. Los registros competitivos de CAISSA Online siguen su flujo nativo. [Arquitectura S001](../lichess-connect/ARCHITECTURE.md)
+
 ## 4. Bug de 2026-10-30: causa confirmada y reparación
 
 ### Síntoma original
