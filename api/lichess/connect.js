@@ -1,4 +1,4 @@
-import { authenticateBrowserRequest, authenticateRequest, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
+import { authenticateRequest, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rate-limit.js';
 import { createLichessClient, formBody, readLichessJson } from '../_lib/lichess-client.js';
 import { lichessConnectConfig, publicLichessCapabilities } from '../_lib/lichess-connect-config.js';
@@ -7,15 +7,16 @@ import {
 } from '../_lib/lichess-crypto.js';
 import { createLichessStore } from '../_lib/lichess-store.js';
 
-const SAFE_RETURN = /^\/online(?:[/?#][A-Za-z0-9_?&=#.%+-]*)?$/u;
 const CONNECT_ACTIONS = new Set(['callback', 'config', 'start', 'status', 'disconnect']);
+const OAUTH_STATE = /^[A-Za-z0-9_-]{40,128}$/u;
+const OAUTH_CODE = /^[A-Za-z0-9_-]{8,512}$/u;
 
 export default async function handler(req, res, dependencies = {}) {
     const env = dependencies.env || process.env;
     const config = lichessConnectConfig(env);
     const action = String(req.query?.action || 'status');
     if (!CONNECT_ACTIONS.has(action)) return res.status(405).json({ code: 'METHOD_NOT_ALLOWED' });
-    if (action === 'callback') return callback(req, res, { ...dependencies, env, config });
+    if (action === 'callback' && req.method === 'GET') return returnToOnline(req, res, config);
     if (!setCorsHeaders(req, res, ['GET', 'POST', 'DELETE'])) return;
     if (req.method === 'OPTIONS') return res.status(204).end();
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
@@ -28,28 +29,30 @@ export default async function handler(req, res, dependencies = {}) {
     const auth = await authenticate(req);
     if (!auth.authenticated) return respondAuthFailure(res, auth);
     const rate = (dependencies.rateLimit || checkRateLimit)(auth.userId, {
-        windowMs: 60_000, max: action === 'start' ? 6 : 30, prefix: `caissa-lichess-${action}`
+        windowMs: 60_000, max: ['start', 'callback'].includes(action) ? 6 : 30, prefix: `caissa-lichess-${action}`
     });
     if (!rate.allowed) return res.status(429).json({ code: 'RATE_LIMITED' });
-    const store = dependencies.store || createLichessStore();
     try {
-        if (action === 'start' && req.method === 'POST') return start(req, res, auth, store, config, env);
-        if (action === 'status' && req.method === 'GET') return status(res, auth, store);
+        const store = dependencies.store || createLichessStore();
+        if (action === 'start' && req.method === 'POST') return await start(res, auth, store, config, env);
+        if (action === 'callback' && req.method === 'POST') {
+            return await callback(req, res, auth, store, config, env, dependencies.fetchImpl);
+        }
+        if (action === 'status' && req.method === 'GET') return await status(res, auth, store);
         if (action === 'disconnect' && req.method === 'DELETE') {
-            return disconnect(res, auth, store, config, env, dependencies.fetchImpl);
+            return await disconnect(res, auth, store, config, env, dependencies.fetchImpl);
         }
         return res.status(405).json({ code: 'METHOD_NOT_ALLOWED' });
     } catch (error) { return mappedError(res, error); }
 }
 
-async function start(req, res, auth, store, config, env) {
-    const returnPath = SAFE_RETURN.test(String(req.body?.returnPath || '')) ? String(req.body.returnPath) : '/online?network=lichess';
+async function start(res, auth, store, config, env) {
     const material = createPkceMaterial();
     const encrypted = encryptLichessSecret(material.verifier, `oauth:${hashLichessState(material.state)}`, env);
     await store.createTransaction({
         state_hash: hashLichessState(material.state), clerk_user_id: auth.userId,
         verifier_ciphertext: encrypted.ciphertext, verifier_iv: encrypted.iv, verifier_tag: encrypted.tag,
-        return_path: returnPath, expires_at: new Date(Date.now() + 10 * 60_000).toISOString()
+        expires_at: new Date(Date.now() + 10 * 60_000).toISOString()
     });
     const url = new URL('https://lichess.org/oauth');
     url.search = new URLSearchParams({
@@ -70,39 +73,43 @@ async function status(res, auth, store) {
     });
 }
 
-async function callback(req, res, dependencies) {
-    const { env, config } = dependencies;
+function returnToOnline(req, res, config) {
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    res.setHeader('Referrer-Policy', 'no-referrer');
     const state = String(req.query?.state || '');
-    if (!config.enabled || !config.redirectUri || !lichessCryptoReady(env) || !/^[A-Za-z0-9_-]{40,128}$/u.test(state)) {
-        return redirectResult(res, '/online?network=lichess', 'invalid_state');
-    }
-    const authenticate = dependencies.authenticateBrowser || authenticateBrowserRequest;
-    const auth = await authenticate(req);
-    if (!auth.authenticated) return redirectResult(res, '/online?network=lichess', 'auth_required');
-    const store = dependencies.store || createLichessStore();
-    let transaction;
-    try { transaction = await store.consumeTransaction(hashLichessState(state)); }
-    catch { return redirectResult(res, '/online?network=lichess', 'storage_error'); }
-    if (!transaction) return redirectResult(res, '/online?network=lichess', 'invalid_state');
-    const returnPath = SAFE_RETURN.test(transaction.return_path) ? transaction.return_path : '/online?network=lichess';
-    if (auth.userId !== transaction.clerk_user_id) return redirectResult(res, returnPath, 'identity_mismatch');
-    if (req.query?.error) return redirectResult(res, returnPath, req.query.error === 'access_denied' ? 'cancelled' : 'oauth_error');
     const code = String(req.query?.code || '');
-    if (!/^[A-Za-z0-9_]{8,512}$/u.test(code)) return redirectResult(res, returnPath, 'invalid_code');
+    if (!config.enabled || !config.redirectUri || !OAUTH_STATE.test(state)) {
+        return res.redirect(303, '/online?network=lichess&lichess=invalid_state');
+    }
+    const fragment = new URLSearchParams({ lichessReturn: '1', state });
+    if (req.query?.error) fragment.set('error', req.query.error === 'access_denied' ? 'access_denied' : 'oauth_error');
+    else if (OAUTH_CODE.test(code)) fragment.set('code', code);
+    else return res.redirect(303, '/online?network=lichess&lichess=invalid_code');
+    return res.redirect(303, `/online?network=lichess#${fragment}`);
+}
+
+async function callback(req, res, auth, store, config, env, fetchImpl) {
+    const { state, code, error } = req.body || {};
+    const result = status => res.status(200).json({ result: status });
+    if (typeof state !== 'string' || !OAUTH_STATE.test(state)) return result('invalid_state');
+    const oauthError = error === 'access_denied' || error === 'oauth_error';
+    if (!oauthError && (typeof code !== 'string' || !OAUTH_CODE.test(code))) return result('invalid_code');
+    const transaction = await store.consumeTransaction(hashLichessState(state), auth.userId);
+    if (!transaction || auth.userId !== transaction.clerk_user_id) return result('invalid_state');
+    if (oauthError) return result(error === 'access_denied' ? 'cancelled' : 'oauth_error');
     try {
         const verifier = decryptLichessSecret({
             ciphertext: transaction.verifier_ciphertext, iv: transaction.verifier_iv, tag: transaction.verifier_tag
         }, `oauth:${hashLichessState(state)}`, env);
-        const anonymous = createLichessClient({ userAgent: config.userAgent, fetchImpl: dependencies.fetchImpl });
+        const anonymous = createLichessClient({ userAgent: config.userAgent, fetchImpl });
         const tokenResponse = await anonymous.request('/api/token', {
             method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: formBody({ grant_type: 'authorization_code', code, code_verifier: verifier,
                 redirect_uri: config.redirectUri, client_id: config.clientId })
         });
         const token = await readLichessJson(tokenResponse);
-        if (!/^[A-Za-z0-9_]{8,512}$/u.test(String(token.access_token || ''))) throw new Error('LICHESS_TOKEN_INVALID');
-        const client = createLichessClient({ token: token.access_token, userAgent: config.userAgent, fetchImpl: dependencies.fetchImpl });
+        if (!OAUTH_CODE.test(String(token.access_token || ''))) throw new Error('LICHESS_TOKEN_INVALID');
+        const client = createLichessClient({ token: token.access_token, userAgent: config.userAgent, fetchImpl });
         const profile = await readLichessJson(await client.request('/api/account'));
         if (!profile?.id || !profile?.username) throw new Error('LICHESS_PROFILE_INVALID');
         const encrypted = encryptLichessSecret(token.access_token, `token:${transaction.clerk_user_id}:${String(profile.id).toLowerCase()}`, env);
@@ -115,10 +122,10 @@ async function callback(req, res, dependencies) {
             profile: sanitizeProfile(profile), status: 'connected', disconnected_at: null,
             updated_at: new Date().toISOString()
         });
-        return redirectResult(res, returnPath, 'connected');
+        return result('connected');
     } catch (error) {
         console.warn('caissa_lichess_oauth_callback_failed', { code: safeCode(error) });
-        return redirectResult(res, returnPath, 'connect_failed');
+        return result('connect_failed');
     }
 }
 
@@ -134,12 +141,6 @@ async function disconnect(res, auth, store, config, env, fetchImpl) {
     }
     await store.disconnect(auth.userId);
     return res.status(204).end();
-}
-
-function redirectResult(res, returnPath, result) {
-    const target = new URL(returnPath, 'https://www.caissa-chess.org');
-    target.searchParams.set('network', 'lichess'); target.searchParams.set('lichess', result);
-    return res.redirect(302, `${target.pathname}${target.search}${target.hash}`);
 }
 
 function sanitizeProfile(profile) {

@@ -6,11 +6,12 @@ export function createLichessStore({ db = getSupabase() } = {}) {
             const { error } = await db.from('caissa_lichess_oauth_transactions').insert(row);
             if (error) throw storeError(error, 'LICHESS_TRANSACTION_WRITE_FAILED');
         },
-        async consumeTransaction(stateHash, now = new Date()) {
+        async consumeTransaction(stateHash, clerkUserId, now = new Date()) {
             const consumedAt = now.toISOString();
             const { data, error } = await db.from('caissa_lichess_oauth_transactions')
                 .update({ consumed_at: consumedAt })
-                .eq('state_hash', stateHash).is('consumed_at', null).gt('expires_at', consumedAt)
+                .eq('state_hash', stateHash).eq('clerk_user_id', clerkUserId)
+                .is('consumed_at', null).gt('expires_at', consumedAt)
                 .select('*').maybeSingle();
             if (error) throw storeError(error, 'LICHESS_TRANSACTION_READ_FAILED');
             return data || null;

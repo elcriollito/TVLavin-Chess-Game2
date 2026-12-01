@@ -11,7 +11,7 @@ The native provider and its contracts are unchanged. External identities use the
 
 ## Security boundaries
 
-- Clerk authenticates the CAISSA owner before OAuth starts or any Board action is relayed. The callback independently re-authenticates the browser and must match the Clerk owner stored on the consumed transaction before token exchange, preventing cross-account linking.
+- Clerk authenticates the CAISSA owner before OAuth starts or any Board action is relayed. The callback GET redirects to Online with the short-lived response in a URL fragment because the Clerk session JWT may expire during Lichess consent. Online removes the fragment and posts the response with a current Clerk bearer token. The database atomically consumes only an unexpired transaction owned by that verified Clerk subject.
 - OAuth state is 256-bit random, stored only as a SHA-256 hash, expires in ten minutes, and is consumed atomically before code exchange.
 - PKCE verifier and Lichess access token use AES-256-GCM with distinct identity-bound AAD. The encryption key is server-only.
 - One Lichess account has a database uniqueness constraint and cannot be linked to two CAISSA identities.
@@ -33,7 +33,7 @@ Use Preview Secrets for credentials and branch-scoped Preview Config for flags. 
 | --- | --- | --- |
 | `CAISSA_LICHESS_CONNECT_ENABLED=1` | Preview Config | Kill switch; absent/off in Production. |
 | `CAISSA_LICHESS_CLIENT_ID` | Preview Config | Unique public OAuth client ID. |
-| `CAISSA_LICHESS_BASE_URL` | Branch Preview Config | Exact protected preview origin used as OAuth redirect base. |
+| `CAISSA_LICHESS_BASE_URL` | Branch Preview Config | Stable protected branch origin used for sign-in and OAuth redirects. |
 | `CAISSA_LICHESS_USER_AGENT` | Preview Config | Contactable application identity for Lichess. |
 | `CAISSA_LICHESS_TOKEN_ENCRYPTION_KEY` | Preview Secret | Exactly 32 random bytes encoded as canonical base64. |
 | `SUPABASE_URL` / `SUPABASE_SECRET_KEY` | Preview Secret | Isolated QA database only. |
@@ -45,6 +45,6 @@ Generate the encryption value locally without printing it into logs, then add it
 
 1. Set `CAISSA_LICHESS_CONNECT_ENABLED=0` (or remove it) in Preview and redeploy.
 2. Existing CAISSA Online behavior continues; the provider is not a startup dependency.
-3. Revoke test Lichess grants.
-4. In the isolated database only, run the paired rollback SQL if data removal is required.
-5. Revert the S001 commit/PR. No production migration or production flag is part of this candidate.
+3. Revoke test Lichess grants from Lichess Settings → OAuth Apps or use Disconnect Account while the provider is enabled. The Preview kill switch preserves QA records.
+4. For immediate comparison, open the previous flag-off deployment by its immutable URL. Redeploy the S001 branch after changing its Preview variable to update the stable alias.
+5. Preserve QA records unless isolated data removal is separately authorized.

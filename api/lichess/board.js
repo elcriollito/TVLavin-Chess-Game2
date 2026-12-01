@@ -24,29 +24,27 @@ export default async function handler(req, res, dependencies = {}) {
         windowMs: 60_000, max: streaming ? 20 : 90, prefix: `caissa-lichess-board-${action}`
     });
     if (!rate.allowed) return res.status(429).json({ code: 'RATE_LIMITED' });
-    const store = dependencies.store || createLichessStore();
     try {
+        const store = dependencies.store || createLichessStore();
         const connection = await store.connectionForUser(auth.userId);
         if (!connection) return res.status(409).json({ code: 'LICHESS_NOT_CONNECTED' });
         const token = decryptLichessSecret({ ciphertext: connection.token_ciphertext,
             iv: connection.token_iv, tag: connection.token_tag }, `token:${auth.userId}:${connection.lichess_user_id}`, env);
         const client = createLichessClient({ token, userAgent: config.userAgent, fetchImpl: dependencies.fetchImpl });
         if (action === 'events' && req.method === 'GET') {
-            const signal = responseSignal(req, res);
-            return relay(req, res, await client.request('/api/stream/event', { accept: 'application/x-ndjson', signal }), config.streamMaxMs);
+            return await relay(req, res, client, '/api/stream/event', {}, config.streamMaxMs);
         }
         if (action === 'game-stream' && req.method === 'GET') {
             if (!validGameId(req.query?.gameId)) return res.status(400).json({ code: 'LICHESS_GAME_ID_INVALID' });
-            const signal = responseSignal(req, res);
-            return relay(req, res, await client.request(`/api/board/game/stream/${encodeURIComponent(req.query.gameId)}`,
-                { accept: 'application/x-ndjson', signal }), config.streamMaxMs);
+            const path = `/api/board/game/stream/${encodeURIComponent(req.query.gameId)}`;
+            return await relay(req, res, client, path, {}, config.streamMaxMs);
         }
         if (action === 'seek' && req.method === 'POST') {
             const checked = validateSeek(req.body);
             if (!checked.ok) return res.status(400).json({ code: checked.code });
-            const signal = responseSignal(req, res);
-            return relay(req, res, await client.request('/api/board/seek', { method: 'POST', accept: 'application/x-ndjson',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: formBody(checked.value), signal }), config.streamMaxMs);
+            return await relay(req, res, client, '/api/board/seek', {
+                method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: formBody(checked.value)
+            }, config.streamMaxMs);
         }
         if (action === 'ongoing' && req.method === 'GET') {
             return res.status(200).json(await readLichessJson(await client.request('/api/account/playing?nb=50')));
@@ -61,9 +59,9 @@ export default async function handler(req, res, dependencies = {}) {
             })));
         }
         if (['move', 'resign', 'abort', 'draw'].includes(action) && req.method === 'POST') {
-            return gameCommand(req, res, action, client);
+            return await gameCommand(req, res, action, client);
         }
-        if (action === 'history' && req.method === 'GET') return history(res, auth, connection, client, store);
+        if (action === 'history' && req.method === 'GET') return await history(res, auth, connection, client, store);
         return res.status(405).json({ code: 'METHOD_NOT_ALLOWED' });
     } catch (error) { return mappedError(res, error); }
 }
@@ -110,13 +108,15 @@ function normalizeHistory(clerkUserId, connection, game) {
     };
 }
 
-async function relay(req, res, upstream, maxMs) {
+async function relay(req, res, client, path, options, maxMs) {
+    const signal = AbortSignal.any([responseSignal(req, res), AbortSignal.timeout(maxMs)]);
+    const upstream = await client.request(path, { ...options, accept: 'application/x-ndjson', signal });
     if (!upstream.ok || !upstream.body) {
-        const body = await upstream.text().catch(() => '');
+        await upstream.body?.cancel().catch(() => {});
         const error = new Error(upstream.status === 401 ? 'LICHESS_AUTH_EXPIRED'
             : upstream.status === 429 ? 'LICHESS_RATE_LIMITED' : 'LICHESS_UPSTREAM_REJECTED');
         error.code = error.message; error.status = upstream.status;
-        error.retryAfter = upstream.headers.get('retry-after'); error.upstreamBodyPresent = Boolean(body);
+        error.retryAfter = upstream.headers.get('retry-after');
         throw error;
     }
     res.statusCode = 200;
@@ -124,13 +124,14 @@ async function relay(req, res, upstream, maxMs) {
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
     const reader = upstream.body.getReader();
-    const deadline = Date.now() + maxMs;
     try {
-        while (!res.writableEnded && Date.now() < deadline) {
+        while (!res.writableEnded && !signal.aborted) {
             const { done, value } = await reader.read();
             if (done) break;
             if (value?.length) res.write(Buffer.from(value));
         }
+    } catch {
+        // The response is already streaming. Closing it lets the client reconnect.
     } finally {
         await reader.cancel().catch(() => {});
         if (!res.writableEnded) res.end();

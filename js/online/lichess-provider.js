@@ -4,17 +4,25 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 export function createLichessProvider(options = {}) {
     const tokenProvider = options.tokenProvider;
+    const fetchImpl = options.fetchImpl || fetch;
     let eventAbort = null, gameAbort = null, seekAbort = null, account = null, activeGame = null, disposed = false;
     const eventChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('caissa-lichess-events-s001') : null;
-    eventChannel?.addEventListener('message', message => consumeEvent(message.data, false));
+    eventChannel?.addEventListener('message', ({ data }) => {
+        if (account?.id && data?.accountId === account.id) consumeEvent(data.event, false);
+    });
 
     async function request(path, init = {}) {
         const token = await tokenProvider();
         if (!token) throw providerError('AUTH_REQUIRED');
-        const response = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init.headers || {}), Authorization: `Bearer ${token}` } });
+        const response = await fetchImpl(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init.headers || {}), Authorization: `Bearer ${token}` } });
         if (!response.ok) {
             const body = await response.json().catch(() => ({}));
-            throw providerError(body.code || (response.status === 401 ? 'LICHESS_AUTH_EXPIRED' : 'LICHESS_PROVIDER_UNAVAILABLE'));
+            const error = providerError(body.code || (response.status === 401 ? 'LICHESS_AUTH_EXPIRED' : 'LICHESS_PROVIDER_UNAVAILABLE'));
+            error.status = response.status;
+            const retryAfter = response.headers.get('Retry-After');
+            const seconds = Number(retryAfter);
+            error.retryAfterMs = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter) - Date.now();
+            throw error;
         }
         return response;
     }
@@ -25,12 +33,17 @@ export function createLichessProvider(options = {}) {
     }
 
     async function connect() {
-        const response = await request('/api/lichess/connect?action=start', {
-            method: 'POST', body: JSON.stringify({ returnPath: `${location.pathname}${location.search}` })
-        });
+        const response = await request('/api/lichess/connect?action=start', { method: 'POST' });
         const value = await response.json();
         if (!/^https:\/\/lichess\.org\/oauth\?/u.test(value.authorizationUrl || '')) throw providerError('LICHESS_OAUTH_URL_INVALID');
         location.assign(value.authorizationUrl);
+    }
+
+    async function completeConnection(payload) {
+        const response = await request('/api/lichess/connect?action=callback', {
+            method: 'POST', body: JSON.stringify(payload), redirect: 'error'
+        });
+        return (await response.json()).result;
     }
 
     async function disconnect() {
@@ -39,46 +52,72 @@ export function createLichessProvider(options = {}) {
     }
 
     async function startEvents() {
-        if (navigator.locks?.request) {
-            return navigator.locks.request('caissa-lichess-global-event-stream', { ifAvailable: true }, lock => lock ? runEventStream() : undefined);
+        if (eventAbort) return;
+        const controller = new AbortController();
+        eventAbort = controller;
+        const run = () => runStream('/api/lichess/board?action=events', controller, event => consumeEvent(event, true));
+        try {
+            if (navigator.locks?.request && account?.id) {
+                await navigator.locks.request(`caissa-lichess-event-stream:${account.id}`, { signal: controller.signal }, run);
+            } else await run();
+        } catch (error) {
+            if (!controller.signal.aborted) options.onError?.(error);
+        } finally {
+            if (eventAbort === controller) eventAbort = null;
         }
-        return runEventStream();
     }
 
-    async function runEventStream() {
-        eventAbort?.abort(); eventAbort = new AbortController();
-        while (!disposed && !eventAbort.signal.aborted) {
+    async function runStream(path, controller, onEvent) {
+        let retryMs = 1_500;
+        while (!disposed && !controller.signal.aborted) {
+            let waitMs = retryMs;
             try {
-                const response = await request('/api/lichess/board?action=events', { method: 'GET', signal: eventAbort.signal });
-                await consumeNdjson(response, event => consumeEvent(event, true), eventAbort.signal);
+                const response = await request(path, { method: 'GET', signal: controller.signal });
+                await consumeNdjson(response, event => {
+                    retryMs = 1_500;
+                    onEvent(event);
+                }, controller.signal);
             } catch (error) {
-                if (eventAbort.signal.aborted || disposed) break;
+                if (controller.signal.aborted || disposed) break;
                 options.onError?.(error);
+                if (error.status && error.status < 500 && error.status !== 429) break;
+                if (error.code === 'AUTH_REQUIRED') break;
+                if (error.status === 429) waitMs = Math.max(60_000, error.retryAfterMs || 0);
             }
-            if (!eventAbort.signal.aborted && !disposed) await delay(1_500, eventAbort.signal);
+            if (!controller.signal.aborted && !disposed) await delay(Math.min(waitMs, 2_147_483_647), controller.signal);
+            retryMs = Math.min(retryMs * 2, 30_000);
         }
     }
 
     function consumeEvent(event, broadcast) {
         if (!event?.type) return;
-        if (broadcast) eventChannel?.postMessage(event);
+        if (broadcast && account?.id) eventChannel?.postMessage({ accountId: account.id, event });
         options.onEvent?.(event);
         if (event.type === 'gameStart' && event.game?.id) void openGame(event.game.id);
         if (event.type === 'gameFinish') options.onGameFinish?.(event.game);
     }
 
     async function openGame(gameId) {
-        gameAbort?.abort(); gameAbort = new AbortController();
-        activeGame = { id: gameId, full: null, state: null };
+        if (activeGame?.id === gameId && gameAbort) return;
+        gameAbort?.abort();
+        const controller = new AbortController();
+        gameAbort = controller;
+        const game = { id: gameId, full: null, state: null };
+        activeGame = game;
         try {
-            const response = await request(`/api/lichess/board?action=game-stream&gameId=${encodeURIComponent(gameId)}`, { method: 'GET', signal: gameAbort.signal });
-            await consumeNdjson(response, event => {
-                if (event.type === 'gameFull') { activeGame.full = event; activeGame.state = event.state; }
-                if (event.type === 'gameState') activeGame.state = event;
-                if (activeGame.full && activeGame.state) options.onGame?.(projectGame(activeGame.full, activeGame.state, account));
-            }, gameAbort.signal);
-        } catch (error) {
-            if (!gameAbort.signal.aborted) options.onError?.(error);
+            const path = `/api/lichess/board?action=game-stream&gameId=${encodeURIComponent(gameId)}`;
+            await runStream(path, controller, event => {
+                if (controller.signal.aborted) return;
+                if (event.type === 'gameFull') { game.full = event; game.state = event.state; }
+                else if (event.type === 'gameState') game.state = event;
+                else return;
+                if (!game.full || !game.state) return;
+                const projected = projectGame(game.full, game.state, account);
+                options.onGame?.(projected);
+                if (projected.status !== 'active') controller.abort();
+            });
+        } finally {
+            if (gameAbort === controller) gameAbort = null;
         }
     }
 
@@ -88,14 +127,20 @@ export function createLichessProvider(options = {}) {
     }
 
     async function seek(payload) {
-        seekAbort?.abort(); seekAbort = new AbortController();
+        seekAbort?.abort();
+        const controller = new AbortController();
+        seekAbort = controller;
         options.onSearching?.(true);
         try {
             const response = await request('/api/lichess/board?action=seek', {
-                method: 'POST', body: JSON.stringify(payload), signal: seekAbort.signal
+                method: 'POST', body: JSON.stringify(payload), signal: controller.signal
             });
-            await consumeNdjson(response, () => {}, seekAbort.signal);
-        } finally { options.onSearching?.(false); }
+            await consumeNdjson(response, () => {}, controller.signal);
+        } catch (error) {
+            if (!controller.signal.aborted) throw error;
+        } finally {
+            if (seekAbort === controller) { seekAbort = null; options.onSearching?.(false); }
+        }
     }
 
     function cancelSeek() { seekAbort?.abort(); seekAbort = null; options.onSearching?.(false); }
@@ -120,9 +165,13 @@ export function createLichessProvider(options = {}) {
         return response.json();
     }
 
-    function stop() { eventAbort?.abort(); gameAbort?.abort(); seekAbort?.abort(); eventAbort = gameAbort = seekAbort = null; activeGame = null; }
+    function stop() {
+        eventAbort?.abort(); gameAbort?.abort(); seekAbort?.abort();
+        eventAbort = gameAbort = seekAbort = null;
+        account = activeGame = null;
+    }
     function dispose() { disposed = true; stop(); eventChannel?.close(); }
-    return { status, connect, disconnect, startEvents, openGame, ongoing, seek, cancelSeek, challenge, move, command, history, dispose,
+    return { status, connect, completeConnection, disconnect, startEvents, openGame, ongoing, seek, cancelSeek, challenge, move, command, history, stop, dispose,
         get account() { return account; } };
 }
 
@@ -168,5 +217,15 @@ async function consumeNdjson(response, onValue, signal) {
     } finally { await reader.cancel().catch(() => {}); }
 }
 
-function delay(ms, signal) { return new Promise(resolve => { const id = setTimeout(resolve, ms); signal.addEventListener('abort', () => { clearTimeout(id); resolve(); }, { once: true }); }); }
+function delay(ms, signal) {
+    return new Promise(resolve => {
+        const timer = setTimeout(finish, ms);
+        signal.addEventListener('abort', finish, { once: true });
+        function finish() {
+            clearTimeout(timer);
+            signal.removeEventListener('abort', finish);
+            resolve();
+        }
+    });
+}
 function providerError(code) { const error = new Error(code); error.code = code; return error; }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { projectGame } from '../../js/online/lichess-provider.js';
+import { createLichessProvider, projectGame } from '../../js/online/lichess-provider.js';
 
 test('game stream projection makes Lichess authoritative state usable by the CAISSA board', () => {
     const projected = projectGame({ id: 'abcdEF12', initialFen: 'startpos', rated: true,
@@ -12,4 +12,46 @@ test('game stream projection makes Lichess authoritative state usable by the CAI
     assert.equal(projected.turn, 'black');
     assert.deepEqual(projected.moves.map(move => move.san), ['e4', 'e5', 'Nf3']);
     assert.match(projected.fen, / b /);
+});
+
+test('a game stream resumes from the new authoritative snapshot and stops on game over', async () => {
+    let requests = 0;
+    const games = [];
+    const provider = createLichessProvider({
+        tokenProvider: async () => 'mock',
+        fetchImpl: async () => {
+            requests++;
+            const full = {
+                type: 'gameFull', id: 'abcdEF12', initialFen: 'startpos',
+                state: { status: requests === 1 ? 'started' : 'mate', moves: requests === 1 ? '' : 'e2e4' }
+            };
+            return new Response(JSON.stringify(full) + '\n');
+        },
+        onGame: game => games.push(game)
+    });
+    try {
+        const first = provider.openGame('abcdEF12');
+        await provider.openGame('abcdEF12');
+        await first;
+        assert.equal(requests, 2);
+        assert.deepEqual(games.map(game => [game.status, game.moves.length]), [['active', 0], ['completed', 1]]);
+    } finally { provider.dispose(); }
+});
+
+test('cancelling a seek while its request opens does not report an error', async () => {
+    const states = [];
+    const provider = createLichessProvider({
+        tokenProvider: async () => 'mock',
+        fetchImpl: async (_, { signal }) => {
+            assert.equal(signal.aborted, true);
+            throw new DOMException('Aborted', 'AbortError');
+        },
+        onSearching: searching => states.push(searching)
+    });
+    try {
+        const seek = provider.seek({ time: 10, increment: 0 });
+        provider.cancelSeek();
+        await seek;
+        assert.deepEqual(states, [true, false]);
+    } finally { provider.dispose(); }
 });

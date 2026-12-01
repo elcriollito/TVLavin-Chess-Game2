@@ -30,24 +30,42 @@ test('OAuth start binds a one-time transaction to the Clerk owner without exposi
     assert.match(transaction.state_hash, /^[a-f0-9]{64}$/);
 });
 
-test('OAuth callback consumes state, exchanges PKCE, verifies account, and encrypts the access token', async () => {
+test('OAuth navigation returns to Online without depending on the old Clerk cookie', async () => {
+    const state = 'E'.repeat(43);
+    const res = response();
+    await handler({ method: 'GET', query: { action: 'callback', state, code: 'CODE_12345678' }, headers: {} }, res, {
+        env, authenticate: () => assert.fail('GET must not authenticate or exchange the code'),
+        store: { consumeTransaction: () => assert.fail('GET must not consume state') }
+    });
+    assert.equal(res.statusCode, 303);
+    assert.equal(res.headers['Referrer-Policy'], 'no-referrer');
+    const next = new URL(res.location, 'https://preview.example.test');
+    assert.equal(next.pathname, '/online');
+    assert.equal(next.search, '?network=lichess');
+    assert.equal(new URLSearchParams(next.hash.slice(1)).get('state'), state);
+});
+
+test('OAuth completion consumes owner-bound state, exchanges PKCE, verifies account, and encrypts the access token', async () => {
     const state = 'A'.repeat(43), verifier = 'B'.repeat(86), binding = `oauth:${hashLichessState(state)}`;
     const encryptedVerifier = encryptLichessSecret(verifier, binding, env);
     let saved;
     const store = {
-        consumeTransaction: async hash => ({ state_hash: hash, clerk_user_id: 'user_owner1', return_path: '/online?network=lichess',
-            verifier_ciphertext: encryptedVerifier.ciphertext, verifier_iv: encryptedVerifier.iv, verifier_tag: encryptedVerifier.tag }),
+        consumeTransaction: async (hash, owner) => {
+            assert.equal(hash, hashLichessState(state));
+            assert.equal(owner, 'user_owner1');
+            return { clerk_user_id: owner, verifier_ciphertext: encryptedVerifier.ciphertext,
+                verifier_iv: encryptedVerifier.iv, verifier_tag: encryptedVerifier.tag };
+        },
         upsertConnection: async row => { saved = row; }
     };
     const replies = [
         new Response(JSON.stringify({ token_type: 'Bearer', access_token: 'token_ABC12345', expires_in: 3600 }), { status: 200 }),
         new Response(JSON.stringify({ id: 'Alice', username: 'Alice', perfs: { rapid: { rating: 1720 } } }), { status: 200 })
     ];
-    const req = { method: 'GET', query: { action: 'callback', state, code: 'CODE_12345678' }, headers: {} };
+    const req = { method: 'POST', query: { action: 'callback' }, headers: {}, body: { state, code: 'CODE_12345678' } };
     const res = response();
-    await handler(req, res, { env, store, authenticateBrowser: auth, fetchImpl: async () => replies.shift() });
-    assert.equal(res.statusCode, 302);
-    assert.match(res.location, /lichess=connected/u);
+    await handler(req, res, { env, store, authenticate: auth, fetchImpl: async () => replies.shift() });
+    assert.deepEqual(res.body, { result: 'connected' });
     assert.equal(saved.clerk_user_id, 'user_owner1');
     assert.equal(saved.lichess_user_id, 'alice');
     assert.equal(JSON.stringify(saved).includes('token_ABC12345'), false);
@@ -56,32 +74,48 @@ test('OAuth callback consumes state, exchanges PKCE, verifies account, and encry
 
 test('OAuth callback requires the same authenticated Clerk identity that started the link', async () => {
     const state = 'C'.repeat(43);
-    let consumed = false, upstream = false;
+    let upstream = false;
     const res = response();
-    await handler({ method: 'GET', query: { action: 'callback', state, code: 'CODE_12345678' }, headers: {} }, res, {
+    await handler({ method: 'POST', query: { action: 'callback' }, headers: {}, body: { state, code: 'CODE_12345678' } }, res, {
         env,
-        authenticateBrowser: async () => ({ authenticated: true, userId: 'user_other2' }),
-        store: { consumeTransaction: async () => { consumed = true; return {
-            clerk_user_id: 'user_owner1', return_path: '/online?network=lichess'
-        }; } },
+        authenticate: async () => ({ authenticated: true, userId: 'user_other2' }),
+        store: { consumeTransaction: async (hash, owner) => {
+            assert.equal(hash, hashLichessState(state));
+            assert.equal(owner, 'user_other2');
+            return null;
+        } },
         fetchImpl: async () => { upstream = true; }
     });
-    assert.equal(consumed, true);
     assert.equal(upstream, false);
-    assert.match(res.location, /lichess=identity_mismatch/u);
+    assert.deepEqual(res.body, { result: 'invalid_state' });
 });
 
 test('unauthenticated OAuth callback cannot consume a valid transaction', async () => {
     const state = 'D'.repeat(43);
     let consumed = false;
     const res = response();
-    await handler({ method: 'GET', query: { action: 'callback', state, code: 'CODE_12345678' }, headers: {} }, res, {
+    await handler({ method: 'POST', query: { action: 'callback' }, headers: {}, body: { state, code: 'CODE_12345678' } }, res, {
         env,
-        authenticateBrowser: async () => ({ authenticated: false, status: 401 }),
+        authenticate: async () => ({ authenticated: false, status: 401 }),
         store: { consumeTransaction: async () => { consumed = true; } }
     });
     assert.equal(consumed, false);
-    assert.match(res.location, /lichess=auth_required/u);
+    assert.equal(res.statusCode, 401);
+});
+
+test('OAuth cancellation consumes only the signed-in owner transaction and never contacts Lichess', async () => {
+    const state = 'F'.repeat(43);
+    const res = response();
+    await handler({ method: 'POST', query: { action: 'callback' }, headers: {}, body: { state, error: 'access_denied' } }, res, {
+        env, authenticate: auth,
+        store: { consumeTransaction: async (hash, owner) => {
+            assert.equal(hash, hashLichessState(state));
+            assert.equal(owner, 'user_owner1');
+            return { clerk_user_id: owner };
+        } },
+        fetchImpl: () => assert.fail('Cancellation must not contact Lichess')
+    });
+    assert.deepEqual(res.body, { result: 'cancelled' });
 });
 
 test('invalid callback state fails before storage or upstream access', async () => {
