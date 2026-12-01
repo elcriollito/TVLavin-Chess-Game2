@@ -686,6 +686,7 @@
 !/api/library/pull.js
 !/api/library/push.js
 !/api/lichess/board.js
+!/api/lichess/callback.js
 !/api/lichess/connect.js
 !/api/lichess/games.js
 !/api/mentor/chat.js

@@ -25,6 +25,7 @@ import tablebaseHandler from './api/tablebase/standard.js';
 import onlineHandler from './api/online.js';
 import lichessConnectHandler from './api/lichess/connect.js';
 import lichessBoardHandler from './api/lichess/board.js';
+import lichessCallbackHandler from './api/lichess/callback.js';
 import chroniclesHandler from './api/tournament-chronicles.js';
 import pgnOpeningHandler from './api/pgn/opening.js';
 import pgnMentorHandler from './api/pgn/pgnmentor.js';
@@ -489,17 +490,17 @@ async function handleMentorChat(req, res) {
 // ============================================================================
 
 const server = http.createServer(async (req, res) => {
-  console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
-
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const pathname = url.pathname;
+  const lichessOAuthPath = pathname === '/api/lichess/connect' || pathname === '/api/lichess/callback';
+  console.log(`${new Date().toISOString()} - ${req.method} ${lichessOAuthPath ? pathname : req.url}`);
   let decodedPathname = pathname;
   try { decodedPathname = decodeURIComponent(pathname); } catch (_) { /* malformed paths remain unavailable */ }
   const normalizedPathname = decodedPathname.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
 
   if (pathname === '/api/tournament-chronicles') return chroniclesHandler(req, res);
 
-  if (pathname === '/api/lichess/connect' || pathname === '/api/lichess/board') {
+  if (lichessOAuthPath || pathname === '/api/lichess/board') {
     let body = {};
     if (['POST', 'DELETE'].includes(req.method)) {
       try {
@@ -520,6 +521,12 @@ const server = http.createServer(async (req, res) => {
     }
     req.body = body;
     req.query = Object.fromEntries(url.searchParams.entries());
+    if (lichessOAuthPath) {
+      for (const name of ['action', 'code', 'state', 'error']) {
+        const values = url.searchParams.getAll(name);
+        if (values.length > 1) req.query[name] = values;
+      }
+    }
     let statusCode = 200;
     const adapter = {
       setHeader: (name, value) => res.setHeader(name, value),
@@ -534,7 +541,8 @@ const server = http.createServer(async (req, res) => {
       get statusCode() { return statusCode; },
       set statusCode(code) { statusCode = code; }
     };
-    const handler = pathname === '/api/lichess/connect' ? lichessConnectHandler : lichessBoardHandler;
+    const handler = pathname === '/api/lichess/callback' ? lichessCallbackHandler
+      : pathname === '/api/lichess/connect' ? lichessConnectHandler : lichessBoardHandler;
     await handler(req, adapter);
     return;
   }

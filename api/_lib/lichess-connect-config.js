@@ -8,7 +8,7 @@ export function lichessConnectConfig(env = process.env) {
     return Object.freeze({
         enabled,
         clientId,
-        redirectUri: baseUrl ? `${baseUrl}/api/lichess/connect?action=callback` : '',
+        redirectUri: baseUrl ? `${baseUrl}/api/lichess/callback` : '',
         scopes: [...SCOPES],
         userAgent: String(env.CAISSA_LICHESS_USER_AGENT || 'CAISSA Chess/Season-001 https://www.caissa-chess.org/').trim(),
         streamMaxMs: boundedInteger(env.CAISSA_LICHESS_STREAM_MAX_MS, 240_000, 30_000, 280_000)

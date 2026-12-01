@@ -539,13 +539,20 @@ async function syncAuth(force = false) {
     $('opponent').value = '';
     renderBoard();
     renderAccount();
-    if (!userId) { oauthReturn = null; return; }
+    if (!userId) {
+        if (oauthReturn) showOAuthResult('session_required');
+        oauthReturn = null;
+        return;
+    }
     $('connection-state').textContent = 'Checking connection…';
     try {
         if (oauthReturn) {
             const payload = oauthReturn;
             oauthReturn = null;
-            const result = await provider.completeConnection(payload);
+            const result = await provider.completeConnection(payload).catch(error => {
+                if (error.code === 'AUTH_REQUIRED' || error.status === 401) return 'session_required';
+                throw error;
+            });
             if (generation !== model.generation) return;
             showOAuthResult(result);
         }
@@ -574,6 +581,7 @@ function showOAuthResult(result) {
         cancelled: 'Lichess authorization was cancelled.',
         invalid_state: 'This Lichess connection request expired. Start a new connection.',
         invalid_code: 'Lichess returned an invalid authorization code. Start a new connection.',
+        session_required: 'Sign in to CAISSA with the same account, then start a new Lichess connection.',
         oauth_error: 'Lichess could not authorize the connection.',
         connect_failed: 'Lichess could not complete the connection. Try again.'
     }[result] || '');

@@ -114,6 +114,60 @@ test('OAuth callback posts with the loaded Clerk session, cleans the URL and pre
     await expect(page.getByRole('button', { name: 'Connect Lichess Account' })).toBeEnabled();
 });
 
+test('OAuth return waits for Clerk restoration and confirms the linked account after reload', async ({ page, context }) => {
+    const data = await fixture(context, { connected: false });
+    await page.route(/\/js\/caissa-auth\.js(?:\?|$)/u, route => route.fulfill({
+        contentType: 'text/javascript',
+        body: `
+            const auth = { isLoaded: false, isSignedIn: false };
+            auth.whenReady = () => auth.isLoaded ? Promise.resolve(auth) : pending;
+            const pending = new Promise(resolve => window.qaRestoreClerk = () => {
+                Object.assign(auth, { isLoaded: true, isSignedIn: true, userId: 'qa', getToken: async () => 'test-token' });
+                sessionStorage.setItem('qaClerkRestored', '1');
+                resolve(auth);
+            });
+            window.CAISSA_AUTH = auth;
+            if (sessionStorage.getItem('qaClerkRestored')) window.qaRestoreClerk();
+        `
+    }));
+    let submissions = 0;
+    await page.route('**/api/lichess/connect?action=callback', route => {
+        expect(route.request().method()).toBe('POST');
+        expect(route.request().headers().authorization).toBe('Bearer test-token');
+        submissions++;
+        data.connected = true;
+        return route.fulfill({ json: { result: 'connected' } });
+    });
+    await page.goto(`/lichess#lichessReturn=1&state=${'P'.repeat(43)}&code=FIXTURE_RETURN_CODE`);
+    await expect(page).toHaveURL(/\/lichess$/);
+    await expect(page.locator('#lichess-workspace')).toBeVisible();
+    expect(submissions).toBe(0);
+    await page.evaluate(() => window.qaRestoreClerk());
+    await expect(page.locator('#lichess-message')).toHaveText('Your Lichess account is connected.');
+    await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+    await page.reload();
+    await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+    expect(submissions).toBe(1);
+});
+
+test('OAuth return without a restored Clerk session offers a recovery message and avoids exchange', async ({ page, context }) => {
+    await fixture(context);
+    await page.route(/\/js\/caissa-auth\.js(?:\?|$)/u, route => route.fulfill({
+        contentType: 'text/javascript',
+        body: 'window.CAISSA_AUTH={isLoaded:true,isSignedIn:false,whenReady:async()=>window.CAISSA_AUTH};'
+    }));
+    let submitted = false;
+    await page.route('**/api/lichess/connect?action=callback', route => {
+        submitted = true;
+        return route.abort();
+    });
+    await page.goto(`/lichess#lichessReturn=1&state=${'P'.repeat(43)}&code=FIXTURE_RETURN_CODE`);
+    await expect(page).toHaveURL(/\/lichess$/);
+    await expect(page.locator('#lichess-message')).toHaveText('Sign in to CAISSA with the same account, then start a new Lichess connection.');
+    await expect(page.getByRole('link', { name: 'Sign in to CAISSA' })).toBeVisible();
+    expect(submitted).toBe(false);
+});
+
 test('the flag controls desktop and mobile Lichess entry points', async ({ page, context }) => {
     const data = await fixture(context, { enabled: false });
     await page.goto('/lichess');

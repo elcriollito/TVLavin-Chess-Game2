@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import handler from '../../api/lichess/connect.js';
 import { encryptLichessSecret, hashLichessState } from '../../api/_lib/lichess-crypto.js';
+import { createLichessStore } from '../../api/_lib/lichess-store.js';
 
 const key = Buffer.alloc(32, 9).toString('base64');
 const env = { CAISSA_LICHESS_CONNECT_ENABLED: '1', CAISSA_LICHESS_TOKEN_ENCRYPTION_KEY: key,
@@ -25,6 +26,7 @@ test('OAuth start binds a one-time transaction to the Clerk owner without exposi
     assert.equal(url.origin, 'https://lichess.org');
     assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
     assert.equal(url.searchParams.get('scope'), 'board:play');
+    assert.equal(url.searchParams.get('redirect_uri'), 'https://preview.example.test/api/lichess/callback');
     assert.equal(Object.values(res.body).join(' ').includes(transaction.verifier_ciphertext), false);
     assert.equal(transaction.clerk_user_id, 'user_owner1');
     assert.match(transaction.state_hash, /^[a-f0-9]{64}$/);
@@ -64,7 +66,14 @@ test('OAuth completion consumes owner-bound state, exchanges PKCE, verifies acco
     ];
     const req = { method: 'POST', query: { action: 'callback' }, headers: {}, body: { state, code: 'CODE_12345678' } };
     const res = response();
-    await handler(req, res, { env, store, authenticate: auth, fetchImpl: async () => replies.shift() });
+    await handler(req, res, { env, store, authenticate: auth, fetchImpl: async (url, options) => {
+        if (new URL(url).pathname === '/api/token') {
+            const exchange = new URLSearchParams(options.body);
+            assert.equal(exchange.get('redirect_uri'), 'https://preview.example.test/api/lichess/callback');
+            assert.equal(exchange.get('code_verifier'), verifier);
+        }
+        return replies.shift();
+    } });
     assert.deepEqual(res.body, { result: 'connected' });
     assert.equal(saved.clerk_user_id, 'user_owner1');
     assert.equal(saved.lichess_user_id, 'alice');
@@ -116,6 +125,51 @@ test('OAuth cancellation consumes only the signed-in owner transaction and never
         fetchImpl: () => assert.fail('Cancellation must not contact Lichess')
     });
     assert.deepEqual(res.body, { result: 'cancelled' });
+});
+
+test('expired, cross-account and replayed states cannot pass the atomic store filters', async () => {
+    const state = 'G'.repeat(43);
+    const row = {
+        state_hash: hashLichessState(state), clerk_user_id: 'user_owner1',
+        consumed_at: null, expires_at: new Date(Date.now() - 60_000).toISOString()
+    };
+    const db = {
+        from(table) {
+            assert.equal(table, 'caissa_lichess_oauth_transactions');
+            return {
+                update(values) {
+                    const filters = [];
+                    return {
+                        eq(key, value) { filters.push(() => row[key] === value); return this; },
+                        is(key, value) { return this.eq(key, value); },
+                        gt(key, value) { filters.push(() => row[key] > value); return this; },
+                        select() { return this; },
+                        async maybeSingle() {
+                            if (!filters.every(filter => filter())) return { data: null };
+                            Object.assign(row, values);
+                            return { data: { ...row } };
+                        }
+                    };
+                }
+            };
+        }
+    };
+    const store = createLichessStore({ db });
+    async function finish(authenticate = auth) {
+        const res = response();
+        await handler({ method: 'POST', query: { action: 'callback' }, headers: {}, body: { state, error: 'access_denied' } }, res, {
+            env, authenticate, store, rateLimit: () => ({ allowed: true }),
+            fetchImpl: () => assert.fail('Cancellation must not contact Lichess')
+        });
+        return res.body.result;
+    }
+    assert.equal(await finish(), 'invalid_state');
+    assert.equal(row.consumed_at, null);
+    row.expires_at = new Date(Date.now() + 60_000).toISOString();
+    assert.equal(await finish(async () => ({ authenticated: true, userId: 'user_other2' })), 'invalid_state');
+    assert.equal(row.consumed_at, null);
+    assert.equal(await finish(), 'cancelled');
+    assert.equal(await finish(), 'invalid_state');
 });
 
 test('invalid callback state fails before storage or upstream access', async () => {

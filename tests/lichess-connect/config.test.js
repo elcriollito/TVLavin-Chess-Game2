@@ -12,7 +12,7 @@ test('feature flag defaults off and exposes only verified Board API capabilities
 
 test('preview redirect is derived only from a Vercel hostname', () => {
     const valid = lichessConnectConfig({ CAISSA_LICHESS_CONNECT_ENABLED: 'true', VERCEL_ENV: 'preview', VERCEL_URL: 'caissa-test.vercel.app' });
-    assert.equal(valid.redirectUri, 'https://caissa-test.vercel.app/api/lichess/connect?action=callback');
+    assert.equal(valid.redirectUri, 'https://caissa-test.vercel.app/api/lichess/callback');
     const invalid = lichessConnectConfig({ CAISSA_LICHESS_BASE_URL: 'javascript:alert(1)' });
     assert.equal(invalid.redirectUri, '');
 });

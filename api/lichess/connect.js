@@ -6,17 +6,23 @@ import {
     createPkceMaterial, decryptLichessSecret, encryptLichessSecret, hashLichessState, lichessCryptoReady
 } from '../_lib/lichess-crypto.js';
 import { createLichessStore } from '../_lib/lichess-store.js';
+import returnToLichess, { OAUTH_CODE, OAUTH_STATE } from './callback.js';
 
 const CONNECT_ACTIONS = new Set(['callback', 'config', 'start', 'status', 'disconnect']);
-const OAUTH_STATE = /^[A-Za-z0-9_-]{40,128}$/u;
-const OAUTH_CODE = /^[A-Za-z0-9_-]{8,512}$/u;
 
 export default async function handler(req, res, dependencies = {}) {
+    const query = req.query || {};
+    // A browser returning to the old endpoint can arrive without its action parameter.
+    const legacyReturn = query.action === undefined
+        && ['state', 'code', 'error'].some(key => Object.hasOwn(query, key));
+    if (req.method === 'GET' && (query.action === 'callback' || legacyReturn)) {
+        return returnToLichess(req, res, dependencies);
+    }
+
     const env = dependencies.env || process.env;
     const config = lichessConnectConfig(env);
-    const action = String(req.query?.action || 'status');
+    const action = String(query.action || 'status');
     if (!CONNECT_ACTIONS.has(action)) return res.status(405).json({ code: 'METHOD_NOT_ALLOWED' });
-    if (action === 'callback' && req.method === 'GET') return returnToLichess(req, res, config);
     if (!setCorsHeaders(req, res, ['GET', 'POST', 'DELETE'])) return;
     if (req.method === 'OPTIONS') return res.status(204).end();
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
@@ -71,21 +77,6 @@ async function status(res, auth, store) {
         account: publicAccount(connection),
         profileUrl: `https://lichess.org/@/${encodeURIComponent(connection.lichess_username)}`
     });
-}
-
-function returnToLichess(req, res, config) {
-    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
-    res.setHeader('Referrer-Policy', 'no-referrer');
-    const state = String(req.query?.state || '');
-    const code = String(req.query?.code || '');
-    if (!config.enabled || !config.redirectUri || !OAUTH_STATE.test(state)) {
-        return res.redirect(303, '/lichess?connection=invalid_state');
-    }
-    const fragment = new URLSearchParams({ lichessReturn: '1', state });
-    if (req.query?.error) fragment.set('error', req.query.error === 'access_denied' ? 'access_denied' : 'oauth_error');
-    else if (OAUTH_CODE.test(code)) fragment.set('code', code);
-    else return res.redirect(303, '/lichess?connection=invalid_code');
-    return res.redirect(303, `/lichess#${fragment}`);
 }
 
 async function callback(req, res, auth, store, config, env, fetchImpl) {
