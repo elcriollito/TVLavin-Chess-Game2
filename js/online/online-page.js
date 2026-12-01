@@ -216,6 +216,7 @@ async function handleAuthChange(nextAuth) {
     const previousUserId = previousAuth?.isSignedIn ? previousAuth.userId : null;
     const nextUserId = nextAuth?.isSignedIn ? nextAuth.userId : null;
     if (previousUserId !== nextUserId) {
+        renderGames([]);
         model.daily = null;
         model.dailyLoad = nextUserId ? 'loading' : 'signed-out';
         renderDailyGames();
@@ -2021,11 +2022,13 @@ function applyState(state, options = {}) {
     model.recurring = state.recurring || null;
     configureTournamentPermissions(state.permissions);
     renderArena(model.arena);
-    renderDailyGames();
+    const history = finishedGamesById(state);
+    renderDailyGames(history);
     updateReturnToGameControl();
     renderPlayers(state.players || [], state.challenges || []);
     renderChallengeNotice(state.challenges || []);
-    renderGames((state.recentGames || []).filter(game => ['completed', 'aborted'].includes(game.status)));
+    renderGames([...history.values()].sort((a, b) =>
+        (Date.parse(b.completed_at || b.created_at) || 0) - (Date.parse(a.completed_at || a.created_at) || 0)));
     if (model.game) {
         if (!preservePendingPresentation) {
             renderGame(model.game, { animate: !resolvedPendingMove && !staleSameGame && options.animate !== false });
@@ -2279,6 +2282,21 @@ function renderResult(game, color) {
     ui.rematch.textContent = waiting ? 'Waiting for rematch' : 'Rematch';
 }
 
+function finishedGamesById(state) {
+    const history = new Map();
+    const candidates = [
+        ...(state?.recentGames || []), ...(state?.daily?.recentGames || []),
+        ...(state?.daily?.games || []), state?.game, state?.daily?.game
+    ];
+    for (const game of candidates) {
+        if (!game?.id || !['completed', 'aborted'].includes(game.status)) continue;
+        if (!history.has(game.id) || gameVersion(game) > gameVersion(history.get(game.id))) {
+            history.set(game.id, game);
+        }
+    }
+    return history;
+}
+
 function renderGames(games) {
     ui.gamesList.replaceChildren();
     if (!games.length) {
@@ -2346,7 +2364,7 @@ function renderDailyOffers() {
     list.replaceChildren();
     const dailyRows = dailyTable.querySelector('tbody');
     dailyRows.replaceChildren();
-    dailyTable.hidden = !enabled || !offers?.length || model.dailyLoad !== 'ready';
+    dailyTable.hidden = !enabled || (!offers?.length && !live.length) || model.dailyLoad !== 'ready';
     if (!enabled) {
         renderOffersDirectory();
         ui.offersFixtureBanner.hidden = false;
@@ -2378,7 +2396,9 @@ function renderDailyOffers() {
     for (const ticket of live) {
         const minutes = ticket.baseMs / 60000;
         const seconds = ticket.incrementMs / 1000;
-        appendOffer(list, ticket, minutes + '+' + seconds, ticket.rated ? 'Live · Rated' : 'Live · Casual', null);
+        for (const target of [list, dailyRows]) {
+            appendOffer(target, ticket, minutes + '+' + seconds, ticket.rated ? 'Live · Rated' : 'Live · Casual', null);
+        }
     }
     for (const offer of offers || []) {
         const time = offer.daysPerMove + (offer.daysPerMove === 1 ? ' day' : ' days') + '/move';
@@ -2391,7 +2411,7 @@ function renderDailyOffers() {
     }
 }
 
-function renderDailyGames() {
+function renderDailyGames(history = finishedGamesById(model.state)) {
     renderDailyOffers();
     const list = $('games-daily-list');
     const status = $('games-daily-status');
@@ -2426,7 +2446,7 @@ function renderDailyGames() {
     }
     if (model.dailyLoad !== 'ready') return showMessage('Loading Daily games');
 
-    const games = [...(model.daily?.games || []), ...(model.daily?.recentGames || [])];
+    const games = (model.daily?.games || []).filter(game => game.status === 'active' && !history.has(game.id));
     if (!games.length) {
         if (!$('games-daily-offers').hidden) {
             list.replaceChildren();
@@ -2440,19 +2460,16 @@ function renderDailyGames() {
     games.forEach(game => {
         const color = playerColor(game);
         const opponent = color === 'white' ? game.black_display_name : game.white_display_name;
-        const active = game.status === 'active';
-        const ours = active && game.turn === color;
+        const ours = game.turn === color;
         const row = document.createElement('button'); row.type = 'button'; row.className = 'daily-game-row';
         row.dataset.gameId = game.id;
         const status = document.createElement('span'); status.className = 'daily-game-row__status';
-        status.textContent = active ? (ours ? 'YOUR MOVE' : 'OPPONENT MOVE') : (game.result || 'FINISHED');
+        status.textContent = ours ? 'YOUR MOVE' : 'OPPONENT MOVE';
         const name = document.createElement('strong'); name.textContent = opponent || 'CAISSA player';
         const meta = document.createElement('small');
         const lastMove = game.moves?.at?.(-1)?.san;
         const side = color === 'white' ? 'White' : color === 'black' ? 'Black' : '';
-        const summary = active
-            ? `${formatDailyDeadline(game.move_deadline_at)}${lastMove ? ` · Last move ${lastMove}` : ''}`
-            : `${resultLabel(game.termination)} · ${game.result || 'Complete'}`;
+        const summary = `${formatDailyDeadline(game.move_deadline_at)}${lastMove ? ` · Last move ${lastMove}` : ''}`;
         meta.textContent = side ? side + ' · ' + summary : summary;
         row.append(status, name, meta);
         row.addEventListener('click', () => void openDailyGame(game));
