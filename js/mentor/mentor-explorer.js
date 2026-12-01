@@ -20,6 +20,7 @@ export function createExplorerClient({fetchFn=globalThis.fetch,timeoutMs=30000,n
     const cache=new Map();let controller=null,version=0,cooldown=0,manifest=null;
     function cancel(){version++;controller?.abort();controller=null;}
     return Object.freeze({cancel,clear(){cancel();cache.clear();manifest=null;},async load(fen){
+        globalThis.CaissaExternalFairPlayGate?.assertAllowed?.();
         new Chess(fen);cancel();const token=version,key=normalizeFenForHash(fen),hit=cache.get(key);
         if(hit&&now()-hit.at<ttl){cache.delete(key);cache.set(key,hit);return hit.data;}
         if(now()<cooldown)throw new Error('Opening Database is rate limited. Wait before trying again.');

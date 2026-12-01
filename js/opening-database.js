@@ -3747,6 +3747,7 @@
   }
 
   async function getContinuationsForFen(fen, context = {}) {
+    window.CaissaExternalFairPlayGate?.assertAllowed?.();
     if (state.useNodeApi) {
       const viaNode = await getContinuationsForFenViaNodeApi(fen, context);
       if (viaNode) return viaNode;

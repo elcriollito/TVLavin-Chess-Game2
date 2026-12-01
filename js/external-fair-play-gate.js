@@ -17,7 +17,10 @@
     }
     function clear(gameId) {
         const current = record();
-        if (!current || !gameId || current.gameId === gameId) global.localStorage.removeItem(KEY);
+        if (!current || !gameId || current.gameId === gameId) {
+            global.localStorage.removeItem(KEY);
+            global.document?.documentElement?.removeAttribute('data-external-fair-play-blocked');
+        }
     }
     global.CaissaExternalFairPlayGate = Object.freeze({ schemaVersion: '1.0.0', isBlocked, assertAllowed, record, clear });
     if (isBlocked()) global.document?.documentElement?.setAttribute('data-external-fair-play-blocked', 'true');

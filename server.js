@@ -23,6 +23,8 @@ import { renderBetaCenter, renderBetaDenied } from './api/_lib/beta-center-docum
 import { fetchLichessGames } from './api/_lib/lichess-games.js';
 import tablebaseHandler from './api/tablebase/standard.js';
 import onlineHandler from './api/online.js';
+import lichessConnectHandler from './api/lichess/connect.js';
+import lichessBoardHandler from './api/lichess/board.js';
 import chroniclesHandler from './api/tournament-chronicles.js';
 import pgnOpeningHandler from './api/pgn/opening.js';
 import pgnMentorHandler from './api/pgn/pgnmentor.js';
@@ -496,6 +498,46 @@ const server = http.createServer(async (req, res) => {
   const normalizedPathname = decodedPathname.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
 
   if (pathname === '/api/tournament-chronicles') return chroniclesHandler(req, res);
+
+  if (pathname === '/api/lichess/connect' || pathname === '/api/lichess/board') {
+    let body = {};
+    if (['POST', 'DELETE'].includes(req.method)) {
+      try {
+        const chunks = [];
+        let bytes = 0;
+        for await (const chunk of req) {
+          bytes += chunk.length;
+          if (bytes > 32 * 1024) throw new Error('PAYLOAD_TOO_LARGE');
+          chunks.push(chunk);
+        }
+        body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+      } catch (error) {
+        const oversized = error?.message === 'PAYLOAD_TOO_LARGE';
+        res.writeHead(oversized ? 413 : 400, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ code: oversized ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON' }));
+        return;
+      }
+    }
+    req.body = body;
+    req.query = Object.fromEntries(url.searchParams.entries());
+    let statusCode = 200;
+    const adapter = {
+      setHeader: (name, value) => res.setHeader(name, value),
+      status(code) { statusCode = code; return this; },
+      json(value) { res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(value)); return this; },
+      end(value = '') { res.writeHead(statusCode); res.end(value); return this; },
+      redirect(code, location) { res.writeHead(code, { Location: location }); res.end(); return this; },
+      write: chunk => res.write(chunk),
+      flushHeaders: () => res.flushHeaders(),
+      once: (event, listener) => res.once(event, listener),
+      get writableEnded() { return res.writableEnded; },
+      get statusCode() { return statusCode; },
+      set statusCode(code) { statusCode = code; }
+    };
+    const handler = pathname === '/api/lichess/connect' ? lichessConnectHandler : lichessBoardHandler;
+    await handler(req, adapter);
+    return;
+  }
 
   if (pathname === '/api/online') {
     let statusCode = 200;

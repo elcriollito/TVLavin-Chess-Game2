@@ -1,4 +1,4 @@
-import { authenticateRequest, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
+import { authenticateBrowserRequest, authenticateRequest, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rate-limit.js';
 import { createLichessClient, formBody, readLichessJson } from '../_lib/lichess-client.js';
 import { lichessConnectConfig, publicLichessCapabilities } from '../_lib/lichess-connect-config.js';
@@ -8,11 +8,13 @@ import {
 import { createLichessStore } from '../_lib/lichess-store.js';
 
 const SAFE_RETURN = /^\/online(?:[/?#][A-Za-z0-9_?&=#.%+-]*)?$/u;
+const CONNECT_ACTIONS = new Set(['callback', 'config', 'start', 'status', 'disconnect']);
 
 export default async function handler(req, res, dependencies = {}) {
     const env = dependencies.env || process.env;
     const config = lichessConnectConfig(env);
     const action = String(req.query?.action || 'status');
+    if (!CONNECT_ACTIONS.has(action)) return res.status(405).json({ code: 'METHOD_NOT_ALLOWED' });
     if (action === 'callback') return callback(req, res, { ...dependencies, env, config });
     if (!setCorsHeaders(req, res, ['GET', 'POST', 'DELETE'])) return;
     if (req.method === 'OPTIONS') return res.status(204).end();
@@ -75,12 +77,16 @@ async function callback(req, res, dependencies) {
     if (!config.enabled || !config.redirectUri || !lichessCryptoReady(env) || !/^[A-Za-z0-9_-]{40,128}$/u.test(state)) {
         return redirectResult(res, '/online?network=lichess', 'invalid_state');
     }
+    const authenticate = dependencies.authenticateBrowser || authenticateBrowserRequest;
+    const auth = await authenticate(req);
+    if (!auth.authenticated) return redirectResult(res, '/online?network=lichess', 'auth_required');
     const store = dependencies.store || createLichessStore();
     let transaction;
     try { transaction = await store.consumeTransaction(hashLichessState(state)); }
     catch { return redirectResult(res, '/online?network=lichess', 'storage_error'); }
     if (!transaction) return redirectResult(res, '/online?network=lichess', 'invalid_state');
     const returnPath = SAFE_RETURN.test(transaction.return_path) ? transaction.return_path : '/online?network=lichess';
+    if (auth.userId !== transaction.clerk_user_id) return redirectResult(res, returnPath, 'identity_mismatch');
     if (req.query?.error) return redirectResult(res, returnPath, req.query.error === 'access_denied' ? 'cancelled' : 'oauth_error');
     const code = String(req.query?.code || '');
     if (!/^[A-Za-z0-9_]{8,512}$/u.test(code)) return redirectResult(res, returnPath, 'invalid_code');

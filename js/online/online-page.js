@@ -410,6 +410,10 @@ function configureNetworkAvailability() {
     button.hidden = model.lichessConfig?.enabled !== true;
     if (button.hidden && model.network === 'lichess') model.network = 'caissa';
     selectNetwork(model.network);
+    if (button.hidden) {
+        document.querySelectorAll('#network-selector, [data-history-provider="lichess"], #lichess-account-panel, #lichess-fair-play-notice, #lichess-challenge-dialog')
+            .forEach(element => element.remove());
+    }
 }
 
 async function refreshLichessConnection() {
@@ -420,6 +424,7 @@ async function refreshLichessConnection() {
             void lichess.startEvents();
             const ongoing = await lichess.ongoing();
             if (ongoing.nowPlaying?.[0]?.gameId) void lichess.openGame(ongoing.nowPlaying[0].gameId);
+            else window.CaissaExternalFairPlayGate?.clear?.();
             void refreshLichessHistory();
         }
     } catch (error) { model.lichessStatus = { connected: false }; renderLichessAccount(); handleError(error, 'Lichess account status is unavailable.'); }
@@ -435,8 +440,8 @@ function selectNetwork(network) {
         const selected = button.dataset.network === network;
         button.classList.toggle('selected', selected); button.setAttribute('aria-checked', String(selected));
     });
-    $('lichess-account-panel').hidden = network !== 'lichess';
-    $('lichess-fair-play-notice').hidden = network !== 'lichess' || model.lichessStatus?.connected !== true;
+    if ($('lichess-account-panel')) $('lichess-account-panel').hidden = network !== 'lichess';
+    if ($('lichess-fair-play-notice')) $('lichess-fair-play-notice').hidden = network !== 'lichess' || model.lichessStatus?.connected !== true;
     $('daily-control').hidden = network === 'lichess' || model.config?.capabilities?.dailyTournaments !== true;
     $('browse-tournaments').hidden = network === 'lichess';
     $('network-trust-note').innerHTML = network === 'lichess'
@@ -456,6 +461,7 @@ function selectNetwork(network) {
 }
 
 function renderLichessAccount() {
+    if (!$('lichess-account-title')) return;
     const connected = model.lichessStatus?.connected === true;
     const account = model.lichessStatus?.account;
     $('lichess-account-title').textContent = connected ? `${account.title ? account.title + ' ' : ''}${account.username}` : 'Connect your account';

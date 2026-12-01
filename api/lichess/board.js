@@ -6,6 +6,8 @@ import { lichessConnectConfig } from '../_lib/lichess-connect-config.js';
 import { decryptLichessSecret } from '../_lib/lichess-crypto.js';
 import { createLichessStore } from '../_lib/lichess-store.js';
 
+const BOARD_ACTIONS = new Set(['events', 'game-stream', 'seek', 'ongoing', 'challenge', 'move', 'resign', 'abort', 'draw', 'history']);
+
 export default async function handler(req, res, dependencies = {}) {
     const env = dependencies.env || process.env;
     const config = lichessConnectConfig(env);
@@ -16,6 +18,7 @@ export default async function handler(req, res, dependencies = {}) {
     const auth = await (dependencies.authenticate || authenticateRequest)(req);
     if (!auth.authenticated) return respondAuthFailure(res, auth);
     const action = String(req.query?.action || 'ongoing');
+    if (!BOARD_ACTIONS.has(action)) return res.status(405).json({ code: 'METHOD_NOT_ALLOWED' });
     const streaming = ['events', 'game-stream', 'seek'].includes(action);
     const rate = (dependencies.rateLimit || checkRateLimit)(auth.userId, {
         windowMs: 60_000, max: streaming ? 20 : 90, prefix: `caissa-lichess-board-${action}`

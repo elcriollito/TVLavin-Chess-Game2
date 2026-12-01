@@ -45,13 +45,43 @@ test('OAuth callback consumes state, exchanges PKCE, verifies account, and encry
     ];
     const req = { method: 'GET', query: { action: 'callback', state, code: 'CODE_12345678' }, headers: {} };
     const res = response();
-    await handler(req, res, { env, store, fetchImpl: async () => replies.shift() });
+    await handler(req, res, { env, store, authenticateBrowser: auth, fetchImpl: async () => replies.shift() });
     assert.equal(res.statusCode, 302);
     assert.match(res.location, /lichess=connected/u);
     assert.equal(saved.clerk_user_id, 'user_owner1');
     assert.equal(saved.lichess_user_id, 'alice');
     assert.equal(JSON.stringify(saved).includes('token_ABC12345'), false);
     assert.deepEqual(saved.profile.perfs.rapid, { rating: 1720, prov: false });
+});
+
+test('OAuth callback requires the same authenticated Clerk identity that started the link', async () => {
+    const state = 'C'.repeat(43);
+    let consumed = false, upstream = false;
+    const res = response();
+    await handler({ method: 'GET', query: { action: 'callback', state, code: 'CODE_12345678' }, headers: {} }, res, {
+        env,
+        authenticateBrowser: async () => ({ authenticated: true, userId: 'user_other2' }),
+        store: { consumeTransaction: async () => { consumed = true; return {
+            clerk_user_id: 'user_owner1', return_path: '/online?network=lichess'
+        }; } },
+        fetchImpl: async () => { upstream = true; }
+    });
+    assert.equal(consumed, true);
+    assert.equal(upstream, false);
+    assert.match(res.location, /lichess=identity_mismatch/u);
+});
+
+test('unauthenticated OAuth callback cannot consume a valid transaction', async () => {
+    const state = 'D'.repeat(43);
+    let consumed = false;
+    const res = response();
+    await handler({ method: 'GET', query: { action: 'callback', state, code: 'CODE_12345678' }, headers: {} }, res, {
+        env,
+        authenticateBrowser: async () => ({ authenticated: false, status: 401 }),
+        store: { consumeTransaction: async () => { consumed = true; } }
+    });
+    assert.equal(consumed, false);
+    assert.match(res.location, /lichess=auth_required/u);
 });
 
 test('invalid callback state fails before storage or upstream access', async () => {
@@ -62,4 +92,16 @@ test('invalid callback state fails before storage or upstream access', async () 
     });
     assert.equal(touched, false);
     assert.match(res.location, /lichess=invalid_state/u);
+});
+
+test('unknown connect actions are rejected before authentication or rate-limit allocation', async () => {
+    let touched = false;
+    const res = response();
+    await handler({ method: 'GET', query: { action: 'attacker-controlled-bucket' }, headers: {} }, res, {
+        env,
+        authenticate: async () => { touched = true; return { authenticated: true, userId: 'user_owner1' }; },
+        rateLimit: () => { touched = true; return { allowed: true }; }
+    });
+    assert.equal(res.statusCode, 405);
+    assert.equal(touched, false);
 });

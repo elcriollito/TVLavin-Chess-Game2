@@ -11,13 +11,19 @@ The native provider and its contracts are unchanged. External identities use the
 
 ## Security boundaries
 
-- Clerk authenticates the CAISSA owner before OAuth starts or any Board action is relayed.
+- Clerk authenticates the CAISSA owner before OAuth starts or any Board action is relayed. The callback independently re-authenticates the browser and must match the Clerk owner stored on the consumed transaction before token exchange, preventing cross-account linking.
 - OAuth state is 256-bit random, stored only as a SHA-256 hash, expires in ten minutes, and is consumed atomically before code exchange.
 - PKCE verifier and Lichess access token use AES-256-GCM with distinct identity-bound AAD. The encryption key is server-only.
 - One Lichess account has a database uniqueness constraint and cannot be linked to two CAISSA identities.
 - Tokens never enter browser responses, URLs, logs, analytics, or public Supabase roles.
 - Lichess calls use a fixed origin, validated identifiers, minimal scopes, an identifying User-Agent, sequential requests, and explicit 429 handling.
 - Disconnect revokes upstream first, then marks the local connection revoked.
+
+## Fair Play boundary
+
+An active-game marker is shared across same-origin tabs and refreshed from Lichess's authoritative ongoing-game and game-stream state. The common engine adapter rejects construction while that marker is active. Direct mentor explorer, opening database, endgame tablebase, scanner, Play V2, and legacy analysis entry points load the gate before their analysis services; non-engine explorer and tablebase requests also assert the gate. A completed/absent ongoing game clears the marker and restores post-game analysis.
+
+This is a CAISSA product control, not an anti-tamper guarantee: CAISSA cannot prevent a player from using another device, site, browser profile, or modified local client. Real-account Human QA remains mandatory before release.
 
 ## Required preview environment
 
