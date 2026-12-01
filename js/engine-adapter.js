@@ -205,6 +205,13 @@
         }
 
         start() {
+            try { window.CaissaExternalFairPlayGate?.assertAllowed?.(); }
+            catch (error) {
+                const denied = Promise.reject(error);
+                denied.catch(() => {});
+                this.notifyRuntimeUnavailable(error);
+                return denied;
+            }
             if (this.ready) return Promise.resolve(this);
             if (this.startPromise) return this.startPromise;
             this.startPromise = new Promise((resolve, reject) => {
