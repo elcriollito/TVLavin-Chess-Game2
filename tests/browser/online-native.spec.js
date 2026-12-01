@@ -295,8 +295,7 @@ test('disabled capabilities read as Casual and unavailable instead of internal c
     await expect(page.locator('#games-list')).toBeVisible();
     await page.getByRole('tab', { name: /Watch Games/ }).click();
     await expect(page.getByRole('heading', { name: 'Watch Games' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Open Games' })).toBeVisible();
-    await expect(page.locator('#games-open-unavailable')).toContainText('Public joinable games are not enabled in this version.');
+    await expect(page.getByRole('heading', { name: 'Open Games' })).toHaveCount(0);
     await page.getByRole('tab', { name: 'Lobby', exact: true }).click();
     await page.locator('.lobby-subtabs').getByRole('tab', { name: 'Tables / Offers' }).click();
     await expect(page.locator('#offers-status')).toHaveText('Unavailable');
@@ -921,7 +920,7 @@ test('outgoing invitation shows waiting, blocks duplicates, and null ratings ren
     }
 });
 
-test('Games uses three contextual subtabs and keeps Open Games independent', async ({ page }) => {
+test('Games uses three contextual subtabs and scopes open challenges to Daily Games', async ({ page }) => {
     const harness = harnesses.get(page);
     harness.state.recentGames = [completedGame()];
     await page.goto('/online');
@@ -939,8 +938,7 @@ test('Games uses three contextual subtabs and keeps Open Games independent', asy
     await expect(gameTabs.getByRole('tab', { name: /Watch Games/ })).toBeFocused();
     await expect(gameTabs.getByRole('tab', { name: /Watch Games/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('heading', { name: 'Watch Games' })).toBeVisible();
-    await expect(page.locator('#games-open')).toBeVisible();
-    await expect(page.locator('#games-open')).toContainText('Public joinable games are not enabled in this version.');
+    await expect(page.locator('#games-open')).toHaveCount(0);
     await expect(page.locator('#panel-games')).not.toContainText('YOUR BOARD');
 });
 
@@ -969,7 +967,7 @@ test('reference composition keeps New Game, Games, and Lobby Players visually co
 
     await page.getByRole('tab', { name: 'Games', exact: true }).click();
     await expect(page.locator('.games-subtabs [role="tab"]')).toHaveCount(3);
-    await expect(page.locator('#games-open')).toBeVisible();
+    await expect(page.locator('#games-open')).toHaveCount(0);
     if (process.env.CAISSA_CAPTURE_ONLINE_REFERENCE === '1') {
         await page.screenshot({ path: 'test-results/online-reference-games-1440x900.png', fullPage: true });
     }

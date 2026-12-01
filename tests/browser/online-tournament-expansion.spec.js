@@ -447,7 +447,22 @@ test('a member posts and cancels a seven-day offer and accepts an open seat', as
     harness.state.daily.offers = [];
     await page.goto('/online');
     const composer = page.locator('#daily-offer-composer');
-    await composer.locator('summary').click();
+    const tile = page.locator('#time-controls #daily-control');
+    const custom = page.locator('[data-control="custom"]');
+    for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 850 });
+        await expect(tile).toBeVisible();
+        const dailyBox = await tile.boundingBox();
+        const customBox = await custom.boundingBox();
+        expect(dailyBox.y).toBeCloseTo(customBox.y, 0);
+        expect(dailyBox.x).toBeGreaterThan(customBox.x);
+    }
+    await tile.click();
+    await expect(page.locator('#find-game')).toBeHidden();
+    await custom.click();
+    await expect(composer).toBeHidden();
+    await expect(page.locator('#custom-clock')).toBeVisible();
+    await tile.click();
     await expect(composer.getByLabel('Days per move')).toHaveValue('7');
     await composer.getByRole('button', { name: 'Post unrated challenge' }).click();
     const panel = page.locator('#lobby-panel-offers');
@@ -455,19 +470,27 @@ test('a member posts and cancels a seven-day offer and accepts an open seat', as
     await expect(rows.first()).toContainText('You');
     await expect(rows.first()).toContainText('7 days/move');
     expect(harness.commands.find(command => command.eventType === 'daily.offer.create').payload.daysPerMove).toBe(7);
-    await panel.getByRole('button', { name: 'Cancel' }).click();
-    await expect(panel).toContainText('No open offers');
+    const daily = page.locator('#games-panel-daily');
+    await page.locator('#tab-games').click();
+    await expect(daily).toContainText('You');
+    await expect(daily.getByText('No Daily games')).toHaveCount(0);
+    await daily.getByRole('button', { name: 'Cancel' }).click();
+    await expect(daily.getByText('No Daily games')).toBeVisible();
     harness.state.daily.liveQueue = [{ id: weeklyId, displayName: 'BlitzKnight', rating: 1520,
         baseMs: 300000, incrementMs: 0, rated: false }];
     harness.state.daily.offers = [{ id: gameId, displayName: 'DailyKnight', rating: 1500, mine: false, daysPerMove: 7 }];
     await page.goto('/online?games=daily');
-    await page.getByRole('button', { name: 'Browse Daily offers' }).click();
+    await expect(daily).toContainText('DailyKnight');
+    await expect(daily).not.toContainText('BlitzKnight');
+    await page.locator('#tab-lobby').click();
+    await page.locator('#lobby-tab-offers').click();
     await expect(rows).toHaveCount(2);
     await expect(rows.first()).toContainText('BlitzKnight15205+0Live');
     await expect(rows.nth(1)).toContainText('DailyKnight15007 days/moveDaily');
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(panel.getByRole('button', { name: 'Join' })).toBeInViewport();
-    await panel.getByRole('button', { name: 'Join' }).click();
+    await page.locator('#tab-games').click();
+    await daily.getByRole('button', { name: 'Join' }).click();
     await expect(page.locator('#workspace-title')).toContainText('Playing Opponent');
 });
 

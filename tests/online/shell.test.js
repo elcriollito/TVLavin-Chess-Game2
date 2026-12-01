@@ -52,7 +52,7 @@ test('visitor board stays visible and sign-in is an explicit dialog action', () 
 test('player-facing panel copy follows enabled capabilities without internal diagnostics', () => {
     assert.doesNotMatch(html, /Protocol 1\.0\.0|private-game contract|feature flag|service flag/i);
     assert.match(html, /id="game-mode-label">Casual/);
-    assert.match(html, /Public joinable games are not enabled in this version/);
+    assert.doesNotMatch(html, /Browse Daily offers|id="games-open"/);
     assert.match(html, /id="workspace-foot-context">Private, server-verified games/);
 });
 
@@ -115,7 +115,7 @@ test('turn status is screen-reader only while clocks retain the visual turn sign
     assert.match(css, /\.sr-only\{/);
 });
 
-test('Games presents three contextual tabs and keeps Open Games independent', () => {
+test('Games presents three contextual tabs and lists Daily offers inside Daily Games', () => {
     assert.match(html, /class="games-subtabs"[^>]*role="tablist"/);
     assert.match(html, /data-games-tab="daily"[^>]*>Daily Games[\s\S]*Coming soon/);
     assert.match(html, /data-games-tab="history"[^>]*>Game History/);
@@ -123,9 +123,9 @@ test('Games presents three contextual tabs and keeps Open Games independent', ()
     assert.match(html, /data-games-panel="daily"/);
     assert.match(html, /data-games-panel="history" hidden/);
     assert.match(html, /data-games-panel="watch" hidden/);
-    assert.match(html, /id="open-games-title">Open Games/);
+    assert.match(html, /id="games-panel-daily"[^>]*>\s*<div id="games-daily-offers"/);
     assert.match(html, /id="games-list"/);
-    assert.match(html, /Public joinable games are not enabled in this version/);
+    assert.doesNotMatch(html, /Browse Daily offers|id="games-open"/);
     assert.match(css, /\.games-subtabs\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
     assert.doesNotMatch(html, /class="games-column/);
     assert.doesNotMatch(html, /YOUR BOARD/);
