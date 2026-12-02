@@ -30,6 +30,8 @@ let board;
 let provider;
 let clockTimer;
 let pendingTimer;
+let renderedGameId = null;
+let renderedMoves = '';
 
 function message(value = '') { $('lichess-message').textContent = value; }
 
@@ -179,7 +181,7 @@ function renderHistory() {
         if (game.pgn) {
             const analyze = button('Analyze Game', () => analyzeGame(game));
             analyze.disabled = Boolean(gate?.isBlocked());
-            actions.unshift(button('PGN', () => downloadPgn(game)), analyze);
+            actions.unshift(button('Download PGN', () => downloadPgn(game)), analyze);
         }
         const timestamp = game.finished_at || game.started_at;
         const date = timestamp ? new Date(timestamp).toLocaleDateString() : null;
@@ -220,8 +222,60 @@ function renderGameStatus() {
             ? !model.streamReady ? 'Reconnecting to the game…' : model.pending ? 'Waiting for Lichess to confirm your move…'
                 : game.turn === game.playerColor ? 'Your turn' : 'Opponent’s turn'
             : game.status === 'aborted' ? 'Game aborted' : `Game ended · ${game.result}`;
+    const phase = game?.status || (model.selected ? 'loading' : 'idle');
+    $('game-workspace').dataset.gamePhase = phase;
+    $('workspace-title').textContent = {
+        idle: 'Find a game', loading: 'Opening game…',
+        active: game?.pool === 'correspondence' ? 'Correspondence game' : 'Live game',
+        completed: 'Game completed', aborted: 'Game aborted'
+    }[phase];
+    $('pgn-pending').hidden = phase !== 'active';
+    renderReviewActions();
     renderControls();
     renderClock();
+}
+
+function renderReviewActions() {
+    const game = model.game;
+    const completed = game?.status === 'completed' && validId(game.id);
+    const blocked = completed && gate?.isBlocked();
+    $('game-review-actions').hidden = !completed;
+    $('analyze-current-game').disabled = Boolean(blocked);
+    $('review-blocked').hidden = !blocked;
+    if (completed) $('view-current-lichess').href = `https://lichess.org/${game.id}`;
+    else $('view-current-lichess').removeAttribute('href');
+}
+
+function renderMoves(game) {
+    const moves = game?.moves || [];
+    const id = game?.id ?? null;
+    const notation = moves.map(move => move.uci).join(' ');
+    if (id === renderedGameId && notation === renderedMoves) return;
+
+    const scroll = $('moves-scroll');
+    const atEnd = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight <= 12;
+    const followMoves = id !== renderedGameId || atEnd;
+    renderedGameId = id;
+    renderedMoves = notation;
+    $('moves-empty').hidden = moves.length > 0;
+    scroll.hidden = moves.length === 0;
+
+    const initial = game?.initial_fen?.split(' ') || [];
+    const offset = initial[1] === 'b' ? 1 : 0;
+    const startNumber = Number(initial[5]) || 1;
+    const rows = [];
+    for (let ply = moves.length ? -offset : 0; ply < moves.length; ply += 2) {
+        const row = document.createElement('tr');
+        const number = document.createElement('th');
+        number.scope = 'row';
+        number.textContent = `${startNumber + rows.length}.`;
+        row.append(number);
+        row.insertCell().textContent = moves[ply]?.san || '—';
+        row.insertCell().textContent = moves[ply + 1]?.san || '—';
+        rows.push(row);
+    }
+    $('move-list').replaceChildren(...rows);
+    if (followMoves) scroll.scrollTop = scroll.scrollHeight;
 }
 
 function renderBoard(animate = false) {
@@ -239,14 +293,7 @@ function renderBoard(animate = false) {
     const moves = game?.moves || [];
     const latest = moves.at(-1);
     board.highlightSquares(latest ? [{ square: latest.from, type: 'last' }, { square: latest.to, type: 'last' }] : []);
-    $('moves').hidden = !game;
-    const entries = [];
-    for (let i = 0; i < moves.length; i += 2) {
-        const li = document.createElement('li');
-        li.textContent = `${i / 2 + 1}. ${moves[i].san}${moves[i + 1] ? ` ${moves[i + 1].san}` : ''}`;
-        entries.push(li);
-    }
-    $('move-list').replaceChildren(...entries);
+    renderMoves(game);
     renderGameStatus();
 }
 
@@ -502,6 +549,26 @@ function downloadPgn(game) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function reviewCurrentGame(action) {
+    const game = model.game;
+    if (game?.status !== 'completed' || !validId(game.id)) return;
+    const saved = model.history.find(record => record.external_game_id === game.id && record.pgn);
+    if (saved) return action(saved);
+    try {
+        // The official history export can arrive after the terminal Board API snapshot.
+        const chess = new Chess(game.initial_fen);
+        for (const move of game.moves) chess.move(move);
+        const player = name => name.replace(/["\\\r\n]/gu, ' ');
+        chess.setHeader('White', player(game.white_display_name));
+        chess.setHeader('Black', player(game.black_display_name));
+        chess.setHeader('Site', `https://lichess.org/${game.id}`);
+        chess.setHeader('Result', game.result);
+        action({ external_game_id: game.id, pgn: chess.pgn(), result: game.result, player_color: game.playerColor });
+    } catch {
+        message('PGN is unavailable for this game right now.');
+    }
+}
+
 function analyzeGame(game) {
     try {
         gate.assertAllowed();
@@ -650,7 +717,12 @@ async function boot() {
     $('resign').addEventListener('click', () => {
         if (window.confirm('Resign this Lichess game?')) void gameCommand('resign');
     });
-    window.addEventListener('caissa:external-fair-play', renderHistory);
+    $('download-current-pgn').addEventListener('click', () => reviewCurrentGame(downloadPgn));
+    $('analyze-current-game').addEventListener('click', () => reviewCurrentGame(analyzeGame));
+    window.addEventListener('caissa:external-fair-play', () => {
+        renderReviewActions();
+        renderHistory();
+    });
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden && model.account) {
             void refreshOngoing();

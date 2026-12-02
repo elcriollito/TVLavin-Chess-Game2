@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 const liveGame = { gameId: 'AbCd1234', speed: 'rapid', variant: { key: 'standard' }, isMyTurn: true, opponent: { username: 'LiveRival' } };
 const dailyGame = { gameId: 'Daily123', speed: 'correspondence', variant: { key: 'standard' }, isMyTurn: false, opponent: { username: 'DailyRival' } };
@@ -239,7 +241,8 @@ test('two tabs share one stream, play on a dedicated board and release Fair Play
     await page.getByRole('tab', { name: 'Game History' }).click();
     await expect(page.locator('#history-list')).toContainText('HistoryRival');
     await expect(page.locator('#history-list')).not.toContainText('NativeRival');
-    await expect(page.getByRole('button', { name: 'Analyze Game' })).toBeDisabled();
+    const historyAnalyze = page.locator('#history-list').getByRole('button', { name: 'Analyze Game' });
+    await expect(historyAnalyze).toBeDisabled();
 
     const native = await context.newPage();
     await native.goto('/online');
@@ -259,14 +262,16 @@ test('two tabs share one stream, play on a dedicated board and release Fair Play
     data.games = [dailyGame];
     await push(page, liveGame.gameId, state('e2e4 e7e5', 'mate'));
     await expect(follower.locator('#game-status')).toContainText('Game ended');
+    await expect(page.locator('#analyze-current-game')).toBeDisabled();
     await expect(analyze.locator('html')).toHaveAttribute('data-external-fair-play-blocked', 'true');
     data.games = [];
     await push(page, 'events', { type: 'gameFinish', game: { id: dailyGame.gameId, speed: 'correspondence' } });
     await expect(analyze.locator('html')).not.toHaveAttribute('data-external-fair-play-blocked', 'true');
-    await expect(page.getByRole('button', { name: 'Analyze Game' })).toBeEnabled();
+    await expect(historyAnalyze).toBeEnabled();
+    await expect(page.locator('#analyze-current-game')).toBeEnabled();
 
     const handoff = page.waitForURL(/\/analyze\?handoff=[A-Za-z0-9_-]+$/);
-    await page.getByRole('button', { name: 'Analyze Game' }).click();
+    await historyAnalyze.click();
     await handoff;
     const stored = await page.evaluate(() => {
         const token = new URL(location.href).searchParams.get('handoff');
@@ -275,6 +280,81 @@ test('two tabs share one stream, play on a dedicated board and release Fair Play
     expect(stored.payload).toMatchObject({ pgn: completed.pgn, mode: 'human-online', recordStatus: 'completed' });
     expect(stored.source).toBe('lichess');
 });
+
+for (const [device, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
+    test(`Moves and PGN stay with the workspace through game states on ${device}`, async ({ page, context }, testInfo) => {
+        const data = await fixture(context, { games: [liveGame] });
+        await page.setViewportSize(viewport);
+        const capture = async phase => {
+            const target = process.env.CAISSA_LICHESS_UI_EVIDENCE_DIR;
+            if (target && testInfo.project.name === 'chromium') {
+                if (device === 'mobile' && phase === 'completed') {
+                    await page.locator('#game-review-actions').scrollIntoViewIfNeeded();
+                }
+                await page.screenshot({ path: join(target, `${device}-${phase}.png`), animations: 'disabled' });
+            }
+        };
+        const section = page.locator('#game-workspace #moves');
+        await page.goto('/lichess');
+        await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+        await waitStream(page, 'events');
+        await expect(section.getByText('Moves will appear here during the game.')).toBeVisible();
+        await expect(page.locator('.lc-play #moves')).toHaveCount(0);
+        await expect(section.getByRole('button', { name: 'Download PGN' })).toBeHidden();
+        await capture('ready');
+
+        await page.getByRole('tab', { name: 'Games', exact: true }).click();
+        await page.locator('#live-games').getByRole('button', { name: 'Resume Game' }).click();
+        await waitStream(page, liveGame.gameId);
+        const opening = 'e2e4 e7e5 f1c4 b8c6 d1h5 g8f6';
+        await push(page, liveGame.gameId, full(liveGame, opening));
+        await expect(page.getByRole('heading', { name: 'Live game', exact: true })).toBeVisible();
+        const moveRows = section.locator('#move-list tr');
+        await expect(moveRows).toHaveCount(3);
+        await expect(moveRows.last().locator('td')).toHaveText(['Qh5', 'Nf6']);
+        await expect(section.getByRole('button', { name: 'Offer draw' })).toBeVisible();
+        await expect(section.getByText('PGN available after the game.')).toBeVisible();
+        await expect(section.getByRole('button', { name: 'Download PGN' })).toBeHidden();
+        if (device === 'mobile') {
+            const status = await page.locator('#game-status').boundingBox();
+            const actions = await section.locator('#game-actions').boundingBox();
+            const moves = await section.locator('#moves-scroll').boundingBox();
+            expect(status.y + status.height).toBeLessThan(actions.y);
+            expect(actions.y + actions.height).toBeLessThan(moves.y);
+        }
+        await capture('playing');
+
+        const extended = opening + ' b1c3 a7a6' + ' c3b1 f6g8 b1c3 g8f6'.repeat(8);
+        await push(page, liveGame.gameId, state(extended));
+        await expect(moveRows).toHaveCount(20);
+        const scroll = section.locator('#moves-scroll');
+        expect(await scroll.evaluate(element => element.scrollHeight > element.clientHeight && element.scrollTop > 0)).toBe(true);
+        await scroll.evaluate(element => { element.scrollTop = 0; });
+        await push(page, liveGame.gameId, state(extended + ' c3b1 f6g8'));
+        await expect(moveRows).toHaveCount(21);
+        expect(await scroll.evaluate(element => element.scrollTop)).toBe(0);
+
+        data.games = [];
+        await push(page, liveGame.gameId, state(opening + ' h5f7', 'mate'));
+        await expect(page.getByRole('heading', { name: 'Game completed', exact: true })).toBeVisible();
+        await expect(moveRows.last().locator('td')).toHaveText(['Qxf7#', '—']);
+        await expect(section.getByRole('button', { name: 'Offer draw' })).toBeHidden();
+        await expect(section.getByRole('link', { name: 'View on Lichess' })).toHaveAttribute('href', 'https://lichess.org/AbCd1234');
+        const download = await Promise.all([
+            page.waitForEvent('download'), section.getByRole('button', { name: 'Download PGN' }).click()
+        ]).then(([entry]) => entry);
+        expect(download.suggestedFilename()).toBe('lichess-AbCd1234.pgn');
+        const pgn = await readFile(await download.path(), 'utf8');
+        expect(pgn).toContain('[Result "1-0"]');
+        expect(pgn).toContain('4. Qxf7# 1-0');
+        await capture('completed');
+
+        await Promise.all([
+            page.waitForURL(/\/analyze\?handoff=[A-Za-z0-9_-]+$/),
+            section.getByRole('button', { name: 'Analyze Game' }).click()
+        ]);
+    });
+}
 
 for (const viewport of [
     { label: 'desktop', width: 1440, height: 900 },
@@ -297,7 +377,16 @@ for (const viewport of [
             .not.toBe(await grid.nth(1).evaluate(square => getComputedStyle(square).backgroundColor));
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
         if (viewport.width <= 760) expect(board.y + board.height).toBeLessThan(workspace.y);
-        else expect(board.x + board.width).toBeLessThan(workspace.x);
+        else {
+            expect(board.x + board.width).toBeLessThan(workspace.x);
+            const play = await page.locator('.lc-play').boundingBox();
+            expect(play.width / (play.width + workspace.width)).toBeCloseTo(.6, 2);
+            if (viewport.label === 'desktop' || viewport.label === 'laptop') {
+                const bottomClock = await page.locator('#bottom-clock').boundingBox();
+                expect(bottomClock.y + bottomClock.height).toBeLessThanOrEqual(viewport.height);
+            }
+            if (viewport.label === 'desktop') expect(board.width).toBeGreaterThan(620);
+        }
         if (viewport.label === 'desktop' || viewport.label === 'phone') {
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
         }
