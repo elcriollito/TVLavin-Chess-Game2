@@ -109,7 +109,7 @@ test('OAuth callback posts with the loaded Clerk session, cleans the URL and pre
     expect(request.postDataJSON()).toEqual({ state: oauthState, error: 'access_denied', code: null });
     await expect(page).toHaveURL(/\/lichess$/);
     await expect(page.locator('#lichess-message')).toHaveText('Lichess authorization was cancelled.');
-    await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+    await expect(page.locator('#connection-state')).toHaveText('Connected');
     await page.reload();
     await expect(page.getByRole('link', { name: '@QAUser ↗' })).toHaveAttribute('href', 'https://lichess.org/@/QAUser');
     await page.getByRole('button', { name: 'Disconnect' }).click();
@@ -147,9 +147,9 @@ test('OAuth return waits for Clerk restoration and confirms the linked account a
     expect(submissions).toBe(0);
     await page.evaluate(() => window.qaRestoreClerk());
     await expect(page.locator('#lichess-message')).toHaveText('Your Lichess account is connected.');
-    await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+    await expect(page.locator('#connection-state')).toHaveText('Connected');
     await page.reload();
-    await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+    await expect(page.locator('#connection-state')).toHaveText('Connected');
     expect(submissions).toBe(1);
 });
 
@@ -174,7 +174,8 @@ test('OAuth return without a restored Clerk session offers a recovery message an
 test('the flag controls desktop and mobile Lichess entry points', async ({ page, context }) => {
     const data = await fixture(context, { enabled: false });
     await page.goto('/lichess');
-    await expect(page.locator('#connection-state')).toHaveText('Lichess Connect is unavailable');
+    await expect(page.locator('#lichess-unavailable')).toContainText('Lichess Connect is unavailable.');
+    await expect(page.locator('#lichess-unavailable')).toBeVisible();
     await expect(page.locator('#lichess-board')).toBeHidden();
     await page.goto('/play-hub');
     await expect(page.getByRole('link', { name: /FICS/ })).toBeVisible();
@@ -324,7 +325,7 @@ for (const [device, viewport] of [['desktop', { width: 1440, height: 900 }], ['m
         };
         const section = page.locator('#game-workspace #moves');
         await page.goto('/lichess');
-        await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+        await expect(page.locator('#connection-state')).toHaveText('Connected');
         await waitStream(page, 'events');
         await expect(page.locator('#moves-panel')).toBeHidden();
         await expect(page.locator('#game-status')).toBeHidden();
@@ -416,20 +417,49 @@ for (const [device, viewport] of [['desktop', { width: 1440, height: 900 }], ['m
 }
 
 for (const viewport of [
-    { label: 'desktop', width: 1440, height: 900 },
+    { label: '1366×768', width: 1366, height: 768, previousBoard: 511 },
+    { label: '1440×900', width: 1440, height: 900, previousBoard: 643 },
+    { label: '1536×864', width: 1536, height: 864, previousBoard: 607 },
+    { label: '1920×1080', width: 1920, height: 1080, previousBoard: 698 },
     { label: 'laptop', width: 1024, height: 768 },
     { label: 'tablet', width: 768, height: 1024 },
     { label: 'phone', width: 390, height: 844 }
 ]) {
-    test(`board-first layout stays square on ${viewport.label}`, async ({ page, context }) => {
-        await fixture(context);
+    test(`compact header and square board on ${viewport.label}`, async ({ page, context }) => {
+        await fixture(context, { games: [liveGame] });
         await page.setViewportSize(viewport);
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         await page.goto('/lichess');
-        await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+        const header = page.getByRole('banner');
+        const heading = page.getByRole('heading', { level: 1 });
+        await expect(heading).toHaveCount(1);
+        await expect(header.getByRole('heading', { level: 1 })).toHaveText('CAISSA Lichess Connect');
+        await expect(header.getByRole('navigation').getByRole('link')).toHaveText(['CAISSA Online', 'FICS', 'Home']);
+        const home = header.getByRole('link', { name: 'Home', exact: true });
+        await expect(home).toHaveAttribute('href', '/');
+        await home.focus();
+        await expect(home).toBeFocused();
+        await expect(header.getByRole('status')).toHaveCount(0);
+        await expect(page.locator('#new-panel #connection-state')).toHaveText('Connected');
+        await expect(page.locator('#new-panel').getByRole('link', { name: /@QAUser/ }))
+            .toHaveAttribute('href', 'https://lichess.org/@/QAUser');
+        const description = header.getByText('Play on the Lichess network using the CAISSA chess interface.');
+        if (viewport.width > 1050) await expect(description).toBeVisible();
+        else await expect(description).toBeHidden();
+        await waitStream(page, 'events');
+        await page.getByRole('tab', { name: 'Games', exact: true }).click();
+        await page.locator('#live-games').getByRole('button', { name: 'Resume Game' }).click();
+        await waitStream(page, liveGame.gameId);
+        await push(page, liveGame.gameId, full(liveGame, 'e2e4 e7e5'));
+        await expect(page.locator('#top-player')).toContainText('LiveRival');
         const board = await page.locator('#lichess-board').boundingBox();
+        const play = await page.locator('.lc-play').boundingBox();
         const workspace = await page.locator('.lc-workspace').boundingBox();
+        const headerBox = await header.boundingBox();
+        const topClock = await page.locator('#top-clock').boundingBox();
+        const bottomClock = await page.locator('#bottom-clock').boundingBox();
+        expect(play.y - (headerBox.y + headerBox.height)).toBeCloseTo(10, 0);
         expect(Math.abs(board.width - board.height)).toBeLessThan(2);
         const grid = page.locator('#lichess-board [role="gridcell"]');
         expect(await grid.nth(0).evaluate(square => getComputedStyle(square).backgroundColor))
@@ -444,18 +474,22 @@ for (const viewport of [
             expect(bounds.x + bounds.width).toBeLessThanOrEqual(workspace.x + workspace.width);
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
         }
-        if (viewport.width <= 760) expect(board.y + board.height).toBeLessThan(workspace.y);
+        if (viewport.width <= 760) expect(bottomClock.y + bottomClock.height).toBeLessThan(workspace.y);
         else {
             expect(board.x + board.width).toBeLessThan(workspace.x);
-            const play = await page.locator('.lc-play').boundingBox();
+            expect(play.y).toBeCloseTo(workspace.y, 1);
+            expect(play.height).toBeCloseTo(workspace.height, 1);
             expect(play.width / (play.width + workspace.width)).toBeCloseTo(.6, 2);
-            if (viewport.label === 'desktop' || viewport.label === 'laptop') {
-                const bottomClock = await page.locator('#bottom-clock').boundingBox();
-                expect(bottomClock.y + bottomClock.height).toBeLessThanOrEqual(viewport.height);
+            if (viewport.previousBoard) {
+                expect(board.width).toBeGreaterThan(viewport.previousBoard);
+                const bottomGap = viewport.height - play.y - play.height;
+                expect(bottomGap).toBeGreaterThanOrEqual(0);
+                expect(bottomGap).toBeLessThanOrEqual(16);
             }
-            if (viewport.label === 'desktop') expect(board.width).toBeGreaterThan(620);
         }
-        if (viewport.label === 'desktop' || viewport.label === 'phone') {
+        expect(topClock.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
+        expect(bottomClock.y + bottomClock.height).toBeLessThanOrEqual(viewport.height);
+        if (viewport.label === '1440×900' || viewport.label === 'phone') {
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
         }
         expect(errors).toEqual([]);
@@ -471,7 +505,8 @@ for (const [device, project] of [['iPhone 13', 'webkit'], ['Pixel 7', 'chromium'
             await fixture(context);
             const page = await context.newPage();
             await page.goto('/lichess');
-            await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+            await expect(page.locator('#connection-state')).toHaveText('Connected');
+            await expect(page.getByRole('banner').getByRole('link', { name: 'Home', exact: true })).toBeVisible();
             for (const tab of await page.getByRole('tab').all()) {
                 await tab.tap();
                 await expect(tab).toHaveAttribute('aria-selected', 'true');

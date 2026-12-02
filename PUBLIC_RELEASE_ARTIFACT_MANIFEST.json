@@ -1748,7 +1748,7 @@
     },
     {
       "path": "css/lichess-connect.css",
-      "sha256": "153703a3cc928fa896d8bb9162d71a9f23abf996642960b50338c1f7e742feda"
+      "sha256": "bb0e5554c420ab878149c22d242e829d1485f179f9a2730da00975f42ce6b675"
     },
     {
       "path": "css/lichess-tv.css",
@@ -2808,7 +2808,7 @@
     },
     {
       "path": "js/lichess/lichess-page.js",
-      "sha256": "d9a8c586e76661b06f4fb4c4e2512609c3318bd16e68b90dc86b7433f734240a"
+      "sha256": "7681da25e880b46d93cbca172de279232f34c22927ce265462bed869dcc7b0e4"
     },
     {
       "path": "js/lichess/lichess-provider.js",
@@ -4216,7 +4216,7 @@
     },
     {
       "path": "lichess.html",
-      "sha256": "d748afe41d5c39bfa04a63287727e601f822d7e9c70fffdb4f6a389926c7f437"
+      "sha256": "bb55bb6684eeb21ec7c3fa2a66cd4dc5460c647f3f515eab8efe7a1062ff542c"
     },
     {
       "path": "live-blitz.html",

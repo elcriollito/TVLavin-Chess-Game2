@@ -10,6 +10,12 @@
     --lc-muted: #b3bfb4;
     --lc-gold: #ebc879;
     --lc-green: #a2c578;
+    --lc-gutter: clamp(.75rem, 3vw, 1.75rem);
+    --lc-header-height: 3.25rem;
+    --lc-room-inset: .625rem;
+    --lc-column-gap: clamp(.8rem, 2vw, 1.4rem);
+    --lc-board-gap: .4rem;
+    --lc-player-height: 2.65rem;
     margin: 0;
     background: radial-gradient(ellipse at 35% 7%, #18281e, var(--lc-bg) 48rem);
     color: var(--lc-text);
@@ -19,29 +25,33 @@
 .lichess-page *, .lichess-page *::before, .lichess-page *::after { box-sizing: border-box; }
 .lichess-page a { color: var(--lc-gold); text-underline-offset: .2em; }
 .lc-header { border-bottom: 1px solid var(--lc-border); background: #0d1712; }
-.lc-header nav, .lc-main { max-width: 1280px; margin-inline: auto; padding-inline: clamp(.75rem, 3vw, 1.75rem); }
-.lc-header nav { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem 1.25rem; min-height: 3.25rem; padding-block: .45rem; }
-.lc-header a { text-decoration: none; font-size: .875rem; }
+.lc-header-inner, .lc-main { margin-inline: auto; padding-inline: var(--lc-gutter); }
+.lc-header-inner {
+    display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    align-items: center; gap: 1rem;
+    min-height: calc(var(--lc-header-height) - 1px); padding-block: .35rem;
+}
+.lc-brand { margin: 0; font: 600 clamp(1.15rem, 2vw, 1.32rem)/1.2 Georgia, serif; }
+.lc-brand span { color: var(--lc-gold); }
+.lc-description { grid-column: 2; margin: 0; color: var(--lc-muted); font-size: .875rem; white-space: nowrap; }
+.lc-header nav { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: clamp(.5rem, 1.3vw, 1.25rem); }
+.lc-header a { display: inline-flex; align-items: center; min-height: 2.35rem; text-decoration: none; white-space: nowrap; font-size: .875rem; }
 .lc-header a:hover { text-decoration: underline; }
-.lc-header .lc-brand { margin-right: auto; font-weight: 800; letter-spacing: .08em; }
-.lc-brand span { color: var(--lc-muted); font-weight: 500; letter-spacing: 0; }
-.lc-title { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; justify-content: space-between; margin: .65rem auto .7rem; }
-.lc-title h1 { margin: 0; font: 600 clamp(1.55rem, 3.5vw, 2rem)/1.18 Georgia, serif; }
-.lc-title p { margin: .25rem 0 0; color: var(--lc-muted); font-size: .935rem; }
-.lc-title .lc-pill { margin: 0; border: 1px solid var(--lc-border); border-radius: 999px; padding: .3rem .8rem; font-size: .83rem; }
+.lc-header .lc-home { padding-inline: .65rem; border: 1px solid var(--lc-border); border-radius: .45rem; background: var(--lc-panel); }
+.lc-main { padding-block: var(--lc-room-inset); }
 .lc-layout {
     display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: clamp(.8rem, 2vw, 1.4rem); margin: 0 auto;
+    gap: var(--lc-column-gap); margin: 0 auto;
 }
 .lc-play, .lc-workspace { background: var(--lc-panel); border: 1px solid var(--lc-border); border-radius: .8rem; min-width: 0; }
-.lc-play { display: grid; gap: .4rem; padding: clamp(.4rem, 1.2vw, .65rem); }
+.lc-play { display: grid; gap: var(--lc-board-gap); padding: clamp(.4rem, 1.2vw, .65rem); }
 #lichess-board {
     --light-square: #e1dec3;
     --dark-square: #607c6a;
     width: 100%; aspect-ratio: 1; position: relative;
 }
 .lc-player {
-    min-height: 2.65rem; display: flex; justify-content: space-between; align-items: center;
+    min-height: var(--lc-player-height); display: flex; justify-content: space-between; align-items: center;
     gap: .6rem; padding: .25rem .45rem .25rem .65rem; background: #1b2a21; border-radius: .35rem;
 }
 .lc-player > span:first-child { overflow-wrap: anywhere; font-weight: 650; }
@@ -53,6 +63,7 @@
 .lc-clock.is-running { background: var(--lc-green); }
 .lc-game-status { color: var(--lc-muted); font-size: .9rem; margin: 0; padding: .2rem .55rem; min-height: 1.5em; }
 .lc-actions, .lc-account { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.lc-account .lc-account-status { margin: 0; }
 .lc-workspace { display: flex; flex-direction: column; }
 .lc-workspace-title { margin: 0; padding: .85rem .95rem .25rem; font: 600 1.5rem/1.2 Georgia, serif; }
 .lc-workspace-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
@@ -110,17 +121,30 @@
 .lc-row p { margin: .15rem 0 .4rem; }
 .lc-workspace-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .6rem .95rem; border-top: 1px solid var(--lc-border); font-size: .83rem; }
 .lc-message { padding-bottom: .5rem; min-height: 1.5rem; color: var(--lc-gold); }
-.lc-message:empty { padding: 0; min-height: 0; }
+.lc-message:empty { margin: 0; padding: 0; min-height: 0; }
 .lichess-page dialog { max-width: calc(100% - 2rem); color: var(--lc-text); background: var(--lc-panel); border: 1px solid var(--lc-gold); border-radius: .6rem; }
 .lichess-page dialog::backdrop { background: #000a; }
 @media (min-width: 761px) {
-    .lc-layout, .lc-title { max-width: max(51rem, calc(166.67svh - 23rem)); }
+    .lichess-page {
+        /* The 60% column contains the square board, two player rows, and the in-game status. */
+        --lc-board-column-height: calc(100svh - var(--lc-header-height) - 2 * var(--lc-room-inset));
+        --lc-board-rows: calc(2 * var(--lc-player-height) + 3 * var(--lc-board-gap) + 2rem);
+        --lc-room-width: calc((var(--lc-board-column-height) - var(--lc-board-rows)) / .6 + var(--lc-column-gap));
+    }
+    .lc-layout { max-width: max(40rem, var(--lc-room-width)); }
+    .lc-header-inner { max-width: max(61rem, calc(var(--lc-room-width) + 2 * var(--lc-gutter))); }
     .lc-workspace { contain: size; }
     .lc-workspace-body { overflow: auto; }
 }
+@media (max-width: 1050px) {
+    .lc-description { display: none; }
+}
 @media (max-width: 760px) {
     .lc-layout { grid-template-columns: minmax(0, 1fr); }
-    .lc-title { margin-top: .85rem; }
     .lc-moves-scroll { max-height: min(13rem, 38vh); }
 }
-@media (max-width: 405px) { .lc-brand span { display: none; } }
+@media (max-width: 500px) {
+    .lc-header-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .75rem; }
+    .lc-header nav { margin-inline-start: auto; }
+    .lc-header a { min-height: 2.15rem; }
+}

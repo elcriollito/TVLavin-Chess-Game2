@@ -125,7 +125,7 @@ function setTab(tab, focus = false) {
 
 function renderAccount() {
     const connected = Boolean(model.account);
-    $('connection-state').textContent = connected ? `Connected as ${model.account.username}` : 'Lichess disconnected';
+    $('connection-state').textContent = connected ? 'Connected' : 'Lichess disconnected';
     $('sign-in').hidden = Boolean(model.userId);
     $('connect').hidden = !model.userId || connected;
     $('profile').hidden = $('disconnect').hidden = $('match-form').hidden = !connected;
@@ -724,7 +724,6 @@ async function boot() {
         if (response.ok) config = await response.json();
     } catch { /* The dedicated product is unavailable. */ }
     if (!config?.enabled) {
-        $('connection-state').textContent = 'Lichess Connect is unavailable';
         $('lichess-unavailable').hidden = false;
         return;
     }

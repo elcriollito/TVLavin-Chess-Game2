@@ -18,20 +18,17 @@
 </head>
 <body class="lichess-page">
     <header class="lc-header">
-        <nav aria-label="CAISSA destinations">
-            <a class="lc-brand" href="/">CAISSA<span> / Lichess Connect</span></a>
-            <a href="/online">CAISSA Online</a>
-            <a href="/fics">FICS</a>
-        </nav>
+        <div class="lc-header-inner">
+            <h1 class="lc-brand"><span>CAISSA</span> Lichess Connect</h1>
+            <p class="lc-description">Play on the Lichess network using the CAISSA chess interface.</p>
+            <nav aria-label="CAISSA destinations">
+                <a href="/online">CAISSA Online</a>
+                <a href="/fics">FICS</a>
+                <a class="lc-home" href="/">Home</a>
+            </nav>
+        </div>
     </header>
     <main class="lc-main">
-        <div class="lc-title">
-            <div>
-                <h1>CAISSA Lichess Connect</h1>
-                <p>Play on the Lichess network using the CAISSA chess interface.</p>
-            </div>
-            <p id="connection-state" class="lc-pill" role="status">Checking availability…</p>
-        </div>
         <div id="lichess-workspace" class="lc-layout" hidden>
             <section class="lc-play" aria-label="Lichess game">
                 <div class="lc-player">
@@ -60,6 +57,7 @@
                     <section id="new-panel" role="tabpanel" aria-labelledby="new-tab" tabindex="0">
                         <h3>Lichess account</h3>
                         <div class="lc-account">
+                            <p id="connection-state" class="lc-muted lc-account-status" role="status">Checking connection…</p>
                             <a id="sign-in" class="lc-button lc-primary" href="/signin?redirect_url=%2Flichess" hidden>Sign in to CAISSA</a>
                             <button id="connect" class="lc-primary" type="button" hidden>Connect Lichess Account</button>
                             <a id="profile" target="_blank" rel="noopener noreferrer" hidden></a>
@@ -145,7 +143,7 @@
             </section>
         </div>
         <p id="lichess-message" class="lc-message" role="status"></p>
-        <p id="lichess-unavailable" hidden><a href="/online">Play on CAISSA Online</a></p>
+        <p id="lichess-unavailable" role="status" hidden>Lichess Connect is unavailable. <a href="/online">Play on CAISSA Online</a></p>
     </main>
     <dialog id="promotion">
         <form method="dialog">
