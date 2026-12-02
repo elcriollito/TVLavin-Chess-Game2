@@ -6,7 +6,7 @@ import { createLichessProvider } from './lichess-provider.js';
 const $ = id => document.getElementById(id);
 const validId = id => typeof id === 'string' && /^[A-Za-z0-9]{8,16}$/u.test(id);
 const startFen = new Chess().fen();
-const tabs = ['new', 'games', 'history'];
+const tabs = ['new', 'games', 'history', 'moves'];
 const pageUrl = new URL(location.href);
 const fragment = new URLSearchParams(pageUrl.hash.slice(1));
 let oauthReturn = fragment.get('lichessReturn') === '1' ? {
@@ -19,7 +19,7 @@ if (oauthReturn || oauthResult) {
     history.replaceState(null, '', pageUrl);
 }
 const model = {
-    userId: undefined, account: null, generation: 0, tab: 'new', selected: null, game: null,
+    userId: undefined, account: null, generation: 0, tab: 'new', selected: null, game: null, review: null,
     games: [], challenges: [], history: [], eventsReady: false, streamReady: false,
     searching: false, busy: false, gameBusy: false, pending: null, storageReady: true,
     revision: 0, ongoingRequest: null, matchCandidate: null, seekingMatch: false,
@@ -104,6 +104,10 @@ function rows(id, contents, empty) {
 }
 
 function setTab(tab, focus = false) {
+    const changed = model.tab !== tab;
+    const previousPanel = $(`${model.tab}-panel`);
+    const focused = document.activeElement;
+    const moveFocus = focus || (changed && (previousPanel.contains(focused) || focused === $(`${model.tab}-tab`)));
     model.tab = tab;
     for (const name of tabs) {
         const selected = name === tab;
@@ -111,10 +115,12 @@ function setTab(tab, focus = false) {
         control.setAttribute('aria-selected', String(selected));
         control.tabIndex = selected ? 0 : -1;
         $(`${name}-panel`).hidden = !selected;
-        if (selected && focus) control.focus();
+        if (selected && moveFocus) control.focus({ preventScroll: true });
     }
+    if (changed) previousPanel.parentElement.scrollTop = 0;
     if (tab === 'games') void refreshOngoing();
     if (tab === 'history') void refreshHistory();
+    renderGameStatus();
 }
 
 function renderAccount() {
@@ -181,7 +187,7 @@ function renderHistory() {
         if (game.pgn) {
             const analyze = button('Analyze Game', () => analyzeGame(game));
             analyze.disabled = Boolean(gate?.isBlocked());
-            actions.unshift(button('Download PGN', () => downloadPgn(game)), analyze);
+            actions.unshift(button('View Moves', () => openHistoryGame(game)), button('Download PGN', () => downloadPgn(game)), analyze);
         }
         const timestamp = game.finished_at || game.started_at;
         const date = timestamp ? new Date(timestamp).toLocaleDateString() : null;
@@ -200,14 +206,39 @@ function historyTimeControl(game) {
     return tag ? `${Number(tag[1]) / 60}+${tag[2]}` : game.speed;
 }
 
+function openHistoryGame(record) {
+    try {
+        const chess = new Chess();
+        chess.loadPgn(record.pgn);
+        const headers = chess.getHeaders();
+        const history = chess.history({ verbose: true });
+        model.review = { record, game: {
+            id: record.external_game_id, status: 'completed', result: record.result,
+            initial_fen: history[0]?.before || chess.fen(), fen: chess.fen(),
+            playerColor: record.player_color, white_display_name: headers.White, black_display_name: headers.Black,
+            moves: history.map(move => ({ from: move.from, to: move.to, san: move.san, uci: move.lan }))
+        } };
+    } catch {
+        message('Moves are unavailable for this game. You can still view the game on Lichess.');
+        return;
+    }
+    message();
+    setTab('moves', true);
+    renderBoard();
+}
+
+function boardGame() {
+    return model.selected && (!model.game || model.game.status === 'active') ? model.game : model.review?.game || model.game;
+}
+
 function renderClock() {
-    const game = model.game;
+    const game = boardGame();
     const clock = projectOnlineClock(game);
     const blackAtBottom = game?.playerColor === 'black';
     for (const [id, color] of [['top-clock', blackAtBottom ? 'white' : 'black'], ['bottom-clock', blackAtBottom ? 'black' : 'white']]) {
         const element = $(id);
         const turn = game?.status === 'active' && game.turn === color;
-        const value = !game ? '—' : game.pool === 'correspondence' ? (turn ? 'To move' : '—')
+        const value = !game || game === model.review?.game ? '—' : game.pool === 'correspondence' ? (turn ? 'To move' : '—')
             : formatClock(color === 'white' ? clock.whiteMs : clock.blackMs);
         if (element.textContent !== value) element.textContent = value;
         element.classList.toggle('is-running', model.streamReady && (game?.pool === 'correspondence' ? turn : clock.running === color));
@@ -215,28 +246,55 @@ function renderClock() {
 }
 
 function renderGameStatus() {
-    const game = model.game;
-    $('game-status').textContent = !game
-        ? model.selected ? 'Connecting to the game…' : model.account ? 'Find or resume a game to play.' : 'Connect your Lichess account to play.'
+    const game = boardGame();
+    const status = $('game-status');
+    status.textContent = !game
+        ? model.selected ? 'Connecting to the game…' : ''
         : game.status === 'active'
             ? !model.streamReady ? 'Reconnecting to the game…' : model.pending ? 'Waiting for Lichess to confirm your move…'
                 : game.turn === game.playerColor ? 'Your turn' : 'Opponent’s turn'
             : game.status === 'aborted' ? 'Game aborted' : `Game ended · ${game.result}`;
+    status.hidden = !status.textContent;
     const phase = game?.status || (model.selected ? 'loading' : 'idle');
     $('game-workspace').dataset.gamePhase = phase;
-    $('workspace-title').textContent = {
+    $('workspace-title').textContent = model.tab === 'moves' ? 'Game moves' : {
         idle: 'Find a game', loading: 'Opening game…',
         active: game?.pool === 'correspondence' ? 'Correspondence game' : 'Live game',
         completed: 'Game completed', aborted: 'Game aborted'
     }[phase];
-    $('pgn-pending').hidden = phase !== 'active';
+    if (model.tab === 'moves') renderMovesPanel(status.textContent);
     renderReviewActions();
     renderControls();
     renderClock();
 }
 
+function renderMovesPanel(status) {
+    const game = model.review?.game || model.game;
+    const details = model.review?.record || game;
+    const active = game?.status === 'active';
+    const speed = details?.speed || game?.pool;
+    const pool = speed && speed !== 'lichess' ? speed[0].toUpperCase() + speed.slice(1) : '';
+    const time = details && historyTimeControl(details);
+    $('moves-summary').hidden = !game;
+    $('moves-details').textContent = [[pool, time !== speed ? time : ''].filter(Boolean).join(' '),
+        details && (details.rated ? 'Rated' : 'Casual'), 'Lichess'].filter(Boolean).join(' · ');
+    $('moves-result').textContent = game?.status === 'completed' ? game.result : '';
+    const liveReview = Boolean(model.review && model.game?.status === 'active');
+    const notice = liveReview ? 'Reviewing a completed game. Your live game continues on the board.'
+        : active || game?.status === 'aborted' || (!game && model.selected) ? status : '';
+    $('moves-status').textContent = notice;
+    $('moves-status').hidden = !notice;
+    $('return-to-live').hidden = !liveReview;
+    $('pgn-pending').hidden = !active;
+    $('moves-fair-play').hidden = !active;
+    $('moves-empty').textContent = game ? (active ? 'Moves will appear here during the game.' : 'No moves played.')
+        : model.selected ? '' : 'No game selected.';
+    $('moves-empty').hidden = Boolean(game?.moves.length || (!game && model.selected));
+    renderMoves(game);
+}
+
 function renderReviewActions() {
-    const game = model.game;
+    const game = model.review?.game || model.game;
     const completed = game?.status === 'completed' && validId(game.id);
     const blocked = completed && gate?.isBlocked();
     $('game-review-actions').hidden = !completed;
@@ -257,7 +315,6 @@ function renderMoves(game) {
     const followMoves = id !== renderedGameId || atEnd;
     renderedGameId = id;
     renderedMoves = notation;
-    $('moves-empty').hidden = moves.length > 0;
     scroll.hidden = moves.length === 0;
 
     const initial = game?.initial_fen?.split(' ') || [];
@@ -279,7 +336,7 @@ function renderMoves(game) {
 }
 
 function renderBoard(animate = false) {
-    const game = model.game;
+    const game = boardGame();
     const blackAtBottom = game?.playerColor === 'black';
     const ownDraw = game?.draw_offer_by && game.draw_offer_by === game.playerColor;
     const replyDraw = game?.draw_offer_by && !ownDraw;
@@ -293,7 +350,6 @@ function renderBoard(animate = false) {
     const moves = game?.moves || [];
     const latest = moves.at(-1);
     board.highlightSquares(latest ? [{ square: latest.from, type: 'last' }, { square: latest.to, type: 'last' }] : []);
-    renderMoves(game);
     renderGameStatus();
 }
 
@@ -302,12 +358,14 @@ function selectGame(id) {
     if (model.selected !== id) {
         model.selected = id;
         model.game = null;
+        model.review = null;
         model.streamReady = false;
         clearPending();
         if ($('promotion').open) $('promotion').close();
         const url = new URL(location.href);
         url.searchParams.set('game', id);
         history.replaceState(null, '', url);
+        setTab('moves');
         renderBoard();
         renderGames();
     }
@@ -322,6 +380,10 @@ function receiveGame(game, { initial = false } = {}) {
     if (model.pending && (initial || game.status !== 'active' || game.moves.length > model.pending.ply)) clearPending();
     if (game.status === 'active') syncGate('mark', game.id);
     else if (previous?.status !== game.status) finishGame(game.id);
+    if (!previous || (previous.status === 'active' && game.status !== 'active')) {
+        model.review = null;
+        setTab('moves');
+    }
     renderBoard(previous?.moves.length !== game.moves.length);
 }
 
@@ -550,6 +612,7 @@ function downloadPgn(game) {
 }
 
 function reviewCurrentGame(action) {
+    if (model.review) return action(model.review.record);
     const game = model.game;
     if (game?.status !== 'completed' || !validId(game.id)) return;
     const saved = model.history.find(record => record.external_game_id === game.id && record.pgn);
@@ -598,7 +661,7 @@ async function syncAuth(force = false) {
     model.finished.clear();
     if ($('promotion').open) $('promotion').close();
     Object.assign(model, {
-        account: null, selected: null, game: null, games: [], challenges: [], history: [], eventsReady: false,
+        account: null, selected: null, game: null, review: null, games: [], challenges: [], history: [], eventsReady: false,
         streamReady: false, seekingMatch: false, searching: false, busy: Boolean(userId),
         gameBusy: false, ongoingRequest: null, historyRequest: null, matchCandidate: null
     });
@@ -719,6 +782,11 @@ async function boot() {
     });
     $('download-current-pgn').addEventListener('click', () => reviewCurrentGame(downloadPgn));
     $('analyze-current-game').addEventListener('click', () => reviewCurrentGame(analyzeGame));
+    $('return-to-live').addEventListener('click', () => {
+        model.review = null;
+        $('moves-tab').focus({ preventScroll: true });
+        renderBoard();
+    });
     window.addEventListener('caissa:external-fair-play', () => {
         renderReviewActions();
         renderHistory();

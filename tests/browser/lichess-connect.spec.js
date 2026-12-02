@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, devices } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -7,10 +7,11 @@ const liveGame = { gameId: 'AbCd1234', speed: 'rapid', variant: { key: 'standard
 const dailyGame = { gameId: 'Daily123', speed: 'correspondence', variant: { key: 'standard' }, isMyTurn: false, opponent: { username: 'DailyRival' } };
 const completed = { provider: 'lichess', status: 'completed', external_game_id: 'History1', opponent_name: 'HistoryRival',
     player_color: 'white', rated: true, speed: 'rapid', result: '1-0', started_at: '2026-11-12T18:00:00Z',
-    pgn: '[Event "Lichess QA"]\n[Result "1-0"]\n\n1. e4 e5 1-0' };
+    pgn: '[Event "Lichess QA"]\n[White "QAUser"]\n[Black "HistoryRival"]\n[TimeControl "600+0"]\n[Result "1-0"]\n\n1. d4 d5 1-0' };
 const state = (moves = '', status = 'started') => ({ type: 'gameState', status, moves, wtime: 600000, btime: 600000, winner: status === 'mate' ? 'white' : undefined });
 const full = (game = liveGame, moves = '') => ({
     type: 'gameFull', id: game.gameId, initialFen: 'startpos', speed: game.speed,
+    ...(game.speed === 'correspondence' ? { daysPerTurn: 3 } : { clock: { initial: 600000, increment: 0 } }),
     white: { id: 'qauser', name: 'QAUser', rating: 1600 }, black: { id: 'rival', name: game.opponent.username, rating: 1700 },
     state: state(moves)
 });
@@ -216,6 +217,15 @@ test('matches, challenges, correspondence and cancellation use the dedicated Boa
         { action: 'challenge', payload: { operation: 'accept', challengeId: 'Direct12' } },
         { action: 'seek', payload: { days: 3, rated: false } }
     ]);
+    await page.locator('#time-control').selectOption('10+0');
+    await page.getByRole('button', { name: 'Find Opponent' }).click();
+    await waitStream(page, 'seek');
+    data.games = [liveGame];
+    await push(page, 'events', { type: 'gameStart', game: { id: liveGame.gameId, speed: liveGame.speed } });
+    await waitStream(page, liveGame.gameId);
+    await push(page, liveGame.gameId, full());
+    await expect(page.getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#moves-status')).toHaveText('Your turn');
 });
 
 test('two tabs share one stream, play on a dedicated board and release Fair Play only after all games finish', async ({ page, context }) => {
@@ -241,14 +251,30 @@ test('two tabs share one stream, play on a dedicated board and release Fair Play
     await page.getByRole('tab', { name: 'Game History' }).click();
     await expect(page.locator('#history-list')).toContainText('HistoryRival');
     await expect(page.locator('#history-list')).not.toContainText('NativeRival');
+    await expect(page.locator('#moves-panel')).toBeHidden();
     const historyAnalyze = page.locator('#history-list').getByRole('button', { name: 'Analyze Game' });
     await expect(historyAnalyze).toBeDisabled();
+    await page.getByRole('button', { name: 'View Moves' }).click();
+    await expect(page.locator('#move-list')).toContainText('d4');
+    await expect(page.locator('#moves-status')).toContainText('Your live game continues');
+    await expect(page.locator('#top-player')).toContainText('LiveRival');
+    await expect(page.locator('#analyze-current-game')).toBeDisabled();
+    await page.getByRole('button', { name: 'Return to live moves' }).click();
+    await expect(page.locator('#move-list')).toContainText('e4');
+    await page.getByRole('tab', { name: 'Game History' }).click();
+    await push(page, liveGame.gameId, { ...state('e2e4 e7e5'), bdraw: true });
+    await expect(page.getByRole('button', { name: 'Decline draw' })).toBeVisible();
+    await expect(page.locator('#moves-panel')).toBeHidden();
+    expect(await page.evaluate(() => window.qaLichessConnections.filter(key => key === 'AbCd1234'))).toEqual(['AbCd1234']);
+    await page.getByRole('tab', { name: 'Moves' }).click();
+    await expect(page.locator('#move-list')).toContainText('e5');
+    await page.getByRole('tab', { name: 'Game History' }).click();
 
     const native = await context.newPage();
     await native.goto('/online');
     await expect(native.locator('#online-board')).toBeVisible();
     await expect(native.locator('#lichess-board')).toHaveCount(0);
-    await expect(page.locator('#move-list')).toContainText('e4');
+    await expect(page.locator('#moves-panel')).toBeHidden();
 
     const analyze = await context.newPage();
     await analyze.goto('/analyze');
@@ -262,13 +288,15 @@ test('two tabs share one stream, play on a dedicated board and release Fair Play
     data.games = [dailyGame];
     await push(page, liveGame.gameId, state('e2e4 e7e5', 'mate'));
     await expect(follower.locator('#game-status')).toContainText('Game ended');
+    await expect(page.getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#analyze-current-game')).toBeDisabled();
     await expect(analyze.locator('html')).toHaveAttribute('data-external-fair-play-blocked', 'true');
     data.games = [];
     await push(page, 'events', { type: 'gameFinish', game: { id: dailyGame.gameId, speed: 'correspondence' } });
     await expect(analyze.locator('html')).not.toHaveAttribute('data-external-fair-play-blocked', 'true');
-    await expect(historyAnalyze).toBeEnabled();
     await expect(page.locator('#analyze-current-game')).toBeEnabled();
+    await page.getByRole('tab', { name: 'Game History' }).click();
+    await expect(historyAnalyze).toBeEnabled();
 
     const handoff = page.waitForURL(/\/analyze\?handoff=[A-Za-z0-9_-]+$/);
     await historyAnalyze.click();
@@ -283,7 +311,7 @@ test('two tabs share one stream, play on a dedicated board and release Fair Play
 
 for (const [device, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
     test(`Moves and PGN stay with the workspace through game states on ${device}`, async ({ page, context }, testInfo) => {
-        const data = await fixture(context, { games: [liveGame] });
+        const data = await fixture(context, { games: [liveGame], history: [completed] });
         await page.setViewportSize(viewport);
         const capture = async phase => {
             const target = process.env.CAISSA_LICHESS_UI_EVIDENCE_DIR;
@@ -298,26 +326,51 @@ for (const [device, viewport] of [['desktop', { width: 1440, height: 900 }], ['m
         await page.goto('/lichess');
         await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
         await waitStream(page, 'events');
-        await expect(section.getByText('Moves will appear here during the game.')).toBeVisible();
+        await expect(page.locator('#moves-panel')).toBeHidden();
+        await expect(page.locator('#game-status')).toBeHidden();
         await expect(page.locator('.lc-play #moves')).toHaveCount(0);
-        await expect(section.getByRole('button', { name: 'Download PGN' })).toBeHidden();
-        await capture('ready');
+        await capture('new-game');
+
+        await page.locator('#new-tab').focus();
+        await page.keyboard.press('End');
+        await expect(page.locator('#moves-tab')).toBeFocused();
+        await expect(section.getByText('No game selected.', { exact: true })).toBeVisible();
+        await page.keyboard.press('ArrowRight');
+        await expect(page.locator('#new-tab')).toBeFocused();
+        await page.keyboard.press('ArrowLeft');
+        await expect(page.locator('#moves-tab')).toBeFocused();
+        await page.keyboard.press('Home');
+        await expect(page.locator('#new-tab')).toBeFocused();
+
+        await page.getByRole('tab', { name: 'Game History' }).click();
+        await expect(page.locator('#history-list')).toContainText('HistoryRival');
+        await expect(page.locator('#moves-panel')).toBeHidden();
+        await capture('game-history');
+        await page.getByRole('button', { name: 'View Moves' }).click();
+        await expect(page.locator('#top-player')).toContainText('HistoryRival');
+        await expect(section.locator('#move-list')).toContainText('d4');
+        await expect(section.locator('#view-current-lichess')).toHaveAttribute('href', 'https://lichess.org/History1');
 
         await page.getByRole('tab', { name: 'Games', exact: true }).click();
+        await expect(page.locator('#moves-panel')).toBeHidden();
+        await expect(page.locator('#live-games')).toContainText('LiveRival');
+        await capture('games');
         await page.locator('#live-games').getByRole('button', { name: 'Resume Game' }).click();
         await waitStream(page, liveGame.gameId);
         const opening = 'e2e4 e7e5 f1c4 b8c6 d1h5 g8f6';
         await push(page, liveGame.gameId, full(liveGame, opening));
-        await expect(page.getByRole('heading', { name: 'Live game', exact: true })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Game moves', exact: true })).toBeVisible();
+        await expect(section.locator('#moves-details')).toHaveText('Rapid 10+0 · Casual · Lichess');
+        await expect(section.locator('#moves-fair-play')).toBeVisible();
         const moveRows = section.locator('#move-list tr');
         await expect(moveRows).toHaveCount(3);
         await expect(moveRows.last().locator('td')).toHaveText(['Qh5', 'Nf6']);
-        await expect(section.getByRole('button', { name: 'Offer draw' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Offer Draw' })).toBeVisible();
         await expect(section.getByText('PGN available after the game.')).toBeVisible();
         await expect(section.getByRole('button', { name: 'Download PGN' })).toBeHidden();
         if (device === 'mobile') {
             const status = await page.locator('#game-status').boundingBox();
-            const actions = await section.locator('#game-actions').boundingBox();
+            const actions = await page.locator('#game-actions').boundingBox();
             const moves = await section.locator('#moves-scroll').boundingBox();
             expect(status.y + status.height).toBeLessThan(actions.y);
             expect(actions.y + actions.height).toBeLessThan(moves.y);
@@ -335,10 +388,13 @@ for (const [device, viewport] of [['desktop', { width: 1440, height: 900 }], ['m
         expect(await scroll.evaluate(element => element.scrollTop)).toBe(0);
 
         data.games = [];
+        data.history.push({ ...completed, external_game_id: liveGame.gameId, opponent_name: 'LiveRival',
+            pgn: '[Result "1-0"]\n\n1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0' });
         await push(page, liveGame.gameId, state(opening + ' h5f7', 'mate'));
-        await expect(page.getByRole('heading', { name: 'Game completed', exact: true })).toBeVisible();
+        await expect(page.locator('#moves-tab')).toHaveAttribute('aria-selected', 'true');
+        await expect(section.locator('#moves-result')).toHaveText('1-0');
         await expect(moveRows.last().locator('td')).toHaveText(['Qxf7#', '—']);
-        await expect(section.getByRole('button', { name: 'Offer draw' })).toBeHidden();
+        await expect(page.getByRole('button', { name: 'Offer Draw' })).toBeHidden();
         await expect(section.getByRole('link', { name: 'View on Lichess' })).toHaveAttribute('href', 'https://lichess.org/AbCd1234');
         const download = await Promise.all([
             page.waitForEvent('download'), section.getByRole('button', { name: 'Download PGN' }).click()
@@ -348,6 +404,9 @@ for (const [device, viewport] of [['desktop', { width: 1440, height: 900 }], ['m
         expect(pgn).toContain('[Result "1-0"]');
         expect(pgn).toContain('4. Qxf7# 1-0');
         await capture('completed');
+        await page.getByRole('tab', { name: 'Game History' }).click();
+        await expect(page.locator('#history-list')).toContainText('LiveRival');
+        await page.getByRole('tab', { name: 'Moves' }).click();
 
         await Promise.all([
             page.waitForURL(/\/analyze\?handoff=[A-Za-z0-9_-]+$/),
@@ -376,6 +435,15 @@ for (const viewport of [
         expect(await grid.nth(0).evaluate(square => getComputedStyle(square).backgroundColor))
             .not.toBe(await grid.nth(1).evaluate(square => getComputedStyle(square).backgroundColor));
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+        for (const tab of await page.getByRole('tab').all()) {
+            await tab.click();
+            await expect(tab).toHaveAttribute('aria-selected', 'true');
+            await expect(page.getByRole('tabpanel')).toHaveCount(1);
+            const bounds = await tab.boundingBox();
+            expect(bounds.x).toBeGreaterThanOrEqual(workspace.x);
+            expect(bounds.x + bounds.width).toBeLessThanOrEqual(workspace.x + workspace.width);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+        }
         if (viewport.width <= 760) expect(board.y + board.height).toBeLessThan(workspace.y);
         else {
             expect(board.x + board.width).toBeLessThan(workspace.x);
@@ -391,5 +459,25 @@ for (const viewport of [
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
         }
         expect(errors).toEqual([]);
+    });
+}
+
+for (const [device, project] of [['iPhone 13', 'webkit'], ['Pixel 7', 'chromium']]) {
+    test(`four workspace tabs fit on ${device} emulation`, async ({ browser }, testInfo) => {
+        test.skip(testInfo.project.name !== project);
+        const { defaultBrowserType, ...profile } = devices[device];
+        const context = await browser.newContext({ ...profile, baseURL: testInfo.project.use.baseURL });
+        try {
+            await fixture(context);
+            const page = await context.newPage();
+            await page.goto('/lichess');
+            await expect(page.locator('#connection-state')).toHaveText('Connected as QAUser');
+            for (const tab of await page.getByRole('tab').all()) {
+                await tab.tap();
+                await expect(tab).toHaveAttribute('aria-selected', 'true');
+                await expect(page.getByRole('tabpanel')).toHaveCount(1);
+                expect(await page.evaluate(() => document.documentElement.scrollWidth === window.innerWidth)).toBe(true);
+            }
+        } finally { await context.close(); }
     });
 }

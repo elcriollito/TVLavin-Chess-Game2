@@ -330,6 +330,10 @@ export function projectGame(full, state, account) {
     const username = String(account?.id || account?.username || '').toLowerCase();
     const color = String(full.white?.id || '').toLowerCase() === username ? 'white'
         : String(full.black?.id || '').toLowerCase() === username ? 'black' : null;
+    const clock = full.clock;
+    const timeControl = Number.isInteger(full.daysPerTurn) ? { days: full.daysPerTurn }
+        : Number.isInteger(clock?.initial) && Number.isInteger(clock?.increment)
+            ? { limit: clock.initial / 1000, increment: clock.increment / 1000 } : null;
     return {
         provider: 'lichess', id: full.id || full.gameId, initial_fen: initialFen, fen: chess.fen(), moves,
         status: state.status === 'started' || state.status === 'created' ? 'active' : state.status === 'aborted' ? 'aborted' : 'completed',
@@ -338,6 +342,7 @@ export function projectGame(full, state, account) {
         white_display_name: full.white?.name || full.white?.id || 'White', black_display_name: full.black?.name || full.black?.id || 'Black',
         white_rating_before: full.white?.rating ?? null, black_rating_before: full.black?.rating ?? null,
         rated: full.rated === true, pool: full.speed || full.perf?.name?.toLowerCase() || 'lichess',
+        time_control: timeControl,
         white_time_ms: Number(state.wtime) || 0, black_time_ms: Number(state.btime) || 0,
         clock_increment_ms: Number(state.winc || state.binc) || 0,
         clock_updated_at: Date.now(), clock_started_at: state.status === 'started' ? new Date().toISOString() : null,

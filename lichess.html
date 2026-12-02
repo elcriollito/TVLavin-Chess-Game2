@@ -41,97 +41,102 @@
                 <div class="lc-player">
                     <span id="bottom-player">White</span><span class="lc-clock" id="bottom-clock">—</span>
                 </div>
-                <p id="game-status" class="lc-game-status" role="status">Connect your Lichess account to play.</p>
+                <p id="game-status" class="lc-game-status" role="status" hidden></p>
             </section>
             <section id="game-workspace" class="lc-workspace" aria-labelledby="workspace-title" data-game-phase="idle">
                 <h2 id="workspace-title" class="lc-workspace-title">Find a game</h2>
-                <div class="lc-workspace-body">
-                    <section id="moves" class="lc-moves" aria-labelledby="moves-title">
-                        <div id="game-actions" class="lc-actions lc-game-actions" hidden>
-                            <button id="offer-draw" type="button">Offer draw</button>
-                            <button id="decline-draw" type="button" hidden>Decline draw</button>
-                            <button id="resign" type="button">Resign</button>
+                <div class="lc-tabs" role="tablist" aria-label="Lichess workspace views">
+                    <button id="new-tab" role="tab" type="button" aria-controls="new-panel" aria-selected="true">New Game</button>
+                    <button id="games-tab" role="tab" type="button" aria-controls="games-panel" aria-selected="false" tabindex="-1">Games</button>
+                    <button id="history-tab" role="tab" type="button" aria-controls="history-panel" aria-selected="false" tabindex="-1">Game History</button>
+                    <button id="moves-tab" role="tab" type="button" aria-controls="moves-panel" aria-selected="false" tabindex="-1">Moves</button>
+                </div>
+                <div id="game-actions" class="lc-actions lc-game-actions" hidden>
+                    <button id="offer-draw" type="button">Offer draw</button>
+                    <button id="decline-draw" type="button" hidden>Decline draw</button>
+                    <button id="resign" type="button">Resign</button>
+                </div>
+                <div class="lc-workspace-body lc-panels">
+                    <section id="new-panel" role="tabpanel" aria-labelledby="new-tab" tabindex="0">
+                        <h3>Lichess account</h3>
+                        <div class="lc-account">
+                            <a id="sign-in" class="lc-button lc-primary" href="/signin?redirect_url=%2Flichess" hidden>Sign in to CAISSA</a>
+                            <button id="connect" class="lc-primary" type="button" hidden>Connect Lichess Account</button>
+                            <a id="profile" target="_blank" rel="noopener noreferrer" hidden></a>
+                            <button id="disconnect" type="button" hidden>Disconnect</button>
                         </div>
-                        <h3 id="moves-title">Moves</h3>
-                        <p id="moves-empty" class="lc-muted">Moves will appear here during the game.</p>
-                        <div id="moves-scroll" class="lc-moves-scroll" tabindex="0" role="region" aria-label="Game move list" hidden>
-                            <table class="lc-move-table" aria-label="Game moves">
-                                <thead><tr><th scope="col">#</th><th scope="col">White</th><th scope="col">Black</th></tr></thead>
-                                <tbody id="move-list"></tbody>
-                            </table>
-                        </div>
-                        <p id="pgn-pending" class="lc-muted" hidden>PGN available after the game.</p>
-                        <div id="game-review-actions" class="lc-review-actions" hidden>
-                            <button id="analyze-current-game" class="lc-primary" type="button">Analyze Game</button>
-                            <button id="download-current-pgn" type="button">Download PGN</button>
-                            <a id="view-current-lichess" class="lc-button" target="_blank" rel="noopener noreferrer">View on Lichess ↗</a>
-                            <p id="review-blocked" class="lc-muted" hidden>Analysis is locked while any Lichess game is active.</p>
+                        <form id="match-form" class="lc-form" hidden>
+                            <h3>Matchmaking</h3>
+                            <label for="time-control">Time control</label>
+                            <select id="time-control" aria-describedby="control-note">
+                                <optgroup label="Live">
+                                    <option value="10+0">10 + 0 · Rapid</option>
+                                    <option value="15+10">15 + 10 · Rapid</option>
+                                    <option value="30+0">30 + 0 · Classical</option>
+                                    <option value="5+0">5 + 0 · Blitz (direct challenge)</option>
+                                </optgroup>
+                                <optgroup label="Correspondence">
+                                    <option value="1d">1 day per move</option>
+                                    <option value="2d">2 days per move</option>
+                                    <option value="3d">3 days per move</option>
+                                    <option value="5d">5 days per move</option>
+                                    <option value="7d">7 days per move</option>
+                                    <option value="10d">10 days per move</option>
+                                    <option value="14d">14 days per move</option>
+                                </optgroup>
+                            </select>
+                            <p id="control-note" class="lc-muted">Standard chess. Public live searches start at Rapid.</p>
+                            <label class="lc-check"><input type="checkbox" id="rated"> Rated on Lichess</label>
+                            <label class="lc-check"><input type="checkbox" id="fair-play"> I agree to follow Lichess Fair Play during every game.</label>
+                            <div class="lc-actions">
+                                <button id="find" class="lc-primary" type="submit">Find Opponent</button>
+                                <button id="cancel-search" type="button" hidden>Cancel Search</button>
+                            </div>
+                            <h3>Direct Challenge</h3>
+                            <label for="opponent">Lichess username</label>
+                            <div class="lc-actions">
+                                <input id="opponent" type="text" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false">
+                                <button id="challenge" type="button">Send Challenge</button>
+                            </div>
+                        </form>
+                    </section>
+                    <section id="games-panel" role="tabpanel" aria-labelledby="games-tab" tabindex="0" hidden>
+                        <h3>Active Live Games</h3>
+                        <div id="live-games"></div>
+                        <h3>Active Correspondence Games</h3>
+                        <div id="correspondence-games"></div>
+                        <h3>Challenges</h3>
+                        <div id="challenges"></div>
+                    </section>
+                    <section id="history-panel" role="tabpanel" aria-labelledby="history-tab" tabindex="0" hidden>
+                        <h3>Completed Lichess Games</h3>
+                        <div id="history-list"></div>
+                    </section>
+                    <section id="moves-panel" role="tabpanel" aria-labelledby="moves-tab" tabindex="0" hidden>
+                        <div id="moves" class="lc-moves">
+                            <div id="moves-summary" class="lc-moves-summary" hidden>
+                                <p id="moves-details" class="lc-muted"></p>
+                                <strong id="moves-result"></strong>
+                            </div>
+                            <p id="moves-status" class="lc-muted" hidden></p>
+                            <p id="moves-empty" class="lc-muted">No game selected.</p>
+                            <button id="return-to-live" type="button" hidden>Return to live moves</button>
+                            <div id="moves-scroll" class="lc-moves-scroll" tabindex="0" role="region" aria-label="Game move list" hidden>
+                                <table class="lc-move-table" aria-label="Game moves">
+                                    <thead><tr><th scope="col">#</th><th scope="col">White</th><th scope="col">Black</th></tr></thead>
+                                    <tbody id="move-list"></tbody>
+                                </table>
+                            </div>
+                            <p id="pgn-pending" class="lc-muted" hidden>PGN available after the game.</p>
+                            <p id="moves-fair-play" class="lc-muted" hidden>Fair Play active · Analysis is locked.</p>
+                            <div id="game-review-actions" class="lc-review-actions" hidden>
+                                <button id="analyze-current-game" class="lc-primary" type="button">Analyze Game</button>
+                                <button id="download-current-pgn" type="button">Download PGN</button>
+                                <a id="view-current-lichess" class="lc-button" target="_blank" rel="noopener noreferrer">View on Lichess ↗</a>
+                                <p id="review-blocked" class="lc-muted" hidden>Analysis is locked while any Lichess game is active.</p>
+                            </div>
                         </div>
                     </section>
-                    <div class="lc-navigation">
-                        <div class="lc-tabs" role="tablist" aria-label="Lichess workspace views">
-                            <button id="new-tab" role="tab" type="button" aria-controls="new-panel" aria-selected="true">New Game</button>
-                            <button id="games-tab" role="tab" type="button" aria-controls="games-panel" aria-selected="false" tabindex="-1">Games</button>
-                            <button id="history-tab" role="tab" type="button" aria-controls="history-panel" aria-selected="false" tabindex="-1">Game History</button>
-                        </div>
-                        <div class="lc-panels">
-                            <section id="new-panel" role="tabpanel" aria-labelledby="new-tab">
-                                <h3>Lichess account</h3>
-                                <div class="lc-account">
-                                    <a id="sign-in" class="lc-button lc-primary" href="/signin?redirect_url=%2Flichess" hidden>Sign in to CAISSA</a>
-                                    <button id="connect" class="lc-primary" type="button" hidden>Connect Lichess Account</button>
-                                    <a id="profile" target="_blank" rel="noopener noreferrer" hidden></a>
-                                    <button id="disconnect" type="button" hidden>Disconnect</button>
-                                </div>
-                                <form id="match-form" class="lc-form" hidden>
-                                    <h3>Matchmaking</h3>
-                                    <label for="time-control">Time control</label>
-                                    <select id="time-control" aria-describedby="control-note">
-                                        <optgroup label="Live">
-                                            <option value="10+0">10 + 0 · Rapid</option>
-                                            <option value="15+10">15 + 10 · Rapid</option>
-                                            <option value="30+0">30 + 0 · Classical</option>
-                                            <option value="5+0">5 + 0 · Blitz (direct challenge)</option>
-                                        </optgroup>
-                                        <optgroup label="Correspondence">
-                                            <option value="1d">1 day per move</option>
-                                            <option value="2d">2 days per move</option>
-                                            <option value="3d">3 days per move</option>
-                                            <option value="5d">5 days per move</option>
-                                            <option value="7d">7 days per move</option>
-                                            <option value="10d">10 days per move</option>
-                                            <option value="14d">14 days per move</option>
-                                        </optgroup>
-                                    </select>
-                                    <p id="control-note" class="lc-muted">Standard chess. Public live searches start at Rapid.</p>
-                                    <label class="lc-check"><input type="checkbox" id="rated"> Rated on Lichess</label>
-                                    <label class="lc-check"><input type="checkbox" id="fair-play"> I agree to follow Lichess Fair Play during every game.</label>
-                                    <div class="lc-actions">
-                                        <button id="find" class="lc-primary" type="submit">Find Opponent</button>
-                                        <button id="cancel-search" type="button" hidden>Cancel Search</button>
-                                    </div>
-                                    <h3>Direct Challenge</h3>
-                                    <label for="opponent">Lichess username</label>
-                                    <div class="lc-actions">
-                                        <input id="opponent" type="text" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false">
-                                        <button id="challenge" type="button">Send Challenge</button>
-                                    </div>
-                                </form>
-                            </section>
-                            <section id="games-panel" role="tabpanel" aria-labelledby="games-tab" hidden>
-                                <h3>Active Live Games</h3>
-                                <div id="live-games"></div>
-                                <h3>Active Correspondence Games</h3>
-                                <div id="correspondence-games"></div>
-                                <h3>Challenges</h3>
-                                <div id="challenges"></div>
-                            </section>
-                            <section id="history-panel" role="tabpanel" aria-labelledby="history-tab" hidden>
-                                <h3>Completed Lichess Games</h3>
-                                <div id="history-list"></div>
-                            </section>
-                        </div>
-                    </div>
                 </div>
                 <footer class="lc-workspace-footer">
                     <a href="https://lichess.org/page/fair-play" target="_blank" rel="noopener noreferrer">Lichess Fair Play</a>

@@ -56,12 +56,11 @@
 .lc-workspace { display: flex; flex-direction: column; }
 .lc-workspace-title { margin: 0; padding: .85rem .95rem .25rem; font: 600 1.5rem/1.2 Georgia, serif; }
 .lc-workspace-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.lc-workspace[data-game-phase="idle"] .lc-navigation { order: -1; }
-.lc-moves { padding: .7rem .95rem .85rem; }
-.lc-workspace[data-game-phase="idle"] .lc-moves { border-top: 1px solid var(--lc-border); }
-.lc-workspace:not([data-game-phase="idle"]) .lc-navigation { border-top: 1px solid var(--lc-border); }
-.lc-moves h3 { font-size: 1rem; margin: 0 0 .4rem; }
-.lc-game-actions { margin-bottom: .7rem; }
+.lc-moves-summary { display: flex; gap: .5rem; align-items: baseline; justify-content: space-between; margin-bottom: .45rem; }
+.lc-moves-summary p { margin: 0; }
+.lc-moves-summary strong { white-space: nowrap; }
+#moves-status, #return-to-live { margin: 0 0 .55rem; }
+.lc-game-actions { padding: .65rem .95rem 0; }
 .lc-game-actions button { flex: 1 1 auto; }
 .lc-moves-scroll {
     max-height: min(15rem, 34vh); overflow: auto; scrollbar-gutter: stable;
@@ -80,7 +79,10 @@
 .lc-review-actions .lc-button { display: grid; place-items: center; text-align: center; text-decoration: none; }
 #pgn-pending { margin: .55rem 0 0; }
 .lc-tabs { display: flex; border-bottom: 1px solid var(--lc-border); padding-inline: .4rem; gap: .1rem; }
-.lichess-page .lc-tabs button { flex: 1; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding-inline: .25rem; background: transparent; color: var(--lc-muted); }
+.lichess-page .lc-tabs button {
+    flex: 1 1 0; min-width: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+    padding-inline: .25rem; line-height: 1.2; background: transparent; color: var(--lc-muted);
+}
 .lichess-page .lc-tabs button[aria-selected="true"] { border-color: var(--lc-gold); color: var(--lc-gold); }
 .lc-panels { padding: .75rem .95rem .95rem; }
 .lc-panels h3, .lichess-page dialog h2 { font-size: 1rem; margin: 0 0 .45rem; }
