@@ -1,0 +1,150 @@
+@layer {
+    .lichess-page [hidden] { display: none !important; }
+}
+.lichess-page {
+    color-scheme: dark;
+    --lc-bg: #0b1712;
+    --lc-panel: #14221b;
+    --lc-border: #36463b;
+    --lc-text: #f2eee2;
+    --lc-muted: #b3bfb4;
+    --lc-gold: #ebc879;
+    --lc-green: #a2c578;
+    --lc-gutter: clamp(.75rem, 3vw, 1.75rem);
+    --lc-header-height: 3.25rem;
+    --lc-room-inset: .625rem;
+    --lc-column-gap: clamp(.8rem, 2vw, 1.4rem);
+    --lc-board-gap: .4rem;
+    --lc-player-height: 2.65rem;
+    margin: 0;
+    background: radial-gradient(ellipse at 35% 7%, #18281e, var(--lc-bg) 48rem);
+    color: var(--lc-text);
+    font: 1rem/1.5 system-ui, sans-serif;
+    min-height: 100vh;
+}
+.lichess-page *, .lichess-page *::before, .lichess-page *::after { box-sizing: border-box; }
+.lichess-page a { color: var(--lc-gold); text-underline-offset: .2em; }
+.lc-header { border-bottom: 1px solid var(--lc-border); background: #0d1712; }
+.lc-header-inner, .lc-main { margin-inline: auto; padding-inline: var(--lc-gutter); }
+.lc-header-inner {
+    display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    align-items: center; gap: 1rem;
+    min-height: calc(var(--lc-header-height) - 1px); padding-block: .35rem;
+}
+.lc-brand { margin: 0; font: 600 clamp(1.15rem, 2vw, 1.32rem)/1.2 Georgia, serif; }
+.lc-brand span { color: var(--lc-gold); }
+.lc-description { grid-column: 2; margin: 0; color: var(--lc-muted); font-size: .875rem; white-space: nowrap; }
+.lc-header nav { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: clamp(.5rem, 1.3vw, 1.25rem); }
+.lc-header a { display: inline-flex; align-items: center; min-height: 2.35rem; text-decoration: none; white-space: nowrap; font-size: .875rem; }
+.lc-header a:hover { text-decoration: underline; }
+.lc-header .lc-home { padding-inline: .65rem; border: 1px solid var(--lc-border); border-radius: .45rem; background: var(--lc-panel); }
+.lc-main { padding-block: var(--lc-room-inset); }
+.lc-layout {
+    display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--lc-column-gap); margin: 0 auto;
+}
+.lc-play, .lc-workspace { background: var(--lc-panel); border: 1px solid var(--lc-border); border-radius: .8rem; min-width: 0; }
+.lc-play { display: grid; gap: var(--lc-board-gap); padding: clamp(.4rem, 1.2vw, .65rem); }
+#lichess-board {
+    --light-square: #e1dec3;
+    --dark-square: #607c6a;
+    width: 100%; aspect-ratio: 1; position: relative;
+}
+.lc-player {
+    min-height: var(--lc-player-height); display: flex; justify-content: space-between; align-items: center;
+    gap: .6rem; padding: .25rem .45rem .25rem .65rem; background: #1b2a21; border-radius: .35rem;
+}
+.lc-player > span:first-child { overflow-wrap: anywhere; font-weight: 650; }
+.lc-clock {
+    min-width: 5ch; padding: .12rem .5rem; background: #e4e3d5; color: #172117; border-radius: .3rem;
+    text-align: right; font-size: clamp(1.05rem, 2vw, 1.4rem); font-weight: 750; line-height: 1.25;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.lc-clock.is-running { background: var(--lc-green); }
+.lc-game-status { color: var(--lc-muted); font-size: .9rem; margin: 0; padding: .2rem .55rem; min-height: 1.5em; }
+.lc-actions, .lc-account { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.lc-account .lc-account-status { margin: 0; }
+.lc-workspace { display: flex; flex-direction: column; }
+.lc-workspace-title { margin: 0; padding: .85rem .95rem .25rem; font: 600 1.5rem/1.2 Georgia, serif; }
+.lc-workspace-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.lc-moves-summary { display: flex; gap: .5rem; align-items: baseline; justify-content: space-between; margin-bottom: .45rem; }
+.lc-moves-summary p { margin: 0; }
+.lc-moves-summary strong { white-space: nowrap; }
+#moves-status, #return-to-live { margin: 0 0 .55rem; }
+.lc-game-actions { padding: .65rem .95rem 0; }
+.lc-game-actions button { flex: 1 1 auto; }
+.lc-moves-scroll {
+    max-height: min(15rem, 34vh); overflow: auto; scrollbar-gutter: stable;
+    background: #101b15; border: 1px solid var(--lc-border); border-radius: .45rem;
+}
+.lc-move-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.lc-move-table thead { position: sticky; top: 0; background: #101b15; color: var(--lc-muted); }
+.lc-move-table th, .lc-move-table td { padding: .3rem .55rem; text-align: left; }
+.lc-move-table th:first-child { width: 3rem; color: var(--lc-muted); }
+.lc-move-table th { font-weight: 500; font-size: .84rem; }
+.lc-move-table tbody tr:nth-child(odd) { background: #1a2a20; }
+.lc-move-table tbody tr:last-child { background: #35422c; }
+.lc-move-table td { overflow-wrap: anywhere; }
+.lc-review-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .7rem; }
+.lc-review-actions .lc-primary, .lc-review-actions p { grid-column: 1 / -1; }
+.lc-review-actions .lc-button { display: grid; place-items: center; text-align: center; text-decoration: none; }
+#pgn-pending { margin: .55rem 0 0; }
+.lc-tabs { display: flex; border-bottom: 1px solid var(--lc-border); padding-inline: .4rem; gap: .1rem; }
+.lichess-page .lc-tabs button {
+    flex: 1 1 0; min-width: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+    padding-inline: .25rem; line-height: 1.2; background: transparent; color: var(--lc-muted);
+}
+.lichess-page .lc-tabs button[aria-selected="true"] { border-color: var(--lc-gold); color: var(--lc-gold); }
+.lc-panels { padding: .75rem .95rem .95rem; }
+.lc-panels h3, .lichess-page dialog h2 { font-size: 1rem; margin: 0 0 .45rem; }
+.lc-panels > section > h3:not(:first-child) { margin-top: 1.05rem; }
+.lc-form { margin-top: .9rem; padding-top: .75rem; border-top: 1px solid var(--lc-border); }
+.lc-form h3 { font-size: 1rem; margin-bottom: .35rem; }
+.lc-form h3:not(:first-child) { margin-top: .9rem; }
+.lc-form > label:not(.lc-check) { display: block; margin-bottom: .25rem; }
+.lc-check { display: flex; gap: .5rem; align-items: baseline; margin: .65rem 0; }
+.lc-check input { accent-color: var(--lc-gold); }
+.lc-muted { margin: .35rem 0; color: var(--lc-muted); font-size: .875rem; }
+.lichess-page button:where(:not(.caissa-board__square)), .lc-button, .lc-form select, .lc-form input[type="text"] {
+    font: inherit; font-size: .875rem; border: 1px solid var(--lc-border); border-radius: .45rem;
+    color: var(--lc-text); background: #1b2b21; min-height: 2.6rem; padding: .4rem .65rem;
+}
+.lichess-page button:where(:not(.caissa-board__square)) { cursor: pointer; }
+.lichess-page button:where(:not(.caissa-board__square)):hover:not(:disabled), .lichess-page .lc-button:hover { border-color: var(--lc-gold); }
+.lichess-page button:where(:not(.caissa-board__square)):disabled { opacity: .58; cursor: default; }
+.lichess-page :focus-visible { outline: 2px solid var(--lc-gold); outline-offset: 2px; }
+.lichess-page .lc-primary { background: var(--lc-green); color: #172117; font-weight: 700; text-decoration: none; }
+.lc-form select { width: 100%; }
+.lc-form input[type="text"] { flex: 1; min-width: 8rem; max-width: 100%; }
+.lc-row { padding: .65rem 0; border-bottom: 1px solid var(--lc-border); overflow-wrap: anywhere; }
+.lc-row:last-child { border-bottom: 0; }
+.lc-row p { margin: .15rem 0 .4rem; }
+.lc-workspace-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .6rem .95rem; border-top: 1px solid var(--lc-border); font-size: .83rem; }
+.lc-message { padding-bottom: .5rem; min-height: 1.5rem; color: var(--lc-gold); }
+.lc-message:empty { margin: 0; padding: 0; min-height: 0; }
+.lichess-page dialog { max-width: calc(100% - 2rem); color: var(--lc-text); background: var(--lc-panel); border: 1px solid var(--lc-gold); border-radius: .6rem; }
+.lichess-page dialog::backdrop { background: #000a; }
+@media (min-width: 761px) {
+    .lichess-page {
+        /* The 60% column contains the square board, two player rows, and the in-game status. */
+        --lc-board-column-height: calc(100svh - var(--lc-header-height) - 2 * var(--lc-room-inset));
+        --lc-board-rows: calc(2 * var(--lc-player-height) + 3 * var(--lc-board-gap) + 2rem);
+        --lc-room-width: calc((var(--lc-board-column-height) - var(--lc-board-rows)) / .6 + var(--lc-column-gap));
+    }
+    .lc-layout { max-width: max(40rem, var(--lc-room-width)); }
+    .lc-header-inner { max-width: max(61rem, calc(var(--lc-room-width) + 2 * var(--lc-gutter))); }
+    .lc-workspace { contain: size; }
+    .lc-workspace-body { overflow: auto; }
+}
+@media (max-width: 1050px) {
+    .lc-description { display: none; }
+}
+@media (max-width: 760px) {
+    .lc-layout { grid-template-columns: minmax(0, 1fr); }
+    .lc-moves-scroll { max-height: min(13rem, 38vh); }
+}
+@media (max-width: 500px) {
+    .lc-header-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .75rem; }
+    .lc-header nav { margin-inline-start: auto; }
+    .lc-header a { min-height: 2.15rem; }
+}

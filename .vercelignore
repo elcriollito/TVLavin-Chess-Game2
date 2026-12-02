@@ -172,6 +172,8 @@
 /js/insights/*
 !/js/learning
 /js/learning/*
+!/js/lichess
+/js/lichess/*
 !/js/mentor
 /js/mentor/*
 !/js/online
@@ -512,7 +514,12 @@
 !/api/_lib/insights-runtime.js
 !/api/_lib/insights-validation.js
 !/api/_lib/legacy-route-metadata.js
+!/api/_lib/lichess-board-policy.js
+!/api/_lib/lichess-client.js
+!/api/_lib/lichess-connect-config.js
+!/api/_lib/lichess-crypto.js
 !/api/_lib/lichess-games.js
+!/api/_lib/lichess-store.js
 !/api/_lib/logger.js
 !/api/_lib/mentor-canary-policy.js
 !/api/_lib/mentor-capacity.js
@@ -678,6 +685,9 @@
 !/api/library/delete.js
 !/api/library/pull.js
 !/api/library/push.js
+!/api/lichess/board.js
+!/api/lichess/callback.js
+!/api/lichess/connect.js
 !/api/lichess/games.js
 !/api/mentor/chat.js
 !/api/mentor/result/\[operationId\].js
@@ -910,6 +920,7 @@
 !/css/home/home.css
 !/css/home/mobile-home.css
 !/css/insights-account.css
+!/css/lichess-connect.css
 !/css/lichess-tv.css
 !/css/live-blitz.css
 !/css/live-tournaments.css
@@ -1117,6 +1128,7 @@
 !/js/engine-adapter.js
 !/js/engine-registry.js
 !/js/engine/stockfish-client.js
+!/js/external-fair-play-gate.js
 !/js/featured-external-tournament-status.js
 !/js/fics-analyze-handoff.js
 !/js/fics-board-view.js
@@ -1172,6 +1184,9 @@
 !/js/lichess-broadcasts-config.js
 !/js/lichess-broadcasts-parent.js
 !/js/lichess-tv-parent.js
+!/js/lichess/lichess-discovery.js
+!/js/lichess/lichess-page.js
+!/js/lichess/lichess-provider.js
 !/js/live-tournaments-config.js
 !/js/live-tournaments-parent.js
 !/js/mentor/concept-evidence.js
@@ -1522,6 +1537,7 @@
 !/library-page.js
 !/library.html
 !/lichess-tv.html
+!/lichess.html
 !/live-blitz.html
 !/live-tournaments.html
 !/llm-provider.js

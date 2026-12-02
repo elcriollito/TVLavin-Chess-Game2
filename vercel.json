@@ -27,6 +27,9 @@
     "api/online.js": {
       "maxDuration": 10
     },
+    "api/lichess/board.js": {
+      "maxDuration": 300
+    },
     "api/beta/scanner.js": {
       "includeFiles": "api/_private/scanner-beta-index.html"
     },
@@ -57,6 +60,8 @@
     { "source": "/opening-database/", "destination": "/opening-database", "permanent": true },
     { "source": "/puzzles.html", "destination": "/puzzles", "permanent": true },
     { "source": "/online.html", "destination": "/online", "permanent": true },
+    { "source": "/lichess.html", "destination": "/lichess", "permanent": true },
+    { "source": "/lichess/", "destination": "/lichess", "permanent": true },
     { "source": "/blog/:slug/", "destination": "/blog/:slug", "permanent": true },
     { "source": "/blog/:slug/index.html", "destination": "/blog/:slug", "permanent": true },
     { "source": "/online/", "destination": "/online", "permanent": true },
@@ -89,6 +94,7 @@
     { "source": "/mentor", "destination": "/mentor.html" },
     { "source": "/mentor/", "destination": "/mentor.html" },
     { "source": "/online", "destination": "/online.html" },
+    { "source": "/lichess", "destination": "/lichess.html" },
     { "source": "/online/", "destination": "/online.html" },
     { "source": "/online/tournament-demo", "destination": "/online.html" },
     { "source": "/online/tournaments", "destination": "/online.html" },
@@ -216,6 +222,13 @@
       "headers": [
         { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/lichess",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
+        { "key": "X-Robots-Tag", "value": "noindex, follow" }
       ]
     },
     {

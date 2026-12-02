@@ -296,6 +296,8 @@ function waitForRetry(milliseconds, signal) {
 
 async function lookup(knownMove = null) {
     if (activeTab === 'setup') return;
+    try { window.CaissaExternalFairPlayGate?.assertAllowed?.(); }
+    catch (error) { renderResult(error.message); return; }
     const token = ++generation;
     request?.abort();
     const fen = game.fen();

@@ -23,6 +23,9 @@ import { renderBetaCenter, renderBetaDenied } from './api/_lib/beta-center-docum
 import { fetchLichessGames } from './api/_lib/lichess-games.js';
 import tablebaseHandler from './api/tablebase/standard.js';
 import onlineHandler from './api/online.js';
+import lichessConnectHandler from './api/lichess/connect.js';
+import lichessBoardHandler from './api/lichess/board.js';
+import lichessCallbackHandler from './api/lichess/callback.js';
 import chroniclesHandler from './api/tournament-chronicles.js';
 import pgnOpeningHandler from './api/pgn/opening.js';
 import pgnMentorHandler from './api/pgn/pgnmentor.js';
@@ -487,15 +490,62 @@ async function handleMentorChat(req, res) {
 // ============================================================================
 
 const server = http.createServer(async (req, res) => {
-  console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
-
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const pathname = url.pathname;
+  const lichessOAuthPath = pathname === '/api/lichess/connect' || pathname === '/api/lichess/callback';
+  console.log(`${new Date().toISOString()} - ${req.method} ${lichessOAuthPath ? pathname : req.url}`);
   let decodedPathname = pathname;
   try { decodedPathname = decodeURIComponent(pathname); } catch (_) { /* malformed paths remain unavailable */ }
   const normalizedPathname = decodedPathname.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
 
   if (pathname === '/api/tournament-chronicles') return chroniclesHandler(req, res);
+
+  if (lichessOAuthPath || pathname === '/api/lichess/board') {
+    let body = {};
+    if (['POST', 'DELETE'].includes(req.method)) {
+      try {
+        const chunks = [];
+        let bytes = 0;
+        for await (const chunk of req) {
+          bytes += chunk.length;
+          if (bytes > 32 * 1024) throw new Error('PAYLOAD_TOO_LARGE');
+          chunks.push(chunk);
+        }
+        body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+      } catch (error) {
+        const oversized = error?.message === 'PAYLOAD_TOO_LARGE';
+        res.writeHead(oversized ? 413 : 400, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ code: oversized ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON' }));
+        return;
+      }
+    }
+    req.body = body;
+    req.query = Object.fromEntries(url.searchParams.entries());
+    if (lichessOAuthPath) {
+      for (const name of ['action', 'code', 'state', 'error']) {
+        const values = url.searchParams.getAll(name);
+        if (values.length > 1) req.query[name] = values;
+      }
+    }
+    let statusCode = 200;
+    const adapter = {
+      setHeader: (name, value) => res.setHeader(name, value),
+      status(code) { statusCode = code; return this; },
+      json(value) { res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(value)); return this; },
+      end(value = '') { res.writeHead(statusCode); res.end(value); return this; },
+      redirect(code, location) { res.writeHead(code, { Location: location }); res.end(); return this; },
+      write: chunk => res.write(chunk),
+      flushHeaders: () => res.flushHeaders(),
+      once: (event, listener) => res.once(event, listener),
+      get writableEnded() { return res.writableEnded; },
+      get statusCode() { return statusCode; },
+      set statusCode(code) { statusCode = code; }
+    };
+    const handler = pathname === '/api/lichess/callback' ? lichessCallbackHandler
+      : pathname === '/api/lichess/connect' ? lichessConnectHandler : lichessBoardHandler;
+    await handler(req, adapter);
+    return;
+  }
 
   if (pathname === '/api/online') {
     let statusCode = 200;
@@ -635,6 +685,8 @@ const server = http.createServer(async (req, res) => {
     '/opening-database/': '/opening-database',
     '/puzzles.html': '/puzzles',
     '/online.html': '/online',
+    '/lichess.html': '/lichess',
+    '/lichess/': '/lichess',
     '/blog/index.html': '/blog'
   }[pathname];
   if (canonicalAlias) {
@@ -812,6 +864,12 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('X-Robots-Tag', pathname === '/online' || pathname === '/online/'
       ? 'index, follow' : 'noindex, nofollow, noarchive');
+  }
+  if (pathname === '/lichess') {
+    filePath = './lichess.html';
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    res.setHeader('X-Robots-Tag', 'noindex, follow');
+    res.setHeader('Referrer-Policy', 'no-referrer');
   }
   if (/^\/tournaments\/[a-z0-9-]+\/?$/iu.test(pathname)) {
     filePath = './tournament-chronicles.html';

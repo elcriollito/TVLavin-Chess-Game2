@@ -1242,7 +1242,8 @@
     }
     const url = window.CaissaScannerAdapters?.createLichessAnalysisUrl?.(fen);
     if (!url) {
-      toast('Lichess handoff is unavailable.');
+      toast(window.CaissaExternalFairPlayGate?.isBlocked()
+        ? 'Analysis is unavailable during an active Lichess game.' : 'Lichess handoff is unavailable.');
       return;
     }
     openExternal(url);
@@ -1256,7 +1257,8 @@
       return;
     }
     const result = window.CaissaScannerAdapters?.handoffToAnalyze?.(fen, { orientation: flipped ? 'black' : 'white' });
-    if (!result?.ok) toast('CAISSA Analyze handoff is unavailable.');
+    if (!result?.ok) toast(result?.reasonCode === 'EXTERNAL_ACTIVE_GAME_FAIR_PLAY'
+      ? 'Analysis is unavailable during an active Lichess game.' : 'CAISSA Analyze handoff is unavailable.');
   }
 
   function placeholder(message) {
