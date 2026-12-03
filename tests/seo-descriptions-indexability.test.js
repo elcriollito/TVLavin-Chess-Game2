@@ -58,6 +58,7 @@ test('shared application routes receive specific initial metadata and honest ind
   }
   assert.match(LEGACY_ROUTE_METADATA['/academy'].robots, /noindex/);
   assert.match(LEGACY_ROUTE_METADATA['/history'].robots, /noindex/);
+  assert.equal(LEGACY_ROUTE_METADATA['/insights'].robots, 'index, follow');
   assert.match(LEGACY_ROUTE_METADATA['/cheater-insight'].description, /do not prove cheating/i);
 });
 
@@ -75,7 +76,7 @@ test('Bots and Coach are distinct public search pages while Games consolidates o
 test('sitemap contains only indexable canonical routes covered by this change', () => {
   const sitemap = read('public/sitemap.xml');
   for (const route of ['/puzzles', '/endgame-tablebase', '/gif-maker', '/online', '/analyze', '/spectator-tv',
-    '/arena', '/fics', '/cheater-insight', '/play/bots', '/play/coach', '/endgame-library', '/mentor']) {
+    '/arena', '/fics', '/cheater-insight', '/play/bots', '/play/coach', '/endgame-library', '/mentor', '/insights']) {
     assert.match(sitemap, new RegExp(`<loc>${origin.replaceAll('.', '\\.')}${route.replaceAll('/', '\\/')}<\\/loc>`), route);
   }
   for (const route of ['/academy', '/history', '/play-hub']) assert.equal(sitemap.includes(`<loc>${origin}${route}</loc>`), false, route);
@@ -86,6 +87,10 @@ test('hosting routes shared shells through the metadata renderer and removes art
   for (const route of Object.keys(LEGACY_ROUTE_METADATA)) {
     const rewrite = vercel.rewrites.find(item => item.source === route);
     assert.equal(rewrite?.destination, `/api/legacy-shell?route=${route.slice(1)}`);
+  }
+  for (const route of ['/signin', '/signup']) {
+    assert.equal(vercel.rewrites.find(item => item.source === route)?.destination, `${route}.html`);
+    assert.equal(metadata(read(`${route.slice(1)}.html`)).robots, 'noindex, nofollow');
   }
   assert.deepEqual(vercel.redirects.find(item => item.source === '/blog/:slug/index.html'), {
     source: '/blog/:slug/index.html', destination: '/blog/:slug', permanent: true
