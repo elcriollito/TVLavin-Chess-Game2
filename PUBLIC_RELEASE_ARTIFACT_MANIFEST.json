@@ -144,11 +144,11 @@
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
-      "sha256": "75bbf33fcdcfb1da50eccc69cfe292c14b615ee7797d01b78a2dd16a7d0d5dea"
+      "sha256": "214f71178678d3a7f625e4ceea025e81ef9ad7ce67c31e5d944149d225d95efb"
     },
     {
       "path": "api/_lib/lichess-presentation.js",
-      "sha256": "2701e77ffa430f4b4bded1984434d4187266fa733b05e479e4db8e86059c923d"
+      "sha256": "b6c552df41415a46b660ca2a4d04d83d81ab7cba4332d9c6a6ae5ca03e64477e"
     },
     {
       "path": "api/_lib/lichess-store.js",

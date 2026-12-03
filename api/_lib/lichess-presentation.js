@@ -1,13 +1,9 @@
 import { lichessConnectConfig } from './lichess-connect-config.js';
-import routingConfig from '../../vercel.json' with { type: 'json' };
 import {
-    lichessDocument, enabledHomeDocument, enabledPlayHubDocument, sitemapDocument
+    lichessDocument, enabledHomeDocument, enabledPlayHubDocument, sitemapDocument, shippingHeaders
 } from './lichess-presentation-documents.js';
 
 const canonicalOrigin = 'https://www.caissa-chess.org';
-const shippingHeaders = Object.fromEntries(
-    routingConfig.headers.find(rule => rule.source === '/(.*)').headers.map(({ key, value }) => [key, value])
-);
 const sitemapEntry = /  <url>\s*<loc>https:\/\/www\.caissa-chess\.org\/lichess<\/loc>\s*<\/url>\n?/u;
 
 export function lichessPresentationResponse(method, url, env = process.env) {

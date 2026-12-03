@@ -34,7 +34,9 @@ const home = enableTemplates(read('home.html')).replace(
 );
 if (!home.includes('data-tool-id="lichess"')) throw new Error('Missing Home All tools server-rendering slot');
 
+const headers = JSON.parse(read('vercel.json')).headers.find(rule => rule.source === '/(.*)').headers;
 const sources = {
+    shippingHeaders: Object.fromEntries(headers.map(({ key, value }) => [key, value])),
     lichessDocument: read('lichess.html'),
     enabledHomeDocument: home,
     enabledPlayHubDocument: enableTemplates(read('play-hub.html')),
