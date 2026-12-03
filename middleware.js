@@ -1,5 +1,6 @@
 import { createPrivateRunOperationalConfig } from './js/endgame-trainer/v2/private-run-operational-config.js';
 import { rewrite } from '@vercel/functions';
+import { lichessPresentationResponse } from './api/_lib/lichess-presentation.js';
 import {
     PLAY_V2_BETA_ENTRY,
     PLAY_V2_BETA_STAGE_ENV,
@@ -18,6 +19,10 @@ import { applyPlayRouteMetadata } from './api/_lib/play-route-metadata.js';
 export const config = {
     matcher: [
         '/',
+        '/lichess',
+        '/play-hub',
+        '/sitemap.xml',
+        '/public/sitemap.xml',
         '/api/endgame/private-run-availability',
         '/play',
         '/play/:path*',
@@ -77,12 +82,16 @@ export default function middleware(request) {
         if (url.searchParams.get('action') === 'help') {
             return Response.redirect(new URL('/help', url), 308);
         }
+        const presentation = lichessPresentationResponse(request.method, url);
+        if (presentation) return presentation;
         // A physical index.html wins over vercel.json rewrites on this static
         // deployment. Rewrite at the middleware layer so the public URL stays
         // at / and query parameters remain available to the Home.
         url.pathname = '/home.html';
         return rewrite(url);
     }
+    const presentation = lichessPresentationResponse(request.method, url);
+    if (presentation) return presentation;
     let decodedPath = url.pathname;
     try { decodedPath = decodeURIComponent(decodedPath); } catch (_) { /* malformed paths remain fail-closed */ }
     const normalizedPath = decodedPath.replace(/\\/g, '/').replace(/\/{2,}/g, '/');

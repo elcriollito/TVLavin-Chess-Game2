@@ -412,12 +412,12 @@
     const navigation = global.CaissaPrimaryNavigation;
     if (!host || !Array.isArray(navigation?.inventory?.groups)) return;
     host.replaceChildren();
-    navigation.inventory.groups.forEach((group, index) => {
+    navigation.availableGroups().forEach((group, index) => {
       const section = element('section', 'all-tools-group');
       section.append(element('h3', '', navigation.groupLabels[index] || 'CAISSA tools'));
       const links = element('div', 'all-tools-links');
       group.forEach(item => {
-        const displayLabel = item.allToolsLabel || item.label;
+        const displayLabel = item.feature === 'lichess' ? navigation.i18n.t('nav.item.lichess', item.label) : (item.allToolsLabel || item.label);
         const link = appendLink(links, {
           href: item.route,
           className: 'all-tools-link',
@@ -473,6 +473,7 @@
   recent = readRecent();
   renderRecent();
   renderAllTools();
+  global.addEventListener('caissa:lichess-navigation-ready', renderAllTools);
   renderBoards();
 
   document.addEventListener('click', event => {

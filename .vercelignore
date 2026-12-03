@@ -519,6 +519,8 @@
 !/api/_lib/lichess-connect-config.js
 !/api/_lib/lichess-crypto.js
 !/api/_lib/lichess-games.js
+!/api/_lib/lichess-presentation-documents.js
+!/api/_lib/lichess-presentation.js
 !/api/_lib/lichess-store.js
 !/api/_lib/logger.js
 !/api/_lib/mentor-canary-policy.js
@@ -1184,7 +1186,6 @@
 !/js/lichess-broadcasts-config.js
 !/js/lichess-broadcasts-parent.js
 !/js/lichess-tv-parent.js
-!/js/lichess/lichess-discovery.js
 !/js/lichess/lichess-page.js
 !/js/lichess/lichess-provider.js
 !/js/live-tournaments-config.js
