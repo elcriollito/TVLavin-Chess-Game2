@@ -4,7 +4,7 @@ export const LEGACY_ROUTE_METADATA = Object.freeze({
   '/insights': Object.freeze({
     title: 'Personal Chess Reports & Game Insights | CAISSA Chess',
     description: 'Sign in to import games from Chess.com, Lichess, or a PGN file and generate a personal chess report with results and coaching recommendations.',
-    robots: 'noindex, follow',
+    robots: 'index, follow',
     initialSection: 'insightsSection'
   }),
   '/dos-chess': Object.freeze({

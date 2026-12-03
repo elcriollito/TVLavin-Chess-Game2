@@ -7,7 +7,7 @@ import { load } from 'cheerio';
 const read = path => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const source = 'https://liveblitz.chessbase.com';
 const title = 'Watch Live Blitz Chess Online | CAISSA Chess';
-const description = 'Watch a featured live blitz chess game from the Playchess community. Follow the board, clocks, and moves online through CAISSA Chess.';
+const description = 'Follow a featured blitz game or live broadcast in the ChessBase Live Blitz viewer, with a link to open the official viewer directly from CAISSA Chess.';
 
 test('Live Blitz gateway exposes exact SEO, embed, attribution, and fallback', () => {
   const page = load(read('live-blitz.html'));

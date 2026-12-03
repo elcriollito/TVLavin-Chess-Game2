@@ -120,7 +120,7 @@
     },
     {
       "path": "api/_lib/legacy-route-metadata.js",
-      "sha256": "eb83ad84c7441139ef41c858460b68f0abfd9801edeb45347a9ca5388fd1cf49"
+      "sha256": "50113c6f74c80d54fa10cc18512801cc5c2294fca7a93ae0cfc22992cf8f08e4"
     },
     {
       "path": "api/_lib/lichess-board-policy.js",
@@ -144,7 +144,7 @@
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
-      "sha256": "214f71178678d3a7f625e4ceea025e81ef9ad7ce67c31e5d944149d225d95efb"
+      "sha256": "8485c7a72c2757512ad4d8a430dc7cb7777a24750c029f5beee346dc2b12c778"
     },
     {
       "path": "api/_lib/lichess-presentation.js",
@@ -2012,11 +2012,11 @@
     },
     {
       "path": "help.html",
-      "sha256": "3e32153a713a2b014c0c9ccff4999f18aea7628eb7044704188994ad9c76f750"
+      "sha256": "18a517f0266d19a2eebc665d9a8aa299981c26c785850c5165b08295b1051f74"
     },
     {
       "path": "home.html",
-      "sha256": "8b35d35cef95eb9a1489ea6e087881e828cf07965b5edbc178e6381f63f67f60"
+      "sha256": "99136a8dab01888fadebb88ed12bf7d5feda5f00794126a5e7d19d227854094b"
     },
     {
       "path": "icon-192.png",
@@ -2084,7 +2084,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "484c38632f6a89193cf2cf352f80dcf4815fbdacd5a1993b3273a8fa306e0660"
+      "sha256": "2a89b0cd227d7c47bd31faf0a607044f307500716850dc5d0d7703eabd68cccb"
     },
     {
       "path": "integrations/chessbase-pgn-replayer.html",
@@ -2708,7 +2708,7 @@
     },
     {
       "path": "js/home/mobile-home.js",
-      "sha256": "8d4637f86e208493afa129dcdb15ca801e610b33b3f28032976115081d972147"
+      "sha256": "14671b41b9c08acfdb4b5e5333b448963777d5390d049d104a23690de1c929f5"
     },
     {
       "path": "js/identity-recovery-channel.js",
@@ -2796,7 +2796,7 @@
     },
     {
       "path": "js/legacy-canonical-section-route-policy.js",
-      "sha256": "86654c01849791bec2eadf87814b57910a8ad7fb8f7886f9ad509b25b84b0dfe"
+      "sha256": "9856e4cf3d94fd170cf01943db5bbbe4bb5b157ec60480a1253f4b283d47f9c2"
     },
     {
       "path": "js/lichess-broadcasts-config.js",
@@ -4224,7 +4224,7 @@
     },
     {
       "path": "live-blitz.html",
-      "sha256": "ae7e9f8392a7f9e87e67cf4671096aed79f6594b5a0bcd0bd223303e25022326"
+      "sha256": "5e2858089ad1f280cbd78283cad2297150787017320f8cdd4c7b06eca29ad05b"
     },
     {
       "path": "live-tournaments.html",
@@ -4420,7 +4420,7 @@
     },
     {
       "path": "playchess.html",
-      "sha256": "6114f9b8fd489a336489007695da75f259ded1edf9f16f24a7a8c5ed1c5a3e06"
+      "sha256": "074dc724e176c3930c81247d4c1075d2e997b724db47f54de571ba693105670d"
     },
     {
       "path": "playwright.board.config.js",
@@ -5872,7 +5872,7 @@
     },
     {
       "path": "public/sitemap.xml",
-      "sha256": "5b7a46ecd931960e31640eeacecbd60adb7b52c682ba8943606ced07f596db5e"
+      "sha256": "2357347316157882163b17a94146763861dcb4d7fe6bf1f5b1cfc7d70bdeec58"
     },
     {
       "path": "puzzles.html",

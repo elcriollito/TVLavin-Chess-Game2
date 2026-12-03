@@ -8,7 +8,7 @@ const read = path => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'ut
 
 test('Playchess gateway has the credited, accessible public embed', () => {
   const page = load(read('playchess.html'));
-  const description = 'Play chess online free with no registration or download through the Playchess network, available directly from CAISSA Chess.';
+  const description = 'Open the ChessBase Playchess guest board from CAISSA Chess, or follow the link to the official Playchess site if the embedded board is unavailable.';
   assert.equal(page('title').text(), 'Play Chess Online Free | CAISSA Chess');
   assert.equal(page('meta[name="description"]').attr('content'), description);
   assert.equal(page('link[rel="canonical"]').attr('href'), 'https://www.caissa-chess.org/play-online/playchess');

@@ -21,6 +21,22 @@
 
   const document = global.document;
   const home = document.querySelector('[data-mobile-home]');
+  const mobileIntro = document.getElementById('mobile-home-intro');
+  const heading = document.getElementById('home-title');
+  const mobileViewport = global.matchMedia?.('(max-width: 720px)');
+  if (mobileIntro && heading && mobileViewport) {
+    const desktopText = heading.textContent;
+    const desktopNext = heading.nextElementSibling;
+    const placeHeading = () => {
+      heading.textContent = mobileViewport.matches ? mobileIntro.textContent : desktopText;
+      heading.classList.toggle('mobile-visually-hidden', mobileViewport.matches);
+      mobileIntro.hidden = mobileViewport.matches;
+      if (mobileViewport.matches) mobileIntro.after(heading);
+      else desktopNext.before(heading);
+    };
+    placeHeading();
+    mobileViewport.addEventListener('change', placeHeading);
+  }
   const sheet = document.getElementById('mobile-settings');
   const list = sheet?.querySelector('[data-mobile-settings-list]');
   const title = sheet?.querySelector('#mobile-settings-title');
