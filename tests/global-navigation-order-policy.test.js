@@ -24,7 +24,7 @@ test('CaissaGlobalNavigationOrderPolicy@1.22.0 owns the primary, More, and socia
     'Play & Compete', 'Learn & Improve', 'Analyze & Watch', 'Tools'
   ]);
   assert.deepEqual(Array.from(navigation.inventory.primary, item => item.label), [
-    'Play', 'CAISSA Online', 'CAISSA Classic', 'FICS', 'Playchess', 'Fritz',
+    'Play', 'CAISSA Online', 'CAISSA Classic', 'FICS', 'Lichess Connect', 'Playchess', 'Fritz',
     'Puzzles', 'Chess Gym', 'Opening Trainer', 'Academy', 'CAISSA Mentor', 'Endgame Trainer', 'Endgame Library', 'Endgame Tablebase',
     'Insights', 'Analyze', 'CAISSA PGN Reader', 'Chess TV', 'Lichess TV', 'Live Blitz', 'Live Tournaments', 'Engine Arena',
     'Scanner', 'Cheater Insight', 'Polyglot Tool', 'GIF Studio', 'Opening Database', 'ECO Codes',
@@ -41,7 +41,7 @@ test('CaissaGlobalNavigationOrderPolicy@1.22.0 owns the primary, More, and socia
   assert.equal(navigation.inventory.all.filter(item => item.id === 'live-blitz').length, 1);
   assert.equal(navigation.inventory.all.filter(item => item.id === 'live-tournaments').length, 1);
   assert.deepEqual(Array.from(navigation.inventory.groups[0], item => item.label), [
-    'Play', 'CAISSA Online', 'CAISSA Classic', 'FICS', 'Playchess', 'Fritz'
+    'Play', 'CAISSA Online', 'CAISSA Classic', 'FICS', 'Lichess Connect', 'Playchess', 'Fritz'
   ]);
   assert.deepEqual(Array.from(navigation.inventory.groups[1], item => item.label), [
     'Puzzles', 'Chess Gym', 'Opening Trainer', 'Academy', 'CAISSA Mentor', 'Endgame Trainer', 'Endgame Library', 'Endgame Tablebase'

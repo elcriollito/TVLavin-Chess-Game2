@@ -16,13 +16,13 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 
 ## Calculated summary
 
-- Primary navigation entries: 39
-- Internal primary pages: 35
+- Primary navigation entries: 40
+- Internal primary pages: 36
 - Public canonical routes not in primary navigation: 19
 - External destinations: 4
-- Redirects: 25
+- Redirects: 34
 - Protected route families: 5
-- Total inventoried records: 88
+- Total inventoried records: 98
 
 ## Primary navigation
 
@@ -32,41 +32,42 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 | 2 | play-and-compete | CAISSA Online | /online | internal-page | CaissaPrimaryNavigation |
 | 3 | play-and-compete | CAISSA Classic | /yahoo-classic | internal-page | CaissaPrimaryNavigation |
 | 4 | play-and-compete | FICS | /fics | internal-page | CaissaPrimaryNavigation |
-| 5 | play-and-compete | Playchess | /play-online/playchess | internal-page | CaissaPrimaryNavigation |
-| 6 | play-and-compete | Fritz | /play-online/fritz | internal-page | CaissaPrimaryNavigation |
-| 7 | learn-and-improve | Puzzles | /puzzles | internal-page | CaissaPrimaryNavigation |
-| 8 | learn-and-improve | Chess Gym | /chess-gym | internal-page | CaissaPrimaryNavigation |
-| 9 | learn-and-improve | Opening Trainer | /opening-trainer | internal-page | CaissaPrimaryNavigation |
-| 10 | learn-and-improve | Academy | /academy | internal-page | CaissaPrimaryNavigation |
-| 11 | learn-and-improve | CAISSA Mentor | /mentor | internal-page | CaissaPrimaryNavigation |
-| 12 | learn-and-improve | Endgame Trainer | /endgame-trainer | internal-page | CaissaPrimaryNavigation |
-| 13 | learn-and-improve | Endgame Library | /endgame-library | internal-page | CaissaPrimaryNavigation |
-| 14 | learn-and-improve | Endgame Tablebase | /endgame-tablebase | internal-page | CaissaPrimaryNavigation |
-| 15 | analyze-and-watch | Insights | /insights | internal-page | CaissaPrimaryNavigation |
-| 16 | analyze-and-watch | Analyze | /analyze | internal-page | CaissaPrimaryNavigation |
-| 17 | analyze-and-watch | CAISSA PGN Reader | /pgn-replayer | internal-page | CaissaPrimaryNavigation |
-| 18 | analyze-and-watch | Chess TV | /spectator-tv | internal-page | CaissaPrimaryNavigation |
-| 19 | analyze-and-watch | Lichess TV | /watch/lichess-tv | internal-page | CaissaPrimaryNavigation |
-| 20 | analyze-and-watch | Live Blitz | /watch/live-blitz | internal-page | CaissaPrimaryNavigation |
-| 21 | analyze-and-watch | Live Tournaments | /watch/live-tournaments | internal-page | CaissaPrimaryNavigation |
-| 22 | analyze-and-watch | Engine Arena | /arena | internal-page | CaissaPrimaryNavigation |
-| 23 | tools | Scanner | /scanner | internal-page | CaissaPrimaryNavigation |
-| 24 | tools | Cheater Insight | /cheater-insight | internal-page | CaissaPrimaryNavigation |
-| 25 | tools | Polyglot Tool | /tools/polyglot | internal-page | CaissaPrimaryNavigation |
-| 26 | tools | GIF Studio | /gif-maker | internal-page | CaissaPrimaryNavigation |
-| 27 | tools | Opening Database | /opening-database | internal-page | CaissaPrimaryNavigation |
-| 28 | tools | ECO Codes | /eco | internal-page | CaissaPrimaryNavigation |
-| 29 | tools | World Champions | /game-library/champions | internal-page | CaissaPrimaryNavigation |
-| 30 | tools | History | /history | internal-page | CaissaPrimaryNavigation |
-| 31 | tools | DOS Chess | /dos-chess | internal-page | CaissaPrimaryNavigation |
-| 32 | tools | Downloads | /downloads | internal-page | CaissaPrimaryNavigation |
-| 33 | more | Blog | /blog | internal-page | CaissaPrimaryNavigation |
-| 34 | more | Help | /help | internal-page | CaissaPrimaryNavigation |
-| 35 | more | About | /about | internal-page | CaissaPrimaryNavigation |
-| 36 | more | Share an Idea / Contact & Feedback | mailto:tvlavin1978@gmail.com?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%5B%20%5D%20Feature%20Request%0A%5B%20%5D%20Improvement%20Suggestion%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A | external-destination | CaissaPrimaryNavigation |
-| 37 | social-footer | Facebook | https://www.facebook.com/CaissaChessOrg/ | external-destination | CaissaPrimaryNavigation |
-| 38 | social-footer | CAISSA Chess YouTube | https://www.youtube.com/@CaissaChessOrg | external-destination | CaissaPrimaryNavigation |
-| 39 | social-footer | CAISSA Discord | https://discord.gg/TM7GJPUVfr | external-destination | CaissaPrimaryNavigation |
+| 5 | play-and-compete | Lichess Connect | /lichess | internal-page | CaissaPrimaryNavigation |
+| 6 | play-and-compete | Playchess | /play-online/playchess | internal-page | CaissaPrimaryNavigation |
+| 7 | play-and-compete | Fritz | /play-online/fritz | internal-page | CaissaPrimaryNavigation |
+| 8 | learn-and-improve | Puzzles | /puzzles | internal-page | CaissaPrimaryNavigation |
+| 9 | learn-and-improve | Chess Gym | /chess-gym | internal-page | CaissaPrimaryNavigation |
+| 10 | learn-and-improve | Opening Trainer | /opening-trainer | internal-page | CaissaPrimaryNavigation |
+| 11 | learn-and-improve | Academy | /academy | internal-page | CaissaPrimaryNavigation |
+| 12 | learn-and-improve | CAISSA Mentor | /mentor | internal-page | CaissaPrimaryNavigation |
+| 13 | learn-and-improve | Endgame Trainer | /endgame-trainer | internal-page | CaissaPrimaryNavigation |
+| 14 | learn-and-improve | Endgame Library | /endgame-library | internal-page | CaissaPrimaryNavigation |
+| 15 | learn-and-improve | Endgame Tablebase | /endgame-tablebase | internal-page | CaissaPrimaryNavigation |
+| 16 | analyze-and-watch | Insights | /insights | internal-page | CaissaPrimaryNavigation |
+| 17 | analyze-and-watch | Analyze | /analyze | internal-page | CaissaPrimaryNavigation |
+| 18 | analyze-and-watch | CAISSA PGN Reader | /pgn-replayer | internal-page | CaissaPrimaryNavigation |
+| 19 | analyze-and-watch | Chess TV | /spectator-tv | internal-page | CaissaPrimaryNavigation |
+| 20 | analyze-and-watch | Lichess TV | /watch/lichess-tv | internal-page | CaissaPrimaryNavigation |
+| 21 | analyze-and-watch | Live Blitz | /watch/live-blitz | internal-page | CaissaPrimaryNavigation |
+| 22 | analyze-and-watch | Live Tournaments | /watch/live-tournaments | internal-page | CaissaPrimaryNavigation |
+| 23 | analyze-and-watch | Engine Arena | /arena | internal-page | CaissaPrimaryNavigation |
+| 24 | tools | Scanner | /scanner | internal-page | CaissaPrimaryNavigation |
+| 25 | tools | Cheater Insight | /cheater-insight | internal-page | CaissaPrimaryNavigation |
+| 26 | tools | Polyglot Tool | /tools/polyglot | internal-page | CaissaPrimaryNavigation |
+| 27 | tools | GIF Studio | /gif-maker | internal-page | CaissaPrimaryNavigation |
+| 28 | tools | Opening Database | /opening-database | internal-page | CaissaPrimaryNavigation |
+| 29 | tools | ECO Codes | /eco | internal-page | CaissaPrimaryNavigation |
+| 30 | tools | World Champions | /game-library/champions | internal-page | CaissaPrimaryNavigation |
+| 31 | tools | History | /history | internal-page | CaissaPrimaryNavigation |
+| 32 | tools | DOS Chess | /dos-chess | internal-page | CaissaPrimaryNavigation |
+| 33 | tools | Downloads | /downloads | internal-page | CaissaPrimaryNavigation |
+| 34 | more | Blog | /blog | internal-page | CaissaPrimaryNavigation |
+| 35 | more | Help | /help | internal-page | CaissaPrimaryNavigation |
+| 36 | more | About | /about | internal-page | CaissaPrimaryNavigation |
+| 37 | more | Share an Idea / Contact & Feedback | mailto:tvlavin1978@gmail.com?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%5B%20%5D%20Feature%20Request%0A%5B%20%5D%20Improvement%20Suggestion%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A | external-destination | CaissaPrimaryNavigation |
+| 38 | social-footer | Facebook | https://www.facebook.com/CaissaChessOrg/ | external-destination | CaissaPrimaryNavigation |
+| 39 | social-footer | CAISSA Chess YouTube | https://www.youtube.com/@CaissaChessOrg | external-destination | CaissaPrimaryNavigation |
+| 40 | social-footer | CAISSA Discord | https://discord.gg/TM7GJPUVfr | external-destination | CaissaPrimaryNavigation |
 
 ## Public canonical routes outside primary navigation
 
@@ -99,7 +100,16 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 | /index.html | / | 308 | vercel.json and middleware |
 | /home.html | / | 308 | vercel.json and middleware |
 | /blog/ | /blog | 308 | vercel.json and middleware |
+| /blog/index.html | /blog | 308 | vercel.json and middleware |
+| /opening-database.html | /opening-database | 308 | vercel.json and middleware |
+| /opening-database/ | /opening-database | 308 | vercel.json and middleware |
+| /puzzles.html | /puzzles | 308 | vercel.json and middleware |
+| /online.html | /online | 308 | vercel.json and middleware |
+| /lichess.html | /lichess | 308 | vercel.json and middleware |
+| /lichess/ | /lichess | 308 | vercel.json and middleware |
 | /blog/:slug/ | /blog/:slug | 308 | vercel.json and middleware |
+| /blog/:slug/index.html | /blog/:slug | 308 | vercel.json and middleware |
+| /online/ | /online | 308 | vercel.json and middleware |
 | /yahoo-classic/ | /yahoo-classic | 308 | vercel.json and middleware |
 | /play/beta | /play | 308 | vercel.json and middleware |
 | /play/beta/games | /play/games | 308 | vercel.json and middleware |
@@ -147,4 +157,4 @@ Any task that adds, removes, renames, redirects, protects, or reorders a public 
 
 The visible order remains owned only by `CaissaPrimaryNavigation`; adapters must never introduce private navigation arrays. Add or remove a route in its real routing owner first, then run `node scripts/build-caissa-public-route-inventory.mjs` and the inventory guard.
 
-`PLAY & COMPETE` includes the credited Playchess and Fritz gateways at positions 4 and 5. `LEARN & IMPROVE` begins with native CAISSA Puzzles. `ANALYZE & WATCH` places the native CAISSA PGN Reader directly after Analyze, then retains Lichess TV, Live Blitz, and the active ChessBase Live Tournaments gateway before Arena. Secondary and institutional destinations live under `More`; official social destinations live in the fixed icon-only sidebar footer. Interactive Diagrams is fully retired with no public route, alias, redirect, or replacement relationship.
+`PLAY & COMPETE` inserts standalone Lichess Connect immediately after FICS when enabled and preserves the relative order of Playchess and Fritz. `LEARN & IMPROVE` begins with native CAISSA Puzzles. `ANALYZE & WATCH` places the native CAISSA PGN Reader directly after Analyze, then retains Lichess TV, Live Blitz, and the active ChessBase Live Tournaments gateway before Arena. Secondary and institutional destinations live under `More`; official social destinations live in the fixed icon-only sidebar footer. Interactive Diagrams is fully retired with no public route, alias, redirect, or replacement relationship.

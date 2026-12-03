@@ -143,6 +143,14 @@
       "sha256": "dfee44c6fa273e45a729884f4c3d890081e52aadbfc6f544dbf35a749a901833"
     },
     {
+      "path": "api/_lib/lichess-presentation-documents.js",
+      "sha256": "214f71178678d3a7f625e4ceea025e81ef9ad7ce67c31e5d944149d225d95efb"
+    },
+    {
+      "path": "api/_lib/lichess-presentation.js",
+      "sha256": "b6c552df41415a46b660ca2a4d04d83d81ab7cba4332d9c6a6ae5ca03e64477e"
+    },
+    {
       "path": "api/_lib/lichess-store.js",
       "sha256": "8e0169126b4176e79d27bde974c2cc15e681abcac0ee00d4817d1bab05175d30"
     },
@@ -1596,7 +1604,7 @@
     },
     {
       "path": "config/caissa-public-route-inventory.json",
-      "sha256": "d5e7bc9c54c20221db56a8493dfb69a22b4de4db31c078e94c0d677ae0cf718a"
+      "sha256": "bb5f148cdc36da63ddba0daad3754145e796dc6fe1fdaf3cec583fd96ea07343"
     },
     {
       "path": "config/scanner-flags.js",
@@ -2008,7 +2016,7 @@
     },
     {
       "path": "home.html",
-      "sha256": "989a9379a18be2695dc98359bc97c34638a884861a1e710444cee1bb14794de6"
+      "sha256": "8b35d35cef95eb9a1489ea6e087881e828cf07965b5edbc178e6381f63f67f60"
     },
     {
       "path": "icon-192.png",
@@ -2076,7 +2084,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "714675b07b259eb2426200eb220558dfd9650d2be88af4c8613b227054670db0"
+      "sha256": "484c38632f6a89193cf2cf352f80dcf4815fbdacd5a1993b3273a8fa306e0660"
     },
     {
       "path": "integrations/chessbase-pgn-replayer.html",
@@ -2260,7 +2268,7 @@
     },
     {
       "path": "js/caissa-primary-navigation.js",
-      "sha256": "921c00d2ce46155f0c8d35017da094fc815e5d3f6e36b73837dd2a99e732080d"
+      "sha256": "7d3ee57fa21a93d63819d55291601cf97fe2afd04e79e7a0f45001819082702e"
     },
     {
       "path": "js/caissa-standalone-auth-runtime.js",
@@ -2696,7 +2704,7 @@
     },
     {
       "path": "js/home/home.js",
-      "sha256": "226b19dc9fe67fd113ca54c574ea8f757c0725cddb29b09b7080e9ce4520e71d"
+      "sha256": "f4913e7f792176045e23c5e939684728e7b9bbb2bc3bc256aa375c845653579a"
     },
     {
       "path": "js/home/mobile-home.js",
@@ -2801,10 +2809,6 @@
     {
       "path": "js/lichess-tv-parent.js",
       "sha256": "fb744783bb5385a6e95795cdc6075c2b28a54a9741dc339e3820160f2f0dc7fe"
-    },
-    {
-      "path": "js/lichess/lichess-discovery.js",
-      "sha256": "bc07da6f897908d2769d1eae682c90b74895cf3a8eb3384a2eaf42664a997316"
     },
     {
       "path": "js/lichess/lichess-page.js",
@@ -4216,7 +4220,7 @@
     },
     {
       "path": "lichess.html",
-      "sha256": "bb55bb6684eeb21ec7c3fa2a66cd4dc5460c647f3f515eab8efe7a1062ff542c"
+      "sha256": "1bc7729a7a961b15c393e7a2d81690513d6c8cdc826bb8351ac186620e9730ac"
     },
     {
       "path": "live-blitz.html",
@@ -4248,7 +4252,7 @@
     },
     {
       "path": "middleware.js",
-      "sha256": "a77fbbd70229ef41208f8d659915beec4c07d83fad3b7b1cd2075cfb69db0da7"
+      "sha256": "1cfe3ce0ee88f2b898e73884022b9281da7eb1052ae65647618b5f8e98dd8050"
     },
     {
       "path": "online.html",
@@ -4392,7 +4396,7 @@
     },
     {
       "path": "play-hub.html",
-      "sha256": "86ef8d543d7d9b79f1dfa57d21302a8e72e695a0a153c773a8b468a76b67a58f"
+      "sha256": "8cdb795d009e8e418328f3ff16d7f92951739a3de8d9727a17339e65c349610a"
     },
     {
       "path": "play-v2-invite.html",
@@ -5868,7 +5872,7 @@
     },
     {
       "path": "public/sitemap.xml",
-      "sha256": "c3a90c649f55a28b6a295989b977be15882f121ea3cb6f2a51ac759432a0f318"
+      "sha256": "5b7a46ecd931960e31640eeacecbd60adb7b52c682ba8943606ced07f596db5e"
     },
     {
       "path": "puzzles.html",
@@ -7200,7 +7204,7 @@
     },
     {
       "path": "server.js",
-      "sha256": "d245a113c15f263a8d0cad97e48988221bef01c88a5a38ccb818ba0e7139913e"
+      "sha256": "ff5ad82ee473e0d9e763fa7e4c681b81477f9d2e3afcd34c51754f46c0ea4186"
     },
     {
       "path": "signin.html",
@@ -7228,7 +7232,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "3d4cff6cd89ce44967905c4cfd9a7478081167dfbcb4181c250ef6b1770ee3f7"
+      "sha256": "7ab0f9c2da87d49e83eeb05ca3236936576ea44b4751ab9ad6b099acdaf6515a"
     },
     {
       "path": "worker/stats-worker.js",

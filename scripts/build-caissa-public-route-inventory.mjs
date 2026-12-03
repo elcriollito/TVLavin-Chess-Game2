@@ -41,6 +41,7 @@ const primaryNavigation = [...navigation.inventory.primary, ...navigation.invent
     target: item.newTab ? '_blank' : '_self',
     rel: item.newTab ? 'noopener noreferrer' : null,
     status: 'public',
+    ...(item.feature === 'lichess' ? { featureFlag: 'CAISSA_LICHESS_CONNECT_ENABLED' } : {}),
     explicitClickRequired: external
   };
 });
@@ -167,7 +168,7 @@ Any task that adds, removes, renames, redirects, protects, or reorders a public 
 
 The visible order remains owned only by \`CaissaPrimaryNavigation\`; adapters must never introduce private navigation arrays. Add or remove a route in its real routing owner first, then run \`node scripts/build-caissa-public-route-inventory.mjs\` and the inventory guard.
 
-\`PLAY & COMPETE\` includes the credited Playchess and Fritz gateways at positions 4 and 5. \`LEARN & IMPROVE\` begins with native CAISSA Puzzles. \`ANALYZE & WATCH\` places the native CAISSA PGN Reader directly after Analyze, then retains Lichess TV, Live Blitz, and the active ChessBase Live Tournaments gateway before Arena. Secondary and institutional destinations live under \`More\`; official social destinations live in the fixed icon-only sidebar footer. Interactive Diagrams is fully retired with no public route, alias, redirect, or replacement relationship.
+\`PLAY & COMPETE\` inserts standalone Lichess Connect immediately after FICS when enabled and preserves the relative order of Playchess and Fritz. \`LEARN & IMPROVE\` begins with native CAISSA Puzzles. \`ANALYZE & WATCH\` places the native CAISSA PGN Reader directly after Analyze, then retains Lichess TV, Live Blitz, and the active ChessBase Live Tournaments gateway before Arena. Secondary and institutional destinations live under \`More\`; official social destinations live in the fixed icon-only sidebar footer. Interactive Diagrams is fully retired with no public route, alias, redirect, or replacement relationship.
 `;
 
 fs.mkdirSync(path.join(root, 'config'), { recursive: true });

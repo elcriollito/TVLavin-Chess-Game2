@@ -23,6 +23,7 @@
             { id: 'online', label: 'CAISSA Online', icon: 'fas fa-users', route: '/online', description: 'Play against other people' },
             { id: 'yahooClassic', label: 'CAISSA Classic', icon: 'fas fa-window-restore', section: 'yahooClassic', route: '/yahoo-classic', canonicalNavigation: true },
             { id: 'fics', label: 'FICS', icon: 'fas fa-globe', section: 'fics', route: '/fics', canonicalNavigation: true },
+            { id: 'lichess', label: 'Lichess Connect', icon: 'fas fa-globe', route: '/lichess', feature: 'lichess' },
             { id: 'playchess', label: 'Playchess', icon: 'fas fa-chess-board', route: '/play-online/playchess' },
             { id: 'fritz', label: 'Fritz', icon: 'fas fa-chess-knight', route: '/play-online/fritz' }
         ]),
@@ -122,8 +123,14 @@
         return `<div class="nav-list-item" role="listitem"><a href="${escapeAttribute(item.route)}" class="${classes}" data-nav-key="${escapeAttribute(item.id)}"${accessibleLabel}${current}${target}>${icon}${label}${external}</a></div>`;
     }
 
+    let lichessEnabled = document.documentElement?.dataset?.caissaLichess === 'enabled';
+
+    function availableGroups({ includeLichess = lichessEnabled } = {}) {
+        return groups.map(group => group.filter(item => item.feature !== 'lichess' || includeLichess));
+    }
+
     function renderGroups(options = {}) {
-        return groups.map((group, index) => {
+        return availableGroups(options).map((group, index) => {
             const items = group.map((item) => renderItem(item, options)).join('');
             if (!options.showHeadings) return items;
             const messageKey = groupMessageKeys[index];
@@ -356,6 +363,7 @@ ${suggestionButton ? `            ${suggestionButton}\n` : ''}
         adapters,
         i18n,
         renderGroups,
+        availableGroups,
         renderMore,
         renderBody,
         renderSocialFooter,
@@ -448,4 +456,32 @@ ${suggestionButton ? `            ${suggestionButton}\n` : ''}
             : 'shell.openNavigation';
     });
     i18n.apply(document);
+
+    const lichessItem = inventory.primary.find(item => item.feature === 'lichess');
+    function revealLichess() {
+        const changed = !lichessEnabled;
+        lichessEnabled = true;
+        document.querySelectorAll('template[data-lichess-entry]').forEach(template => {
+            template.replaceWith(template.content.cloneNode(true));
+        });
+        if (!changed) return;
+        document.querySelectorAll('[data-caissa-sidebar-body]').forEach(host => {
+            const fics = host.querySelector('a[data-nav-key="fics"]');
+            if (fics && !host.querySelector('[data-nav-key="lichess"]')) {
+                fics.parentElement.insertAdjacentHTML('afterend', renderItem(lichessItem, {
+                    activeKey: host.dataset.active || ''
+                }));
+            }
+        });
+        global.dispatchEvent(new Event('caissa:lichess-navigation-ready'));
+    }
+
+    if (lichessEnabled) {
+        revealLichess();
+    } else if (typeof global.fetch === 'function') {
+        global.fetch('/api/lichess/connect?action=config', { cache: 'no-store' })
+            .then(response => response.ok ? response.json() : null)
+            .then(config => { if (config?.enabled === true) revealLichess(); })
+            .catch(() => { /* An unavailable feature stays out of navigation. */ });
+    }
 })(window);
