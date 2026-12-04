@@ -1,5 +1,7 @@
 const ENABLED_VALUES = new Set(['1', 'true']);
 const SCOPES = Object.freeze(['board:play']);
+// Lichess's public API cannot establish whether a correspondence seek is pending.
+const unlinkSafetyVerified = false;
 
 export function lichessConnectConfig(env = process.env) {
     const enabled = ENABLED_VALUES.has(String(env.CAISSA_LICHESS_CONNECT_ENABLED || '').toLowerCase());
@@ -7,7 +9,8 @@ export function lichessConnectConfig(env = process.env) {
     const baseUrl = allowedBaseUrl(env);
     return Object.freeze({
         enabled,
-        unlinkEnabled: enabled && ENABLED_VALUES.has(String(env.CAISSA_LICHESS_UNLINK_ENABLED || '').toLowerCase()),
+        unlinkEnabled: enabled && unlinkSafetyVerified
+            && ENABLED_VALUES.has(String(env.CAISSA_LICHESS_UNLINK_ENABLED || '').toLowerCase()),
         clientId,
         redirectUri: baseUrl ? `${baseUrl}/api/lichess/callback` : '',
         scopes: [...SCOPES],

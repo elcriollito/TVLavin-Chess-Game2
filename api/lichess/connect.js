@@ -202,7 +202,6 @@ async function unlink(req, res, auth, store, config, env, dependencies) {
         throw Object.assign(new Error('LICHESS_UNLINK_PREPARE_FAILED'), { code: 'LICHESS_UNLINK_PREPARE_FAILED' });
     }
 
-    const anonymous = createLichessClient({ userAgent: config.userAgent, fetchImpl: dependencies.fetchImpl });
     const token = decryptLichessSecret({
         ciphertext: prepared.token_ciphertext, iv: prepared.token_iv, tag: prepared.token_tag
     }, `token:${auth.userId}:${prepared.lichess_user_id}`, env);
@@ -210,19 +209,9 @@ async function unlink(req, res, auth, store, config, env, dependencies) {
     let activeGames;
     try {
         const nowPlaying = await client.request('/api/account/playing?nb=1', { signal: AbortSignal.timeout(8_000) });
-        if (nowPlaying.status === 401) {
-            const playing = await anonymous.request(`/api/games/user/${encodeURIComponent(prepared.lichess_user_id)}`
-                + '?ongoing=true&finished=false&max=1&moves=false',
-            { accept: 'application/x-ndjson', signal: AbortSignal.timeout(8_000) });
-            if (playing.status !== 200 || !playing.headers.get('content-type')?.startsWith('application/x-ndjson')) {
-                throw new Error('Invalid ongoing-game response');
-            }
-            activeGames = (await playing.text()).trim().length > 0;
-        } else {
-            const snapshot = await readLichessJson(nowPlaying);
-            if (!Array.isArray(snapshot.nowPlaying)) throw new Error('Invalid ongoing-game snapshot');
-            activeGames = snapshot.nowPlaying.length > 0;
-        }
+        const snapshot = await readLichessJson(nowPlaying);
+        if (!Array.isArray(snapshot.nowPlaying)) throw new Error('Invalid ongoing-game snapshot');
+        activeGames = snapshot.nowPlaying.length > 0;
     } catch {
         throw new Error('LICHESS_ACTIVE_GAMES_CHECK_FAILED');
     }

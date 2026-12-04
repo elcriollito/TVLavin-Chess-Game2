@@ -19,6 +19,18 @@ const push = (page, stream, value) => page.evaluate(({ stream, value }) => windo
 
 async function fixture(context, settings = {}) {
     const data = { games: [], enabled: true, connected: true, associated: true, history: [], mutations: [], ...settings };
+    // The loopback fixture serves plain HTTP. WebKit honors the shipping
+    // upgrade directive for subresources and otherwise tries TLS on that port.
+    await context.route(url => url.protocol === 'http:' && url.hostname === '127.0.0.1'
+        && url.pathname === '/lichess', async route => {
+        const response = await route.fetch();
+        const headers = response.headers();
+        if (headers['content-security-policy']) {
+            headers['content-security-policy'] = headers['content-security-policy']
+                .split(';').filter(directive => directive.trim() !== 'upgrade-insecure-requests').join(';');
+        }
+        await route.fulfill({ response, headers });
+    });
     await context.route(/\/js\/caissa-auth\.js(?:\?|$)/, route => route.fulfill({
         contentType: 'text/javascript',
         body: "window.CAISSA_AUTH={isLoaded:true,isSignedIn:true,userId:'qa',fullName:'QA',getToken:async()=> 'test-token',whenReady:async()=>window.CAISSA_AUTH};"
@@ -90,6 +102,12 @@ async function waitStream(page, key) {
 }
 
 test('a disconnected owner verifies and explicitly confirms unlink on mobile', async ({ page, context }) => {
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', entry => {
+        if (entry.type() === 'error') pageErrors.push(entry.text());
+    });
+    page.on('requestfailed', request => pageErrors.push(`${new URL(request.url()).pathname}: ${request.failure()?.errorText}`));
     const data = await fixture(context, { connected: false, unlinkEnabled: true });
     await page.route(/\/js\/caissa-auth\.js(?:\?|$)/u, route => route.fulfill({
         contentType: 'text/javascript',
@@ -100,7 +118,9 @@ test('a disconnected owner verifies and explicitly confirms unlink on mobile', a
     }));
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/lichess');
-    await expect(page.getByRole('button', { name: 'Connect Lichess Account' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Connect Lichess Account' })).toBeVisible().catch(error => {
+        throw new Error(`Lichess startup errors: ${JSON.stringify(pageErrors)}`, { cause: error });
+    });
     await page.getByRole('button', { name: 'Unlink Account' }).click();
     const dialog = page.getByRole('dialog', { name: 'Unlink your Lichess account?' });
     await expect(dialog).toBeVisible();
