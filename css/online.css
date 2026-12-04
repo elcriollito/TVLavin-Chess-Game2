@@ -477,6 +477,7 @@ body.online-page{position:relative;overflow-x:hidden}
 .online-main{
     --online-page-pad-block:clamp(8px,1.67dvh,24px);
     --online-vertical-reserve:calc(120px + clamp(16px,3.34dvh,48px));
+    --online-route-heading-reserve:5rem;
     width:min(1540px,calc(100vw - 112px));
     margin-inline:auto;
     padding:var(--online-page-pad-block) 0;
@@ -485,11 +486,14 @@ body.online-page{position:relative;overflow-x:hidden}
     --online-workspace-width:clamp(360px,28vw,420px);
     --online-layout-gap:clamp(24px,2vw,32px);
     --online-board-size:min(
-        calc(100dvh - var(--online-vertical-reserve)),
+        calc(100dvh - var(--online-vertical-reserve) - var(--online-route-heading-reserve)),
         calc(100cqw - var(--online-workspace-width) - var(--online-layout-gap))
     );
 }
 .challenge-notice{top:14px}
+.online-route-heading{max-width:70rem;margin:0 auto 12px}
+.online-route-heading h1{margin:0 0 4px;font:500 clamp(1.15rem,2.5vw,1.5rem)/1.2 Georgia,serif}
+.online-route-heading p{margin:0;color:var(--online-muted);font-size:.875rem;line-height:1.4}
 #signin-dialog{width:min(390px,calc(100vw - 28px));padding:24px}
 #signin-dialog h2{margin:0;font:500 24px/1.15 Georgia,serif}
 #signin-dialog p{margin:10px auto 0;max-width:310px;color:var(--online-muted);font-size:13px;line-height:1.5}
@@ -505,7 +509,7 @@ body.online-page{position:relative;overflow-x:hidden}
     }
     .online-layout{
         --online-board-size:min(
-            calc(100dvh - var(--online-vertical-reserve)),
+            calc(100dvh - var(--online-vertical-reserve) - var(--online-route-heading-reserve)),
             calc(100cqw - var(--online-workspace-width) - var(--online-layout-gap))
         );
     }

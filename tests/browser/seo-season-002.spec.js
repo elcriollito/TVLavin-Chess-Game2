@@ -41,7 +41,7 @@ test('ECO rejects unknown codes at HTTP level and opens catalog deep links', asy
 });
 
 const playRoutes = [
-  ['/play', 'Play Chess Online', '/play'],
+  ['/play', 'Play Chess Online Against the Computer', '/play'],
   ['/play/games', 'Play Chess Games', '/play'],
   ['/play/bots', 'Play Chess Against Bots', '/play/bots'],
   ['/play/coach', 'Play Chess with Coach', '/play/coach']

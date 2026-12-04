@@ -4,23 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' https://img.clerk.com data:; font-src 'self'; connect-src 'self' https://*.clerk.accounts.dev https://clerk.caissa-chess.org https://api.clerk.com https://clerk-telemetry.com; frame-src https://play.chessbase.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'">
-  <title>Play Chess Online Free | CAISSA Chess</title>
-  <meta name="description" content="Open the ChessBase Playchess guest board from CAISSA Chess, or follow the link to the official Playchess site if the embedded board is unavailable.">
+  <title>Play Chess Online Free — No Registration | CAISSA</title>
+  <meta name="description" content="Play live chess online for free through ChessBase Playchess. Enter as a guest, find an opponent, and start playing in your browser without registration.">
   <link rel="canonical" href="https://www.caissa-chess.org/play-online/playchess">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.caissa-chess.org/play-online/playchess">
-  <meta property="og:title" content="Play Chess Online Free | CAISSA Chess">
-  <meta property="og:description" content="Open the ChessBase Playchess guest board from CAISSA Chess, or follow the link to the official Playchess site if the embedded board is unavailable.">
+  <meta property="og:title" content="Play Chess Online Free — No Registration | CAISSA">
+  <meta property="og:description" content="Play live chess online for free through ChessBase Playchess. Enter as a guest, find an opponent, and start playing in your browser without registration.">
   <meta property="og:image" content="https://www.caissa-chess.org/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Play Chess Online Free | CAISSA Chess">
-  <meta name="twitter:description" content="Open the ChessBase Playchess guest board from CAISSA Chess, or follow the link to the official Playchess site if the embedded board is unavailable.">
+  <meta name="twitter:title" content="Play Chess Online Free — No Registration | CAISSA">
+  <meta name="twitter:description" content="Play live chess online for free through ChessBase Playchess. Enter as a guest, find an opponent, and start playing in your browser without registration.">
+  <meta name="twitter:url" content="https://www.caissa-chess.org/play-online/playchess">
+  <meta name="twitter:image" content="https://www.caissa-chess.org/og-image.png">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#0b0f1a">
   <link rel="icon" href="/favicon.ico?v=4">
   <link rel="stylesheet" href="/styles.css?v=2.0.16">
   <link rel="stylesheet" href="/css/caissa-standalone-sidebar.css?v=1.1.0">
-  <link rel="stylesheet" href="/css/playchess.css?v=1.1.2">
+  <link rel="stylesheet" href="/css/playchess.css?v=1.1.3">
   <link rel="stylesheet" href="/css/mobile2-destination-header.css?v=1.2.1">
   <script src="/js/mobile2-destination-header.js?v=1.2.1"></script>
   <script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script>
@@ -33,15 +35,15 @@
       <main class="playchess-main">
         <aside class="playchess-banner" aria-label="CAISSA tournament announcement">
           <div>
-            <strong>CAISSA Weekend Tournament — Coming Soon</strong>
-            <p>Registered CAISSA players will be able to compete in our future weekly tournament.</p>
+            <strong>CAISSA Online Tournaments</strong>
+            <p>Sign in to browse official CAISSA and community tournaments.</p>
           </div>
-          <a href="/academy">Explore CAISSA Chess</a>
+          <a href="/online">Explore CAISSA Online</a>
         </aside>
 
         <header class="playchess-heading">
-          <h1>Play Chess Online as a Guest</h1>
-          <p>Play chess online free through the Playchess network. Start as a guest with no registration or download required.</p>
+          <h1 data-caissa-i18n="playchess.route.heading">Play Chess Online Free on Playchess</h1>
+          <p data-caissa-i18n="playchess.route.intro">Play live chess through ChessBase Playchess directly from CAISSA. Enter as a guest without registration and find an opponent on the Playchess network.</p>
         </header>
 
         <section class="playchess-embed-shell" aria-label="Playchess guest service">
@@ -60,7 +62,7 @@
         </section>
         <details class="playchess-mobile-disclosure">
           <summary>About Playchess</summary>
-          <p>Playchess is operated by ChessBase GmbH.</p>
+          <p>Playchess is operated by ChessBase GmbH. If the board does not load, open the official service in a new tab.</p>
           <a href="https://play.chessbase.com/en/Play" target="_blank" rel="noopener noreferrer">Open the official Playchess service</a>
         </details>
       </main>
@@ -70,7 +72,7 @@
       </footer>
     </div>
   </div>
-  <script src="/js/caissa-i18n.js?v=1.0.0"></script><script src="/js/caissa-primary-navigation.js?v=1.22.0"></script>
+  <script src="/js/caissa-i18n.js?v=1.3.0"></script><script src="/js/caissa-primary-navigation.js?v=1.22.0"></script>
   <script src="/js/caissa-standalone-sidebar.js?v=1.1.0"></script>
 </body>
 </html>

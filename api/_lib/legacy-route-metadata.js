@@ -29,9 +29,10 @@ export const LEGACY_ROUTE_METADATA = Object.freeze({
     robots: 'index, follow'
   }),
   '/fics': Object.freeze({
-    title: 'Play Chess on FICS | CAISSA Chess',
-    description: 'Connect to the Free Internet Chess Server as a guest or registered player, seek games, observe tables, and play on the CAISSA board.',
-    robots: 'index, follow'
+    title: 'FICS — Free Internet Chess Server | Play on CAISSA',
+    description: 'Experience the Free Internet Chess Server through CAISSA. Play as a guest or registered player, find opponents, and watch games on the CAISSA board.',
+    robots: 'index, follow',
+    initialSection: 'ficsSection'
   }),
   '/academy': Object.freeze({
     title: 'CAISSA Academy Preview | Chess Learning Paths',

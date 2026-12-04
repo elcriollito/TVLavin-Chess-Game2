@@ -8,17 +8,18 @@ const read = path => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'ut
 
 test('Playchess gateway has the credited, accessible public embed', () => {
   const page = load(read('playchess.html'));
-  const description = 'Open the ChessBase Playchess guest board from CAISSA Chess, or follow the link to the official Playchess site if the embedded board is unavailable.';
-  assert.equal(page('title').text(), 'Play Chess Online Free | CAISSA Chess');
+  const description = 'Play live chess online for free through ChessBase Playchess. Enter as a guest, find an opponent, and start playing in your browser without registration.';
+  const title = 'Play Chess Online Free — No Registration | CAISSA';
+  assert.equal(page('title').text(), title);
   assert.equal(page('meta[name="description"]').attr('content'), description);
   assert.equal(page('link[rel="canonical"]').attr('href'), 'https://www.caissa-chess.org/play-online/playchess');
-  assert.equal(page('meta[property="og:title"]').attr('content'), 'Play Chess Online Free | CAISSA Chess');
+  assert.equal(page('meta[property="og:title"]').attr('content'), title);
   assert.equal(page('meta[property="og:description"]').attr('content'), description);
-  assert.equal(page('meta[name="twitter:title"]').attr('content'), 'Play Chess Online Free | CAISSA Chess');
+  assert.equal(page('meta[name="twitter:title"]').attr('content'), title);
   assert.equal(page('meta[name="twitter:description"]').attr('content'), description);
   assert.equal(page('h1').length, 1);
-  assert.equal(page('h1').text(), 'Play Chess Online as a Guest');
-  assert.equal(page('.playchess-heading p').text(), 'Play chess online free through the Playchess network. Start as a guest with no registration or download required.');
+  assert.equal(page('h1').text(), 'Play Chess Online Free on Playchess');
+  assert.equal(page('.playchess-heading p').text(), 'Play live chess through ChessBase Playchess directly from CAISSA. Enter as a guest without registration and find an opponent on the Playchess network.');
   assert.equal(page('meta[name="keywords"]').length, 0);
   assert.doesNotMatch(page('meta[name="robots"]').attr('content') || '', /noindex/i);
   assert.equal(page('head iframe').length, 0);
@@ -29,8 +30,9 @@ test('Playchess gateway has the credited, accessible public embed', () => {
   assert.equal(page('a[href="https://play.chessbase.com/en/Play"]').length, 3);
   assert.equal(page('.playchess-mobile-disclosure').is('details'), true);
   assert.match(page('.playchess-mobile-disclosure').text(), /operated by ChessBase GmbH/i);
-  assert.match(page('.playchess-banner').text(), /Coming Soon/);
-  assert.doesNotMatch(page('.playchess-banner').text(), /countdown|register now|join tournament/i);
+  assert.equal(page('.playchess-banner a').attr('href'), '/online');
+  assert.match(page('.playchess-banner').text(), /official CAISSA and community tournaments/);
+  assert.doesNotMatch(page('.playchess-banner').text(), /weekly|countdown|register now/i);
 });
 
 test('Playchess is isolated to its route and appears once in navigation', () => {

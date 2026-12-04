@@ -27,7 +27,7 @@ test('online shell is board-first with one tabbed workspace and accessible statu
 });
 
 test('online shell removes horizontal chrome and keeps accessible side navigation', () => {
-    assert.match(html, /<h1 id="online-title" class="sr-only">Online Chess<\/h1>/);
+    assert.match(html, /<h1 id="online-title">Free Online Chess &amp; Tournaments<\/h1>/);
     assert.doesNotMatch(html, /class="online-header"/);
     assert.doesNotMatch(html, /class="online-titlebar"/);
     assert.equal((html.match(/<h1\b/g) || []).length, 1);
@@ -143,7 +143,7 @@ test('Players leads with active presence and guest play is explicit and temporar
 
 test('New Game keeps authentication actions in a flexible footer without absolute positioning', () => {
     assert.match(html, /id="lobby-view"[\s\S]*id="play-friend"[\s\S]*id="lobby-access"/);
-    assert.match(html, /Play with a CAISSA account or as a guest\./);
+    assert.match(html, /Choose how to enter the playing room\./);
     assert.match(css, /#lobby-view\{min-height:100%;display:flex;flex-direction:column\}/);
     assert.match(css, /\.lobby-access\{[^}]*margin-top:auto/);
     assert.match(css, /\.lobby-access__actions\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
