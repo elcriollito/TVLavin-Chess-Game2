@@ -67,11 +67,8 @@
         }
         return games;
     }
-    function replaceScoped(gameIds, account) {
-        if (account) save(gameIds, account);
-    }
     global.CaissaExternalFairPlayGate = Object.freeze({
-        schemaVersion: '1.0.0', isBlocked, assertAllowed, record, replace, mark, clear, scopedGames, replaceScoped
+        schemaVersion: '1.0.0', isBlocked, assertAllowed, record, replace, mark, clear, scopedGames
     });
     global.addEventListener?.('storage', event => { if (!event.key || event.key === KEY || event.key.startsWith(PREFIX)) notify(); });
     notify();

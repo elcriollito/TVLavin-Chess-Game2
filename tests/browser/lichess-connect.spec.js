@@ -138,7 +138,7 @@ test('a disconnected owner verifies and explicitly confirms unlink on mobile', a
     expect(data.unlinkRequest.body).toEqual({ confirmation: 'UNLINK', version: 1, remoteMatchmakingAcknowledged: true });
 });
 
-test('an account snapshot gates gameplay and preserves another account’s game marker', async ({ page, context }) => {
+test('an account snapshot gates play and preserves known markers missing from the snapshot', async ({ page, context }) => {
     await fixture(context, { unlinkEnabled: true });
     let deliver;
     const pending = new Promise(resolve => { deliver = resolve; });
@@ -146,7 +146,14 @@ test('an account snapshot gates gameplay and preserves another account’s game 
         localStorage.setItem('caissa:fair-play:active-external-game:prioruser', JSON.stringify({
             provider: 'lichess', gameIds: ['OldGm123'], updatedAt: Date.now()
         }));
+        localStorage.setItem('caissa:fair-play:active-external-game:qauser', JSON.stringify({
+            provider: 'lichess', gameIds: ['SameGm12'], updatedAt: Date.now()
+        }));
+        localStorage.setItem('caissa:fair-play:active-external-game', JSON.stringify({
+            provider: 'lichess', gameIds: ['Legacy12'], updatedAt: Date.now()
+        }));
     });
+    await context.route('https://lichess.org/game/export/**', route => route.fulfill({ status: 404 }));
     await page.route('**/api/lichess/board?action=ongoing', async route => {
         await pending;
         await route.fulfill({ json: { nowPlaying: [dailyGame] } });
@@ -159,7 +166,24 @@ test('an account snapshot gates gameplay and preserves another account’s game 
     } finally { deliver(); }
     await expect(challenge).toBeEnabled();
     await expect.poll(() => page.evaluate(() => window.CaissaExternalFairPlayGate.record()?.gameIds.sort()))
-        .toEqual(['Daily123', 'OldGm123']);
+        .toEqual(['Daily123', 'Legacy12', 'OldGm123', 'SameGm12']);
+});
+
+test('shared Fair Play remains active on analysis and assistance entry points', async ({ page, context }) => {
+    await context.addInitScript(() => {
+        localStorage.setItem('caissa:fair-play:active-external-game:qauser', JSON.stringify({
+            provider: 'lichess', gameIds: ['LiveAb12'], updatedAt: Date.now()
+        }));
+    });
+    for (const path of ['/analyze', '/scanner', '/opening-database', '/endgame-tablebase']) {
+        await page.goto(path, { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('html'), path).toHaveAttribute('data-external-fair-play-blocked', 'true');
+        expect(await page.evaluate(() => {
+            try { window.CaissaExternalFairPlayGate.assertAllowed(); }
+            catch (error) { return error.code; }
+            return null;
+        }), path).toBe('EXTERNAL_ACTIVE_GAME_FAIR_PLAY');
+    }
 });
 
 test('native Online ignores the Lichess flag, provider outages and old network parameter', async ({ page, context }) => {

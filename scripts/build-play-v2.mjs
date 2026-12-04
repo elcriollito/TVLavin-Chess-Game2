@@ -46,6 +46,8 @@ const forbiddenElements = [
   /\s*<script[^>]+src="js\/spectator-tv-catalog\.js[^>]*><\/script>\r?\n/gi,
   /\s*<script[^>]+src="js\/spectator-tv-section\.js[^>]*><\/script>\r?\n/gi,
   /\s*<script[^>]+src="js\/legacy-canonical-section-route-policy\.js[^>]*><\/script>\r?\n/gi,
+  /\s*<link[^>]+href="\/css\/tournament-chronicles\.css"[^>]*>\r?\n/gi,
+  /\s*<script[^>]+src="\/js\/tournament-chronicles\.js"[^>]*><\/script>\r?\n/gi,
   /\s*<script[^>]+src="js\/play\/players\/[^">]+"[^>]*><\/script>\r?\n/gi,
   /\s*<!-- Lazy manifest order \(inert\):[^>]*players-panel\.js -->\r?\n/gi,
   /\s*<link[^>]+href="css\/academy\.css[^>]*>\r?\n/gi,

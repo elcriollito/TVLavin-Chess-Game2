@@ -454,8 +454,8 @@ function refreshOngoing() {
                 }
                 model.games = result.nowPlaying.filter(game => validId(game?.gameId) && !model.finished.has(game.gameId));
                 // A full response page can leave additional active games upstream.
-                if (result.nowPlaying.length < 50) {
-                    syncGate(unlinkEnabled ? 'replaceScoped' : 'replace', model.games.map(game => game.gameId));
+                if (result.nowPlaying.length < 50 && !unlinkEnabled) {
+                    syncGate('replace', model.games.map(game => game.gameId));
                 }
                 else for (const game of model.games) syncGate('mark', game.gameId);
                 model.activityReconciled = model.storageReady;
@@ -862,7 +862,8 @@ async function syncAuth(force = false) {
             void refreshOngoing();
             void provider.startEvents();
             if (model.tab === 'history') void refreshHistory();
-        } else if (unlinkEnabled) {
+        }
+        if (unlinkEnabled) {
             void reconcileKnownLichessGames(gate, {
                 isCurrent: () => generation === model.generation
             }).catch(() => {});

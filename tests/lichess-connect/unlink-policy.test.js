@@ -89,3 +89,15 @@ test('retry verifies revoked credentials and finalizes from a previously persist
     assert.deepEqual(await run(), { status: 'UNLINKED' });
     assert.deepEqual(effects, ['record intent', 'revoke board', 'record checks', 'revoke verification', 'finalize']);
 });
+
+test('a retry rechecks activity after Board revocation when no checkpoint was saved', async () => {
+    const { run, effects, tokens } = fixture({
+        games: [[], undefined, [], []]
+    });
+    await assert.rejects(run(), { message: 'LICHESS_ACTIVE_GAMES_CHECK_FAILED' });
+    assert.equal(tokens.has(boardToken), false);
+    assert.equal(tokens.has(verificationToken), true);
+    assert.deepEqual(effects, ['record intent', 'revoke board']);
+    assert.deepEqual(await run(), { status: 'UNLINKED' });
+    assert.deepEqual(effects, ['record intent', 'revoke board', 'record intent', 'record checks', 'revoke verification', 'finalize']);
+});

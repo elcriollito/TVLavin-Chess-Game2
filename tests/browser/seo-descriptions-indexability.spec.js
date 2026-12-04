@@ -57,7 +57,7 @@ test('shared routes expose route-specific metadata before and after JavaScript',
     ['/analyze', 'Analyze Chess Games with Stockfish | CAISSA Chess', '/analyze'],
     ['/spectator-tv', 'Watch Live Chess on FICS | CAISSA Chess TV', '/spectator-tv'],
     ['/arena', 'Chess Engine Arena & Tournaments | CAISSA Chess', '/arena'],
-    ['/fics', 'Play Chess on FICS | CAISSA Chess', '/fics'],
+    ['/fics', 'FICS — Free Internet Chess Server | Play on CAISSA', '/fics'],
     ['/cheater-insight', 'Chess.com Fair Play Account Status | CAISSA Chess', '/cheater-insight']
   ];
   for (const [route, title, canonical] of routes) {

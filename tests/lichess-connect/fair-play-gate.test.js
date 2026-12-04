@@ -47,6 +47,17 @@ test('reconciling or finishing one account cannot clear a different active accou
     assert.equal(gate.isBlocked(), false);
 });
 
+test('scoped reconciliation keeps the existing expiry and leaves unattributed markers intact', () => {
+    const { gate, data } = install({ provider: 'lichess', gameIds: ['legacy01'], updatedAt: Date.now() });
+    gate.mark('active01', 'alice');
+    data.set('caissa:fair-play:active-external-game:expired', JSON.stringify({
+        provider: 'lichess', gameIds: ['oldgame1'], updatedAt: Date.now() - 31 * 24 * 60 * 60 * 1000
+    }));
+    assert.deepEqual(JSON.parse(JSON.stringify(gate.scopedGames())), [{ account: 'alice', gameId: 'active01' }]);
+    gate.clear('active01', 'alice');
+    assert.deepEqual(Array.from(gate.record().gameIds), ['legacy01']);
+});
+
 test('analysis entry points load the gate before engine access and guard non-engine assistance', () => {
     const root = new URL('../../', import.meta.url);
     for (const path of ['mentor.html', 'opening-trainer.html', 'opening-database.html', 'scanner/index.html',

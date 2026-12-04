@@ -4,21 +4,23 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="index, follow">
-    <meta name="description" content="Play online chess with another CAISSA player as a guest or signed-in member, browse open games, and join public tournaments from one live board.">
+    <meta name="description" content="Play free online chess with other players on CAISSA. Sign in to create community tournaments, challenge opponents, and join official CAISSA events.">
     <link rel="canonical" href="https://www.caissa-chess.org/online">
     <meta name="theme-color" content="#08140f">
-    <title>Play Online Chess with CAISSA Players | CAISSA Chess</title>
+    <title>Free Online Chess &amp; Tournaments | CAISSA Chess</title>
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.caissa-chess.org/online">
-    <meta property="og:title" content="Play Online Chess with CAISSA Players | CAISSA Chess">
-    <meta property="og:description" content="Find another CAISSA player, browse open games, and join public online chess tournaments.">
+    <meta property="og:title" content="Free Online Chess &amp; Tournaments | CAISSA Chess">
+    <meta property="og:description" content="Play free online chess with other players on CAISSA. Sign in to create community tournaments, challenge opponents, and join official CAISSA events.">
     <meta property="og:image" content="https://www.caissa-chess.org/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Play Online Chess with CAISSA Players | CAISSA Chess">
-    <meta name="twitter:description" content="Find another CAISSA player, browse open games, and join public online chess tournaments.">
+    <meta name="twitter:title" content="Free Online Chess &amp; Tournaments | CAISSA Chess">
+    <meta name="twitter:description" content="Play free online chess with other players on CAISSA. Sign in to create community tournaments, challenge opponents, and join official CAISSA events.">
+    <meta name="twitter:url" content="https://www.caissa-chess.org/online">
+    <meta name="twitter:image" content="https://www.caissa-chess.org/og-image.png">
     <link rel="icon" href="/favicon.ico">
     <link rel="stylesheet" href="/css/caissa-board.css">
-    <link rel="stylesheet" href="/css/online.css?v=tournament-expansion-s001">
+    <link rel="stylesheet" href="/css/online.css?v=tournament-expansion-s001-route-heading">
     <link rel="stylesheet" href="/css/mobile2-destination-header.css?v=1.2.0">
     <script src="/js/mobile2-destination-header.js?v=1.2.0"></script>
     <script src="/js/auth-config.js" defer></script>
@@ -28,7 +30,6 @@
 </head>
 <body class="online-page">
     <header class="online-mobile2-header" data-caissa-mobile2-header-host></header>
-    <h1 id="online-title" class="sr-only">Online Chess</h1>
     <aside class="online-menu-shell" aria-label="CAISSA navigation">
         <details class="online-side-menu" id="online-side-menu">
             <summary aria-label="Open CAISSA menu"><span aria-hidden="true">♛</span><span class="sr-only">Menu</span></summary>
@@ -50,6 +51,10 @@
     </aside>
 
     <main class="online-main">
+        <header class="online-route-heading">
+            <h1 id="online-title">Free Online Chess &amp; Tournaments</h1>
+            <p>Sign in to play free online chess with other CAISSA players, browse open Daily challenges, and take part in tournaments. Create a community tournament or join an official CAISSA event when one is open.</p>
+        </header>
         <section class="online-layout">
             <div class="board-column">
                 <div class="player-strip player-strip--top" id="player-top">
@@ -112,7 +117,7 @@
                             <button class="tournament-cta" id="browse-tournaments" type="button" aria-haspopup="dialog" aria-controls="tournament-directory-dialog"><span aria-hidden="true">&#127942;</span><span><strong>Tournaments</strong><small>Browse and join CAISSA Arenas</small></span><span aria-hidden="true">&#8250;</span></button>
                             <p class="trust-note"><span aria-hidden="true">◆</span> Legal moves, clocks and results are verified by CAISSA's server.</p>
                             <div class="lobby-access" id="lobby-access">
-                                <p>Play with a CAISSA account or as a guest.</p>
+                                <p>Choose how to enter the playing room.</p>
                                 <div class="lobby-access__actions"><a id="online-login" href="/signin?redirect_url=%2Fonline">Log in</a><a id="online-signup" href="/signup?redirect_url=%2Fonline">Sign up</a><button id="play-as-guest" hidden>Play as Guest</button></div>
                                 <p class="guest-note" id="guest-note" hidden>Guest identity is temporary. Guest games are always unrated.</p>
                             </div>
