@@ -141,7 +141,7 @@ test('edge middleware owns canonical Play, redirects retired beta, and fails clo
             assert.equal(page('script[src^="js/mobile2-destination-header.js?"]').length, 1, path);
             assert.equal(page('link[href^="css/mobile2-destination-header.css?"]').length, 1, path);
             if (path === '/play') {
-                assert.equal(page('title').text(), 'Play Chess Online | CAISSA Chess');
+                assert.equal(page('title').text(), 'Play Chess Online Against the Computer | CAISSA Chess');
                 assert.equal(page('link[rel="canonical"]').attr('href'), 'https://www.caissa-chess.org/play');
                 assert.equal(page('meta[property="og:url"]').attr('content'), 'https://www.caissa-chess.org/play');
                 assert.equal(page('meta[name="twitter:url"]').attr('content'), 'https://www.caissa-chess.org/play');

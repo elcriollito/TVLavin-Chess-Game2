@@ -21,7 +21,7 @@ test('a storage-free direct visit receives Home and can navigate to Play and bac
   const playResponse = await playResponsePromise;
   expect(playResponse.headers()['x-robots-tag']).toBe('index, follow');
   await expect(page).toHaveURL(/\/play$/);
-  await expect(page).toHaveTitle('Play Chess Online | CAISSA Chess');
+  await expect(page).toHaveTitle('Play Chess Online Against the Computer | CAISSA Chess');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.caissa-chess.org/play');
 
   await page.locator('a[href="/"]').first().click();

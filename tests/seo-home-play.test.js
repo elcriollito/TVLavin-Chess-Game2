@@ -38,7 +38,7 @@ test('Home and Play expose distinct complete metadata in their initial HTML', ()
   assert.equal(home.schemas[0]['@id'], `${origin}/#website`);
 
   const play = metadata('play-v2-public-beta.html');
-  assert.equal(play.title, 'Play Chess Online | CAISSA Chess');
+  assert.equal(play.title, 'Play Chess Online Against the Computer | CAISSA Chess');
   assert.equal(play.canonical, `${origin}/play`);
   assert.equal(play.ogUrl, `${origin}/play`);
   assert.equal(play.twitterUrl, `${origin}/play`);
