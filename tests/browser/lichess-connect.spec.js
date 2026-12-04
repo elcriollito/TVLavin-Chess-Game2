@@ -18,7 +18,7 @@ const full = (game = liveGame, moves = '') => ({
 const push = (page, stream, value) => page.evaluate(({ stream, value }) => window.qaLichessStreams[stream].send(value), { stream, value });
 
 async function fixture(context, settings = {}) {
-    const data = { games: [], enabled: true, connected: true, history: [], mutations: [], ...settings };
+    const data = { games: [], enabled: true, connected: true, associated: true, history: [], mutations: [], ...settings };
     await context.route(/\/js\/caissa-auth\.js(?:\?|$)/, route => route.fulfill({
         contentType: 'text/javascript',
         body: "window.CAISSA_AUTH={isLoaded:true,isSignedIn:true,userId:'qa',fullName:'QA',getToken:async()=> 'test-token',whenReady:async()=>window.CAISSA_AUTH};"
@@ -34,12 +34,20 @@ async function fixture(context, settings = {}) {
     await context.route('**/api/lichess/connect**', route => {
         if (data.upstreamDown) return route.fulfill({ status: 503, json: {} });
         const action = new URL(route.request().url()).searchParams.get('action');
-        if (action === 'config') return route.fulfill({ json: { enabled: data.enabled } });
-        if (action === 'status') return route.fulfill({ json: data.connected
-            ? { connected: true, account: { id: 'qauser', username: 'QAUser' } } : { connected: false } });
+        if (action === 'config') return route.fulfill({ json: { enabled: data.enabled, unlinkEnabled: data.unlinkEnabled } });
+        if (action === 'status') return route.fulfill({ json: data.associated
+            ? { connected: data.connected, associated: true, version: 1, account: { id: 'qauser', username: 'QAUser' } }
+            : { connected: false, associated: false } });
         if (action === 'disconnect') {
             data.connected = false;
             return route.fulfill({ status: 204 });
+        }
+        if (action === 'verify-unlink') return route.fulfill({ json: { backendReady: true, requiresReauthentication: false } });
+        if (action === 'unlink') {
+            data.unlinkRequest = { headers: route.request().headers(), body: route.request().postDataJSON() };
+            data.connected = false;
+            data.associated = false;
+            return route.fulfill({ json: { status: 'UNLINKED' } });
         }
         return route.fulfill({ json: { result: 'cancelled' } });
     });
@@ -80,6 +88,31 @@ async function fixture(context, settings = {}) {
 async function waitStream(page, key) {
     await page.waitForFunction(key => Boolean(window.qaLichessStreams[key]), key);
 }
+
+test('a disconnected owner verifies and explicitly confirms unlink on mobile', async ({ page, context }) => {
+    const data = await fixture(context, { connected: false, unlinkEnabled: true });
+    await page.route(/\/js\/caissa-auth\.js(?:\?|$)/u, route => route.fulfill({
+        contentType: 'text/javascript',
+        body: `const session = { id: 'sess_qa', startVerification: async () => ({ status: 'complete' }),
+            getToken: async () => 'recent-token' };
+            window.CAISSA_AUTH = { clerk: { session }, isSignedIn: true, userId: 'qa',
+                getToken: async () => 'test-token', whenReady: async () => {} };`
+    }));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/lichess');
+    await expect(page.getByRole('button', { name: 'Connect Lichess Account' })).toBeVisible();
+    await page.getByRole('button', { name: 'Unlink Account' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Unlink your Lichess account?' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Verify identity & Unlink' }).click();
+    await expect(dialog.getByRole('button', { name: 'Confirm Unlink' })).toBeEnabled();
+    expect(data.unlinkRequest).toBeUndefined();
+    await dialog.getByRole('button', { name: 'Confirm Unlink' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#lichess-message')).toHaveText('Lichess account unlinked successfully.');
+    expect(data.unlinkRequest.headers.authorization).toBe('Bearer recent-token');
+    expect(data.unlinkRequest.body).toEqual({ confirmation: 'UNLINK', version: 1 });
+});
 
 test('native Online ignores the Lichess flag, provider outages and old network parameter', async ({ page, context }) => {
     const data = await fixture(context);

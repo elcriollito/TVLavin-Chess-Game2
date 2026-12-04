@@ -70,6 +70,7 @@
                             <button id="connect" class="lc-primary" type="button" hidden>Connect Lichess Account</button>
                             <a id="profile" target="_blank" rel="noopener noreferrer" hidden></a>
                             <button id="disconnect" type="button" hidden>Disconnect</button>
+                            <button id="unlink-account" class="lc-link-danger" type="button" hidden>Unlink Account</button>
                         </div>
                         <form id="match-form" class="lc-form" hidden>
                             <h3>Matchmaking</h3>
@@ -151,6 +152,7 @@
             </section>
         </div>
         <p id="lichess-message" class="lc-message" role="status"></p>
+        <p id="lichess-recovery" class="lc-muted" hidden><a href="/signin?redirect_url=%2Flichess">Recover access to your original CAISSA account</a></p>
         <p id="lichess-unavailable" role="status" hidden>Lichess Connect is unavailable. <a href="/online">Play on CAISSA Online</a></p>
         <p class="lc-muted">Connect your Lichess account to play Rapid, Classical or correspondence chess and challenge friends directly. Review completed games in Game History, download PGN files or open a game in CAISSA Analyze after play.</p>
     </main>
@@ -163,6 +165,20 @@
                 <button value="">Cancel</button>
             </div>
         </form>
+    </dialog>
+    <dialog id="unlink-dialog" aria-labelledby="unlink-title">
+        <h2 id="unlink-title">Unlink your Lichess account?</h2>
+        <p>Your authorization will be revoked. You will be able to connect this Lichess account to another CAISSA account. Your Lichess account, ratings and completed games will not be deleted.</p>
+        <p id="unlink-verification-note" class="lc-muted">You will verify your CAISSA identity before the account is unlinked.</p>
+        <label id="unlink-verification-field" hidden>
+            <span id="unlink-verification-label">Verification value</span>
+            <input id="unlink-verification-value" type="password" maxlength="1024" autocomplete="current-password">
+        </label>
+        <p id="unlink-error" class="lc-dialog-error" role="alert"></p>
+        <div class="lc-actions lc-dialog-actions">
+            <button id="unlink-confirm" class="lc-primary" type="button">Verify identity &amp; Unlink</button>
+            <button id="unlink-cancel" type="button">Cancel</button>
+        </div>
     </dialog>
 </body>
 </html>

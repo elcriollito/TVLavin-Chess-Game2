@@ -7,6 +7,7 @@ export function lichessConnectConfig(env = process.env) {
     const baseUrl = allowedBaseUrl(env);
     return Object.freeze({
         enabled,
+        unlinkEnabled: enabled && ENABLED_VALUES.has(String(env.CAISSA_LICHESS_UNLINK_ENABLED || '').toLowerCase()),
         clientId,
         redirectUri: baseUrl ? `${baseUrl}/api/lichess/callback` : '',
         scopes: [...SCOPES],
@@ -19,6 +20,7 @@ export function publicLichessCapabilities(env = process.env) {
     const config = lichessConnectConfig(env);
     return {
         enabled: config.enabled,
+        unlinkEnabled: config.unlinkEnabled,
         provider: 'lichess',
         oauth: config.enabled && Boolean(config.redirectUri),
         matchmaking: ['rapid', 'classical', 'correspondence'],

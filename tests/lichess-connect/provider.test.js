@@ -55,3 +55,24 @@ test('cancelling a seek while its request opens does not report an error', async
         assert.deepEqual(states, [true, false]);
     } finally { provider.dispose(); }
 });
+
+test('unlink sends the recent Clerk token, explicit confirmation, and idempotency key', async () => {
+    let captured;
+    const provider = createLichessProvider({
+        tokenProvider: async () => assert.fail('The recent-verification token must be used'),
+        fetchImpl: async (url, init) => {
+            captured = { url, init };
+            return new Response(JSON.stringify({ status: 'UNLINKED' }), {
+                status: 200, headers: { 'Content-Type': 'application/json' }
+            });
+        }
+    });
+    try {
+        const result = await provider.unlink('recent_clerk_token', '40000000-0000-4000-8000-000000000003', 1);
+        assert.equal(result.status, 'UNLINKED');
+        assert.equal(captured.url, '/api/lichess/connect?action=unlink');
+        assert.equal(captured.init.headers.Authorization, 'Bearer recent_clerk_token');
+        assert.equal(captured.init.headers['Idempotency-Key'], '40000000-0000-4000-8000-000000000003');
+        assert.deepEqual(JSON.parse(captured.init.body), { confirmation: 'UNLINK', version: 1 });
+    } finally { provider.dispose(); }
+});

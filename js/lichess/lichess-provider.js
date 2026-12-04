@@ -47,9 +47,10 @@ export function createLichessProvider(options = {}) {
     }
 
     async function request(path, init = {}) {
-        const token = await tokenProvider();
+        const { accessToken, ...requestInit } = init;
+        const token = accessToken || await tokenProvider();
         if (!token) throw providerError('AUTH_REQUIRED');
-        const response = await fetchImpl(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init.headers || {}), Authorization: `Bearer ${token}` } });
+        const response = await fetchImpl(path, { ...requestInit, headers: { 'Content-Type': 'application/json', ...(requestInit.headers || {}), Authorization: `Bearer ${token}` } });
         if (!response.ok) {
             const body = await response.json().catch(() => ({}));
             const error = providerError(body.code || (response.status === 401 ? 'LICHESS_AUTH_EXPIRED' : 'LICHESS_PROVIDER_UNAVAILABLE'));
@@ -91,6 +92,18 @@ export function createLichessProvider(options = {}) {
             broadcast({ type: 'disconnected' });
             stop();
         }
+    }
+
+    async function unlink(accessToken, idempotencyKey, version) {
+        const response = await request('/api/lichess/connect?action=unlink', {
+            method: 'POST', accessToken,
+            headers: { 'Idempotency-Key': idempotencyKey },
+            body: JSON.stringify({ confirmation: 'UNLINK', version })
+        });
+        const result = await response.json();
+        broadcast({ type: 'disconnected' });
+        stop();
+        return result;
     }
 
     async function startEvents() {
@@ -314,7 +327,7 @@ export function createLichessProvider(options = {}) {
         eventLeader = eventsReady = false;
     }
     function dispose() { disposed = true; stop(); eventChannel?.close(); }
-    return { status, connect, completeConnection, disconnect, startEvents, openGame, reopenGame, ongoing, seek, cancelSeek, challenge, respondToChallenge, move, command, history, stop, dispose,
+    return { status, connect, completeConnection, disconnect, unlink, startEvents, openGame, reopenGame, ongoing, seek, cancelSeek, challenge, respondToChallenge, move, command, history, stop, dispose,
         get account() { return account; } };
 }
 
