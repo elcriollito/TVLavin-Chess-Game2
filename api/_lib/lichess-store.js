@@ -12,6 +12,48 @@ export function createLichessStore({ db = getSupabase() } = {}) {
             });
             if (error) throw storeError(error, 'LICHESS_TRANSACTION_WRITE_FAILED');
         },
+        async createUnlinkTransaction(row) {
+            const { error } = await db.from('caissa_lichess_oauth_transactions').insert(row);
+            if (error) throw storeError(error, 'LICHESS_TRANSACTION_WRITE_FAILED');
+        },
+        async policyUnlinkForUser(owner) {
+            const { data, error } = await db.from('caissa_lichess_connections')
+                .select('status,version,lichess_user_id,token_ciphertext,token_iv,token_tag,unlink_operation_id,unlink_verifier,unlink_checks_at,unlink_started_at')
+                .eq('clerk_user_id', owner).neq('status', 'unlinked').maybeSingle();
+            if (error) throw storeError(error, 'LICHESS_CONNECTION_READ_FAILED');
+            return data;
+        },
+        async beginPolicyUnlink({ owner, account, version, operation, requestHash, sessionHash, grant }) {
+            const { error } = await db.rpc('caissa_lichess_policy_begin', {
+                p_owner: owner, p_account: account, p_version: version, p_operation: operation,
+                p_request_hash: requestHash, p_session_hash: sessionHash, p_grant: grant
+            });
+            if (error) throw storeError(error, 'LICHESS_UNLINK_PREPARE_FAILED');
+        },
+        async claimPolicyRetry(owner, current, operation) {
+            const cutoff = new Date(Date.now() - 120_000).toISOString();
+            const { data, error } = await db.from('caissa_lichess_connections')
+                .update({ unlink_operation_id: operation, unlink_started_at: new Date().toISOString() })
+                .eq('clerk_user_id', owner).eq('version', current.version).eq('status', 'unlinking')
+                .eq('unlink_operation_id', current.unlink_operation_id).lte('unlink_started_at', cutoff)
+                .select('unlink_operation_id').maybeSingle();
+            if (error) throw storeError(error, 'LICHESS_UNLINK_PREPARE_FAILED');
+            if (!data) throw storeError(null, 'LICHESS_UNLINK_IN_PROGRESS');
+        },
+        async recordPolicyUnlink(owner, operation, values) {
+            const { data, error } = await db.from('caissa_lichess_connections').update(values)
+                .eq('clerk_user_id', owner).eq('status', 'unlinking').eq('unlink_operation_id', operation)
+                .select('unlink_operation_id').maybeSingle();
+            if (error) throw storeError(error, 'LICHESS_UNLINK_CHECKPOINT_FAILED');
+            if (!data) throw storeError(null, 'LICHESS_UNLINK_STATE_CONFLICT');
+        },
+        async finishPolicyUnlink(owner, operation, release) {
+            const { data, error } = await db.rpc('caissa_lichess_policy_finish', {
+                p_owner: owner, p_operation: operation, p_release: release
+            });
+            if (error) throw storeError(error, 'LICHESS_UNLINK_FINALIZE_FAILED');
+            return data;
+        },
         async consumeTransaction(stateHash, clerkUserId, now = new Date()) {
             const consumedAt = now.toISOString();
             const { data, error } = await db.from('caissa_lichess_oauth_transactions')
@@ -73,31 +115,6 @@ export function createLichessStore({ db = getSupabase() } = {}) {
                 .eq('clerk_user_id', clerkUserId).eq('version', version).eq('status', 'connected').select('*').maybeSingle();
             if (error) throw storeError(error, 'LICHESS_DISCONNECT_FAILED');
             return data || null;
-        },
-        async beginUnlink({ clerkUserId, operationId, idempotencyHash, reverificationHash, expectedVersion }) {
-            const { data, error } = await db.rpc('caissa_lichess_begin_unlink', {
-                p_clerk_user_id: clerkUserId,
-                p_operation_id: operationId,
-                p_idempotency_hash: idempotencyHash,
-                p_reverification_hash: reverificationHash,
-                p_expected_version: expectedVersion
-            });
-            if (error) throw storeError(error, 'LICHESS_UNLINK_PREPARE_FAILED');
-            return data;
-        },
-        async cancelUnlink(clerkUserId, operationId) {
-            const { data, error } = await db.rpc('caissa_lichess_cancel_unlink', {
-                p_clerk_user_id: clerkUserId, p_operation_id: operationId
-            });
-            if (error) throw storeError(error, 'LICHESS_UNLINK_CANCEL_FAILED');
-            return data === true;
-        },
-        async completeUnlink(clerkUserId, operationId) {
-            const { data, error } = await db.rpc('caissa_lichess_complete_unlink', {
-                p_clerk_user_id: clerkUserId, p_operation_id: operationId
-            });
-            if (error) throw storeError(error, 'LICHESS_UNLINK_FINALIZE_FAILED');
-            return data;
         },
         async saveGames(rows) {
             if (!rows.length) return;

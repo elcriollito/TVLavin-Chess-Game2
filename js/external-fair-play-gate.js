@@ -52,7 +52,27 @@
     function clear(gameId, account) {
         save(gameId ? (read(keyFor(account))?.gameIds || []).filter(id => id !== gameId) : [], account);
     }
-    global.CaissaExternalFairPlayGate = Object.freeze({ schemaVersion: '1.0.0', isBlocked, assertAllowed, record, replace, mark, clear });
+    // Only scoped markers can be reconciled independently of a Board grant.
+    // Legacy markers without an owner must not be cleared by a different account.
+    function scopedGames() {
+        const games = [];
+        for (let i = 0; i < global.localStorage.length; i++) {
+            const key = global.localStorage.key(i);
+            if (!key?.startsWith(PREFIX)) continue;
+            let account;
+            try { account = decodeURIComponent(key.slice(PREFIX.length)); }
+            catch { continue; }
+            if (!/^[a-z0-9_-]{1,64}$/u.test(account)) continue;
+            for (const gameId of read(key)?.gameIds || []) games.push({ account, gameId });
+        }
+        return games;
+    }
+    function replaceScoped(gameIds, account) {
+        if (account) save(gameIds, account);
+    }
+    global.CaissaExternalFairPlayGate = Object.freeze({
+        schemaVersion: '1.0.0', isBlocked, assertAllowed, record, replace, mark, clear, scopedGames, replaceScoped
+    });
     global.addEventListener?.('storage', event => { if (!event.key || event.key === KEY || event.key.startsWith(PREFIX)) notify(); });
     notify();
 })(window);

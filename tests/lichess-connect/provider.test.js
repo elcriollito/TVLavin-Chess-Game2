@@ -73,6 +73,6 @@ test('unlink sends the recent Clerk token, explicit confirmation, and idempotenc
         assert.equal(captured.url, '/api/lichess/connect?action=unlink');
         assert.equal(captured.init.headers.Authorization, 'Bearer recent_clerk_token');
         assert.equal(captured.init.headers['Idempotency-Key'], '40000000-0000-4000-8000-000000000003');
-        assert.deepEqual(JSON.parse(captured.init.body), { confirmation: 'UNLINK', version: 1 });
+        assert.deepEqual(JSON.parse(captured.init.body), { confirmation: 'UNLINK', version: 1, remoteMatchmakingAcknowledged: true });
     } finally { provider.dispose(); }
 });

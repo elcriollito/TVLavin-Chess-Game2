@@ -1,6 +1,6 @@
 const ENABLED_VALUES = new Set(['1', 'true']);
 const SCOPES = Object.freeze(['board:play']);
-// Lichess's public API cannot establish whether a correspondence seek is pending.
+// HFX-003C remains off until isolated recovery and Fair Play checks are certified.
 const unlinkSafetyVerified = false;
 
 export function lichessConnectConfig(env = process.env) {

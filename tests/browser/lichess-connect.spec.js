@@ -125,13 +125,41 @@ test('a disconnected owner verifies and explicitly confirms unlink on mobile', a
     const dialog = page.getByRole('dialog', { name: 'Unlink your Lichess account?' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Verify identity & Unlink' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('Acknowledge');
+    expect(data.unlinkRequest).toBeUndefined();
+    await dialog.getByRole('checkbox', { name: /unlinking does not cancel/i }).check();
+    await dialog.getByRole('button', { name: 'Verify identity & Unlink' }).click();
     await expect(dialog.getByRole('button', { name: 'Confirm Unlink' })).toBeEnabled();
     expect(data.unlinkRequest).toBeUndefined();
     await dialog.getByRole('button', { name: 'Confirm Unlink' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.locator('#lichess-message')).toHaveText('Lichess account unlinked successfully.');
     expect(data.unlinkRequest.headers.authorization).toBe('Bearer recent-token');
-    expect(data.unlinkRequest.body).toEqual({ confirmation: 'UNLINK', version: 1 });
+    expect(data.unlinkRequest.body).toEqual({ confirmation: 'UNLINK', version: 1, remoteMatchmakingAcknowledged: true });
+});
+
+test('an account snapshot gates gameplay and preserves another account’s game marker', async ({ page, context }) => {
+    await fixture(context, { unlinkEnabled: true });
+    let deliver;
+    const pending = new Promise(resolve => { deliver = resolve; });
+    await context.addInitScript(() => {
+        localStorage.setItem('caissa:fair-play:active-external-game:prioruser', JSON.stringify({
+            provider: 'lichess', gameIds: ['OldGm123'], updatedAt: Date.now()
+        }));
+    });
+    await page.route('**/api/lichess/board?action=ongoing', async route => {
+        await pending;
+        await route.fulfill({ json: { nowPlaying: [dailyGame] } });
+    });
+    await page.goto('/lichess');
+    const challenge = page.getByRole('button', { name: 'Send Challenge' });
+    try {
+        await expect(challenge).toBeVisible();
+        await expect(challenge).toBeDisabled();
+    } finally { deliver(); }
+    await expect(challenge).toBeEnabled();
+    await expect.poll(() => page.evaluate(() => window.CaissaExternalFairPlayGate.record()?.gameIds.sort()))
+        .toEqual(['Daily123', 'OldGm123']);
 });
 
 test('native Online ignores the Lichess flag, provider outages and old network parameter', async ({ page, context }) => {

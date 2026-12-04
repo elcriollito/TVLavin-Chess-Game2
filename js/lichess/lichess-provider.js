@@ -98,11 +98,19 @@ export function createLichessProvider(options = {}) {
         const response = await request('/api/lichess/connect?action=unlink', {
             method: 'POST', accessToken,
             headers: { 'Idempotency-Key': idempotencyKey },
-            body: JSON.stringify({ confirmation: 'UNLINK', version })
+            body: JSON.stringify({ confirmation: 'UNLINK', version, remoteMatchmakingAcknowledged: true })
         });
         const result = await response.json();
-        broadcast({ type: 'disconnected' });
-        stop();
+        if (result.status === 'AUTHORIZATION_REQUIRED') {
+            const target = new URL(result.authorizationUrl);
+            if (target.origin !== 'https://lichess.org' || target.pathname !== '/oauth') {
+                throw new Error('LICHESS_UNLINK_REDIRECT_INVALID');
+            }
+            window.location.assign(target.href);
+        } else if (['UNLINKED', 'ALREADY_UNLINKED'].includes(result.status)) {
+            broadcast({ type: 'disconnected' });
+            stop();
+        }
         return result;
     }
 
