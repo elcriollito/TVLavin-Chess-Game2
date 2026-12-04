@@ -6,6 +6,7 @@ import { createLichessStore } from '../../api/_lib/lichess-store.js';
 
 const key = Buffer.alloc(32, 9).toString('base64');
 const env = { CAISSA_LICHESS_CONNECT_ENABLED: '1', CAISSA_LICHESS_TOKEN_ENCRYPTION_KEY: key,
+    CAISSA_LICHESS_UNLINK_ENABLED: '1',
     CAISSA_LICHESS_BASE_URL: 'https://preview.example.test', CAISSA_LICHESS_CLIENT_ID: 'preview.example.test' };
 const auth = async () => ({ authenticated: true, userId: 'user_owner1' });
 
@@ -192,4 +193,71 @@ test('unknown connect actions are rejected before authentication or rate-limit a
     });
     assert.equal(res.statusCode, 405);
     assert.equal(touched, false);
+});
+
+test('a cross-account unique conflict is reported specifically and the orphan OAuth token is revoked', async () => {
+    const state = 'H'.repeat(43), verifier = 'I'.repeat(86);
+    const encryptedVerifier = encryptLichessSecret(verifier, `oauth:${hashLichessState(state)}`, env);
+    let revoked = false;
+    const res = response();
+    await handler({ method: 'POST', query: { action: 'callback' }, headers: {}, body: { state, code: 'CODE_12345678' } }, res, {
+        env, authenticate: auth, rateLimit: () => ({ allowed: true }),
+        store: {
+            consumeTransaction: async () => ({
+                clerk_user_id: 'user_owner1', verifier_ciphertext: encryptedVerifier.ciphertext,
+                verifier_iv: encryptedVerifier.iv, verifier_tag: encryptedVerifier.tag,
+                connection_version: 0, created_at: new Date().toISOString()
+            }),
+            upsertConnection: async () => { throw Object.assign(new Error('LICHESS_ACCOUNT_ALREADY_LINKED'), { code: 'LICHESS_ACCOUNT_ALREADY_LINKED' }); }
+        },
+        fetchImpl: async (url, options = {}) => {
+            const path = new URL(url).pathname;
+            if (path === '/api/token' && options.method === 'POST') {
+                return new Response(JSON.stringify({ access_token: 'token_CONFLICT123' }), { status: 200 });
+            }
+            if (path === '/api/account') return new Response(JSON.stringify({ id: 'Alice', username: 'Alice' }), { status: 200 });
+            if (path === '/api/token' && options.method === 'DELETE') {
+                revoked = true; return new Response(null, { status: 204 });
+            }
+            assert.fail(`Unexpected Lichess request: ${path}`);
+        }
+    });
+    assert.deepEqual(res.body, { result: 'account_already_linked' });
+    assert.equal(revoked, true);
+});
+
+test('status exposes a disconnected reserved association so its owner can unlink it', async () => {
+    const res = response();
+    await handler({ method: 'GET', query: { action: 'status' }, headers: {} }, res, {
+        env, authenticate: auth, rateLimit: () => ({ allowed: true }),
+        store: { associationForUser: async () => ({
+            status: 'revoked', lichess_user_id: 'alice', lichess_username: 'Alice', profile: {}
+        }) }
+    });
+    assert.equal(res.body.connected, false);
+    assert.equal(res.body.associated, true);
+    assert.equal(res.body.account.username, 'Alice');
+});
+
+function unlinkRequest(overrides = {}) {
+    return {
+        method: 'POST', query: { action: 'unlink' },
+        headers: {
+            origin: 'https://www.caissa-chess.org', 'sec-fetch-site': 'same-origin',
+            'content-type': 'application/json', 'idempotency-key': '40000000-0000-4000-8000-000000000003',
+            ...(overrides.headers || {})
+        },
+        body: overrides.body || { confirmation: 'UNLINK', version: 1 }
+    };
+}
+
+test('an explicit enable flag cannot expose an uncertified unlink operation', async () => {
+    const res = response();
+    await handler(unlinkRequest(), res, {
+        env: { ...env, CAISSA_LICHESS_UNLINK_ENABLED: '1' },
+        authenticate: () => assert.fail('Blocked endpoint must not authenticate or mutate'),
+        fetchImpl: () => assert.fail('Blocked endpoint must not call Lichess')
+    });
+    assert.equal(res.statusCode, 404);
+    assert.equal(res.body.code, 'LICHESS_UNLINK_DISABLED');
 });

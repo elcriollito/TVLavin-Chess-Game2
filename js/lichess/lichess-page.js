@@ -1,7 +1,9 @@
 import { Chess } from '../../assets/vendor/chess.js/chess-1.4.0.esm.js';
 import { CaissaBoardAdapter } from '../board/caissa-board-adapter.js';
 import { formatClock, projectOnlineClock } from '../online/online-clock.js';
+import { createRecentReauthenticationFlow } from '../identity/recent-reauthentication.js';
 import { createLichessProvider } from './lichess-provider.js';
+import { reconcileKnownLichessGames } from './lichess-fair-play.js';
 
 const $ = id => document.getElementById(id);
 const validId = id => typeof id === 'string' && /^[A-Za-z0-9]{8,16}$/u.test(id);
@@ -19,9 +21,9 @@ if (oauthReturn || oauthResult) {
     history.replaceState(null, '', pageUrl);
 }
 const model = {
-    userId: undefined, account: null, generation: 0, tab: 'new', selected: null, game: null, review: null,
+    userId: undefined, account: null, association: null, generation: 0, tab: 'new', selected: null, game: null, review: null,
     games: [], challenges: [], history: [], eventsReady: false, streamReady: false,
-    searching: false, busy: false, gameBusy: false, pending: null, storageReady: true,
+    searching: false, busy: false, gameBusy: false, pending: null, storageReady: true, activityReconciled: false,
     revision: 0, ongoingRequest: null, matchCandidate: null, seekingMatch: false,
     resumeId: pageUrl.searchParams.get('game'), historyRequest: null, finished: new Set()
 };
@@ -32,8 +34,16 @@ let clockTimer;
 let pendingTimer;
 let renderedGameId = null;
 let renderedMoves = '';
+let unlinkFlow;
+let unlinkAccessToken = null;
+let unlinkIdempotencyKey = null;
+let unlinkStep = null;
+let unlinkEnabled = false;
 
-function message(value = '') { $('lichess-message').textContent = value; }
+function message(value = '') {
+    $('lichess-message').textContent = value;
+    $('lichess-recovery').hidden = true;
+}
 
 function syncGate(operation, value) {
     try {
@@ -55,7 +65,12 @@ function showError(error) {
         LICHESS_RATE_LIMITED: 'Lichess is limiting requests. Wait a minute before retrying.',
         RATE_LIMITED: 'Too many requests. Wait a minute before retrying.',
         LICHESS_SEEK_IN_OTHER_TAB: 'A search is already open in another tab.',
-        EXTERNAL_ACTIVE_GAME_FAIR_PLAY: 'Analysis is unavailable until your active Lichess games have ended.'
+        EXTERNAL_ACTIVE_GAME_FAIR_PLAY: 'Analysis is unavailable until your active Lichess games have ended.',
+        LICHESS_ACTIVE_GAMES_PREVENT_UNLINK: 'Finish every active Lichess game, including correspondence games, before unlinking.',
+        LICHESS_REVOCATION_FAILED: 'Lichess could not confirm authorization revocation. The association remains protected; try again later.',
+        LICHESS_ACTIVE_GAMES_CHECK_FAILED: 'CAISSA could not verify your active games. The association remains protected; try again later.',
+        LICHESS_UNLINK_IN_PROGRESS: 'An unlink attempt is already in progress. Wait a moment and retry.',
+        REVERIFICATION_REQUIRED: 'Verify your identity again before unlinking.'
     };
     message(errors[error?.code] || 'Lichess could not complete this request. Try again in a moment.');
 }
@@ -125,13 +140,19 @@ function setTab(tab, focus = false) {
 
 function renderAccount() {
     const connected = Boolean(model.account);
-    $('connection-state').textContent = connected ? 'Connected' : 'Lichess disconnected';
+    const associated = Boolean(model.association);
+    $('connection-state').textContent = connected ? 'Connected'
+        : model.association?.unlinkPending ? 'Unlink pending'
+            : associated ? 'Disconnected · account link reserved' : 'Lichess disconnected';
     $('sign-in').hidden = Boolean(model.userId);
-    $('connect').hidden = !model.userId || connected;
-    $('profile').hidden = $('disconnect').hidden = $('match-form').hidden = !connected;
-    if (connected) {
-        $('profile').textContent = `@${model.account.username} ↗`;
-        $('profile').href = `https://lichess.org/@/${encodeURIComponent(model.account.username)}`;
+    $('connect').hidden = !model.userId || connected || model.association?.unlinkPending;
+    $('profile').hidden = !associated;
+    $('disconnect').hidden = !connected;
+    $('unlink-account').hidden = !associated || !unlinkEnabled;
+    $('match-form').hidden = !connected;
+    if (associated) {
+        $('profile').textContent = `@${model.association.username} ↗`;
+        $('profile').href = `https://lichess.org/@/${encodeURIComponent(model.association.username)}`;
     } else $('profile').removeAttribute('href');
     renderControls();
     renderGames();
@@ -139,10 +160,11 @@ function renderAccount() {
 }
 
 function renderControls() {
-    const unavailable = !model.account || model.busy || model.searching || !model.storageReady;
+    const unavailable = !model.account || model.busy || model.searching || !model.storageReady
+        || (unlinkEnabled && !model.activityReconciled);
     const active = model.game?.status === 'active' && Boolean(model.game.playerColor);
     const busyGame = !model.streamReady || model.gameBusy || Boolean(model.pending) || !model.storageReady;
-    $('connect').disabled = $('disconnect').disabled = model.busy;
+    $('connect').disabled = $('disconnect').disabled = $('unlink-account').disabled = model.busy;
     $('find').disabled = unavailable || $('time-control').value === '5+0'
         || (!$('time-control').value.endsWith('d') && !model.eventsReady);
     $('challenge').disabled = unavailable;
@@ -354,7 +376,8 @@ function renderBoard(animate = false) {
 }
 
 function selectGame(id) {
-    if (!validId(id) || !model.storageReady || model.gameBusy) return;
+    if (!validId(id) || !model.storageReady || model.gameBusy
+        || (unlinkEnabled && !model.activityReconciled)) return;
     if (model.selected !== id) {
         model.selected = id;
         model.game = null;
@@ -426,10 +449,16 @@ function refreshOngoing() {
                 if (generation !== model.generation) return;
                 if (revision !== model.revision) continue;
                 if (!Array.isArray(result.nowPlaying)) throw new Error('INVALID_ONGOING');
+                if (unlinkEnabled && result.nowPlaying.some(game => !validId(game?.gameId))) {
+                    throw new Error('INVALID_ONGOING');
+                }
                 model.games = result.nowPlaying.filter(game => validId(game?.gameId) && !model.finished.has(game.gameId));
                 // A full response page can leave additional active games upstream.
-                if (result.nowPlaying.length < 50) syncGate('replace', model.games.map(game => game.gameId));
+                if (result.nowPlaying.length < 50 && !unlinkEnabled) {
+                    syncGate('replace', model.games.map(game => game.gameId));
+                }
                 else for (const game of model.games) syncGate('mark', game.gameId);
+                model.activityReconciled = model.storageReady;
                 const id = model.matchCandidate || model.resumeId;
                 if (id && model.games.some(game => game.gameId === id && game.variant?.key === 'standard')) {
                     model.matchCandidate = model.resumeId = null;
@@ -445,6 +474,7 @@ function refreshOngoing() {
         if (generation !== model.generation) return;
         model.ongoingRequest = null;
         renderGames();
+        renderControls();
     });
     return model.ongoingRequest;
 }
@@ -484,6 +514,10 @@ async function accountAction(operation) {
 }
 
 function enforceFairPlay() {
+    if (unlinkEnabled && !model.activityReconciled) {
+        message('Check your current Lichess games before starting play.');
+        return false;
+    }
     if (!$('fair-play').checked) {
         message('Confirm the Fair Play agreement in New Game to start playing.');
         return false;
@@ -650,6 +684,138 @@ function analyzeGame(game) {
     }
 }
 
+async function certifyUnlinkToken(token) {
+    const response = await fetch('/api/lichess/connect?action=verify-unlink', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: '{}'
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        const error = new Error(payload.code || 'REVERIFICATION_NOT_CONFIRMED');
+        error.code = payload.code || 'REVERIFICATION_NOT_CONFIRMED';
+        throw error;
+    }
+    unlinkAccessToken = token;
+    return payload;
+}
+
+function openUnlinkDialog() {
+    unlinkAccessToken = null;
+    unlinkStep = null;
+    unlinkIdempotencyKey = null;
+    unlinkFlow = createRecentReauthenticationFlow({ certifyToken: certifyUnlinkToken });
+    $('unlink-verification-field').hidden = true;
+    $('unlink-verification-value').value = '';
+    $('unlink-acknowledgement').checked = false;
+    $('unlink-error').textContent = '';
+    $('unlink-confirm').disabled = false;
+    $('unlink-confirm').textContent = 'Verify identity & Unlink';
+    $('unlink-cancel').disabled = false;
+    $('unlink-dialog').showModal();
+}
+
+async function submitUnlink() {
+    if ($('unlink-confirm').disabled) return;
+    if (!$('unlink-acknowledgement').checked) {
+        $('unlink-error').textContent = 'Acknowledge that unlinking does not cancel Lichess matchmaking.';
+        $('unlink-acknowledgement').focus();
+        return;
+    }
+    $('unlink-confirm').disabled = true;
+    $('unlink-cancel').disabled = true;
+    $('unlink-error').textContent = '';
+    const flow = unlinkFlow;
+    try {
+        if (unlinkStep?.status === 'complete') return await completeUnlink();
+        if (!unlinkStep) {
+            const step = await flow.begin();
+            if (flow !== unlinkFlow) return;
+            if (step.status === 'complete') return showFinalUnlinkConfirmation(step);
+            unlinkStep = step;
+            const code = step.strategy === 'password' ? 'password' : 'code';
+            $('unlink-verification-label').textContent = step.destination
+                ? `Enter the ${code} for ${step.destination}` : `Enter your verification ${code}`;
+            $('unlink-verification-value').type = step.strategy === 'password' ? 'password' : 'text';
+            $('unlink-verification-value').autocomplete = step.strategy === 'password' ? 'current-password' : 'one-time-code';
+            $('unlink-verification-field').hidden = false;
+            $('unlink-verification-value').focus();
+            return;
+        }
+        const step = await flow.complete($('unlink-verification-value').value);
+        if (flow === unlinkFlow) showFinalUnlinkConfirmation(step);
+    } catch (error) {
+        if (flow !== unlinkFlow) return;
+        const messages = {
+            REVERIFICATION_REQUIRED: 'Recent identity verification is required.',
+            REVERIFICATION_INPUT_INVALID: 'Enter the verification value and try again.',
+            REVERIFICATION_FAILED: 'Identity verification failed. Try again.',
+            LICHESS_ACTIVE_GAMES_PREVENT_UNLINK: 'Finish every active Lichess game, including correspondence games, before unlinking.',
+            LICHESS_REVOCATION_FAILED: 'Lichess could not confirm revocation. Your association remains protected; try again later.',
+            LICHESS_ACTIVE_GAMES_CHECK_FAILED: 'CAISSA could not verify active games. Your association remains protected; try again later.',
+            LICHESS_UNLINK_IN_PROGRESS: 'An unlink attempt is already in progress. Wait a moment and retry.',
+            LICHESS_UNLINK_STATE_CONFLICT: 'The connection changed. Reopen Unlink Account and try again.',
+            LICHESS_BOARD_OPERATION_PENDING: 'Wait for the pending Lichess operation to finish before unlinking.',
+            AUTH_REQUIRED: 'Your session expired. Sign in and try again.'
+        };
+        const feedback = messages[error?.code] || 'Unlink could not be completed. Try again.';
+        if (unlinkStep?.status === 'complete') {
+            cancelUnlinkDialog();
+            await syncAuth(true);
+            message(feedback);
+            return;
+        }
+        $('unlink-error').textContent = feedback;
+        if (error?.restartRequired) {
+            unlinkStep = null;
+            unlinkAccessToken = null;
+            $('unlink-verification-field').hidden = true;
+        }
+    } finally {
+        if ($('unlink-dialog').open) {
+            $('unlink-confirm').disabled = false;
+            $('unlink-cancel').disabled = false;
+        }
+    }
+}
+
+function showFinalUnlinkConfirmation(step) {
+    unlinkStep = step;
+    $('unlink-verification-value').value = '';
+    $('unlink-verification-field').hidden = true;
+    $('unlink-confirm').textContent = 'Confirm Unlink';
+}
+
+async function completeUnlink() {
+    if (!unlinkAccessToken) throw Object.assign(new Error('Recent identity verification is required.'), { code: 'REVERIFICATION_REQUIRED' });
+    unlinkIdempotencyKey ||= crypto.randomUUID();
+    const generation = model.generation;
+    const result = await provider.unlink(unlinkAccessToken, unlinkIdempotencyKey, model.association?.version);
+    if (result.status === 'AUTHORIZATION_REQUIRED') return;
+    if (generation !== model.generation) return;
+    if (result.status === 'RETRY_AUTHORIZATION') {
+        cancelUnlinkDialog();
+        await syncAuth(true);
+        message('The previous verification grant has ended. Open Unlink Account to authorize a new check.');
+        return;
+    }
+    if (!['UNLINKED', 'ALREADY_UNLINKED'].includes(result?.status)) throw new Error('Unlink could not be completed.');
+    unlinkIdempotencyKey = null;
+    unlinkAccessToken = null;
+    $('unlink-dialog').close();
+    await syncAuth(true);
+    message(result.status === 'ALREADY_UNLINKED' ? 'This Lichess account is already unlinked.' : 'Lichess account unlinked successfully.');
+}
+
+function cancelUnlinkDialog() {
+    unlinkFlow?.cancel();
+    unlinkFlow = null;
+    unlinkAccessToken = null;
+    unlinkStep = null;
+    $('unlink-verification-value').value = '';
+    $('unlink-dialog').close();
+}
+
 async function syncAuth(force = false) {
     const auth = window.CAISSA_AUTH;
     const userId = auth?.isSignedIn ? auth.userId : null;
@@ -657,13 +823,14 @@ async function syncAuth(force = false) {
     model.userId = userId;
     const generation = ++model.generation;
     provider.stop();
+    if ($('unlink-dialog')?.open) cancelUnlinkDialog();
     clearPending();
     model.finished.clear();
     if ($('promotion').open) $('promotion').close();
     Object.assign(model, {
-        account: null, selected: null, game: null, review: null, games: [], challenges: [], history: [], eventsReady: false,
+        account: null, association: null, selected: null, game: null, review: null, games: [], challenges: [], history: [], eventsReady: false,
         streamReady: false, seekingMatch: false, searching: false, busy: Boolean(userId),
-        gameBusy: false, ongoingRequest: null, historyRequest: null, matchCandidate: null
+        gameBusy: false, ongoingRequest: null, historyRequest: null, matchCandidate: null, activityReconciled: false
     });
     $('fair-play').checked = false;
     $('opponent').value = '';
@@ -688,11 +855,18 @@ async function syncAuth(force = false) {
         }
         const status = await provider.status();
         if (generation !== model.generation) return;
+        model.association = (status.connected || status.associated)
+            ? { ...status.account, version: status.version, unlinkPending: status.unlinkPending === true } : null;
         model.account = status.connected ? status.account : null;
         if (model.account) {
             void refreshOngoing();
             void provider.startEvents();
             if (model.tab === 'history') void refreshHistory();
+        }
+        if (unlinkEnabled) {
+            void reconcileKnownLichessGames(gate, {
+                isCurrent: () => generation === model.generation
+            }).catch(() => {});
         }
     } catch (error) {
         if (generation === model.generation) showError(error);
@@ -713,8 +887,16 @@ function showOAuthResult(result) {
         invalid_code: 'Lichess returned an invalid authorization code. Start a new connection.',
         session_required: 'Sign in to CAISSA with the same account, then start a new Lichess connection.',
         oauth_error: 'Lichess could not authorize the connection.',
+        account_already_linked: 'This Lichess account is already linked to another CAISSA account. Sign in to your original CAISSA account and use Unlink Account before connecting it here.',
+        connection_expired: 'This Lichess connection request expired. Start a new connection.',
+        unlinked: 'Lichess account unlinked successfully.',
+        unlink_active_game: 'Finish active games on Lichess before unlinking.',
+        unlink_pending_challenge: 'Resolve pending incoming and outgoing challenges on Lichess before unlinking.',
+        unlink_different_account: 'Authorize the same Lichess account as your current CAISSA association.',
+        unlink_retry: 'Unlink is incomplete. Your Lichess association is still reserved. Wait two minutes and try again.',
         connect_failed: 'Lichess could not complete the connection. Try again.'
     }[result] || '');
+    $('lichess-recovery').hidden = result !== 'account_already_linked';
 }
 
 async function boot() {
@@ -727,6 +909,7 @@ async function boot() {
         $('lichess-unavailable').hidden = false;
         return;
     }
+    unlinkEnabled = config.unlinkEnabled === true;
     board = new CaissaBoardAdapter($('lichess-board'), {
         position: startFen, orientation: 'white', interactive: false, readOnly: true, animation: true,
         coalesce: false, label: 'CAISSA Lichess game board', onMoveAttempt: intent => void submitMove(intent)
@@ -766,6 +949,13 @@ async function boot() {
         await syncAuth(true);
         message('Lichess account disconnected.');
     }));
+    $('unlink-account').addEventListener('click', openUnlinkDialog);
+    $('unlink-confirm').addEventListener('click', () => void submitUnlink());
+    $('unlink-cancel').addEventListener('click', cancelUnlinkDialog);
+    $('unlink-dialog').addEventListener('cancel', event => {
+        event.preventDefault();
+        if (!$('unlink-cancel').disabled) cancelUnlinkDialog();
+    });
     $('match-form').addEventListener('submit', findOpponent);
     $('time-control').addEventListener('change', renderControls);
     $('challenge').addEventListener('click', challengeOpponent);
