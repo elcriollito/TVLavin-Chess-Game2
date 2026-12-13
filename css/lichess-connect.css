@@ -64,6 +64,7 @@
 .lc-game-status { color: var(--lc-muted); font-size: .9rem; margin: 0; padding: .2rem .55rem; min-height: 1.5em; }
 .lc-actions, .lc-account { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .lc-account .lc-account-status { margin: 0; }
+.lichess-page .lc-link-danger { min-height: auto; padding: .2rem .35rem; border-color: transparent; background: transparent; color: var(--lc-muted); text-decoration: underline; }
 .lc-workspace { display: flex; flex-direction: column; }
 .lc-workspace-title { margin: 0; padding: .85rem .95rem .25rem; font: 600 1.5rem/1.2 Georgia, serif; }
 .lc-workspace-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
@@ -105,7 +106,8 @@
 .lc-check { display: flex; gap: .5rem; align-items: baseline; margin: .65rem 0; }
 .lc-check input { accent-color: var(--lc-gold); }
 .lc-muted { margin: .35rem 0; color: var(--lc-muted); font-size: .875rem; }
-.lichess-page button:where(:not(.caissa-board__square)), .lc-button, .lc-form select, .lc-form input[type="text"] {
+.lichess-page button:where(:not(.caissa-board__square)), .lc-button, .lc-form select, .lc-form input[type="text"],
+.lichess-page #unlink-verification-value {
     font: inherit; font-size: .875rem; border: 1px solid var(--lc-border); border-radius: .45rem;
     color: var(--lc-text); background: #1b2b21; min-height: 2.6rem; padding: .4rem .65rem;
 }
@@ -124,6 +126,12 @@
 .lc-message:empty { margin: 0; padding: 0; min-height: 0; }
 .lichess-page dialog { max-width: calc(100% - 2rem); color: var(--lc-text); background: var(--lc-panel); border: 1px solid var(--lc-gold); border-radius: .6rem; }
 .lichess-page dialog::backdrop { background: #000a; }
+.lichess-page #unlink-dialog { width: min(34rem, calc(100% - 2rem)); padding: 1.1rem; }
+.lichess-page #unlink-dialog > p { margin: .5rem 0; }
+.lichess-page #unlink-verification-field { display: grid; gap: .3rem; margin-top: .8rem; }
+.lichess-page #unlink-verification-value { width: 100%; }
+.lc-dialog-actions { justify-content: flex-end; margin-top: 1rem; }
+.lc-dialog-error { min-height: 1.5em; margin: .5rem 0 0; color: #ffb4a8; }
 @media (min-width: 761px) {
     .lichess-page {
         /* The 60% column contains the square board, two player rows, and the in-game status. */

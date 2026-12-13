@@ -522,6 +522,7 @@
 !/api/_lib/lichess-presentation-documents.js
 !/api/_lib/lichess-presentation.js
 !/api/_lib/lichess-store.js
+!/api/_lib/lichess-unlink-policy.js
 !/api/_lib/logger.js
 !/api/_lib/mentor-canary-policy.js
 !/api/_lib/mentor-capacity.js
@@ -1186,6 +1187,7 @@
 !/js/lichess-broadcasts-config.js
 !/js/lichess-broadcasts-parent.js
 !/js/lichess-tv-parent.js
+!/js/lichess/lichess-fair-play.js
 !/js/lichess/lichess-page.js
 !/js/lichess/lichess-provider.js
 !/js/live-tournaments-config.js

@@ -1,6 +1,6 @@
 const API_ORIGIN = 'https://lichess.org';
 
-export function createLichessClient({ token = '', userAgent, fetchImpl = fetch } = {}) {
+export function createLichessClient({ token = '', userAgent, fetchImpl = fetch, requestTimeoutMs } = {}) {
     if (!userAgent) throw new Error('LICHESS_USER_AGENT_REQUIRED');
     async function request(path, options = {}) {
         if (!String(path).startsWith('/')) throw new Error('LICHESS_PATH_INVALID');
@@ -8,7 +8,8 @@ export function createLichessClient({ token = '', userAgent, fetchImpl = fetch }
         headers.set('User-Agent', userAgent);
         headers.set('Accept', options.accept || 'application/json');
         if (token) headers.set('Authorization', `Bearer ${token}`);
-        const response = await fetchImpl(`${API_ORIGIN}${path}`, { ...options, headers, redirect: 'error' });
+        const signal = options.signal || (requestTimeoutMs && AbortSignal.timeout(requestTimeoutMs)) || undefined;
+        const response = await fetchImpl(`${API_ORIGIN}${path}`, { ...options, signal, headers, redirect: 'error' });
         return response;
     }
     return { request };

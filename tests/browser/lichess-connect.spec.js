@@ -18,7 +18,19 @@ const full = (game = liveGame, moves = '') => ({
 const push = (page, stream, value) => page.evaluate(({ stream, value }) => window.qaLichessStreams[stream].send(value), { stream, value });
 
 async function fixture(context, settings = {}) {
-    const data = { games: [], enabled: true, connected: true, history: [], mutations: [], ...settings };
+    const data = { games: [], enabled: true, connected: true, associated: true, history: [], mutations: [], ...settings };
+    // The loopback fixture serves plain HTTP. WebKit honors the shipping
+    // upgrade directive for subresources and otherwise tries TLS on that port.
+    await context.route(url => url.protocol === 'http:' && url.hostname === '127.0.0.1'
+        && url.pathname === '/lichess', async route => {
+        const response = await route.fetch();
+        const headers = response.headers();
+        if (headers['content-security-policy']) {
+            headers['content-security-policy'] = headers['content-security-policy']
+                .split(';').filter(directive => directive.trim() !== 'upgrade-insecure-requests').join(';');
+        }
+        await route.fulfill({ response, headers });
+    });
     await context.route(/\/js\/caissa-auth\.js(?:\?|$)/, route => route.fulfill({
         contentType: 'text/javascript',
         body: "window.CAISSA_AUTH={isLoaded:true,isSignedIn:true,userId:'qa',fullName:'QA',getToken:async()=> 'test-token',whenReady:async()=>window.CAISSA_AUTH};"
@@ -34,12 +46,20 @@ async function fixture(context, settings = {}) {
     await context.route('**/api/lichess/connect**', route => {
         if (data.upstreamDown) return route.fulfill({ status: 503, json: {} });
         const action = new URL(route.request().url()).searchParams.get('action');
-        if (action === 'config') return route.fulfill({ json: { enabled: data.enabled } });
-        if (action === 'status') return route.fulfill({ json: data.connected
-            ? { connected: true, account: { id: 'qauser', username: 'QAUser' } } : { connected: false } });
+        if (action === 'config') return route.fulfill({ json: { enabled: data.enabled, unlinkEnabled: data.unlinkEnabled } });
+        if (action === 'status') return route.fulfill({ json: data.associated
+            ? { connected: data.connected, associated: true, version: 1, account: { id: 'qauser', username: 'QAUser' } }
+            : { connected: false, associated: false } });
         if (action === 'disconnect') {
             data.connected = false;
             return route.fulfill({ status: 204 });
+        }
+        if (action === 'verify-unlink') return route.fulfill({ json: { backendReady: true, requiresReauthentication: false } });
+        if (action === 'unlink') {
+            data.unlinkRequest = { headers: route.request().headers(), body: route.request().postDataJSON() };
+            data.connected = false;
+            data.associated = false;
+            return route.fulfill({ json: { status: 'UNLINKED' } });
         }
         return route.fulfill({ json: { result: 'cancelled' } });
     });
@@ -80,6 +100,91 @@ async function fixture(context, settings = {}) {
 async function waitStream(page, key) {
     await page.waitForFunction(key => Boolean(window.qaLichessStreams[key]), key);
 }
+
+test('a disconnected owner verifies and explicitly confirms unlink on mobile', async ({ page, context }) => {
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', entry => {
+        if (entry.type() === 'error') pageErrors.push(entry.text());
+    });
+    page.on('requestfailed', request => pageErrors.push(`${new URL(request.url()).pathname}: ${request.failure()?.errorText}`));
+    const data = await fixture(context, { connected: false, unlinkEnabled: true });
+    await page.route(/\/js\/caissa-auth\.js(?:\?|$)/u, route => route.fulfill({
+        contentType: 'text/javascript',
+        body: `const session = { id: 'sess_qa', startVerification: async () => ({ status: 'complete' }),
+            getToken: async () => 'recent-token' };
+            window.CAISSA_AUTH = { clerk: { session }, isSignedIn: true, userId: 'qa',
+                getToken: async () => 'test-token', whenReady: async () => {} };`
+    }));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/lichess');
+    await expect(page.getByRole('button', { name: 'Connect Lichess Account' })).toBeVisible().catch(error => {
+        throw new Error(`Lichess startup errors: ${JSON.stringify(pageErrors)}`, { cause: error });
+    });
+    await page.getByRole('button', { name: 'Unlink Account' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Unlink your Lichess account?' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Verify identity & Unlink' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('Acknowledge');
+    expect(data.unlinkRequest).toBeUndefined();
+    await dialog.getByRole('checkbox', { name: /unlinking does not cancel/i }).check();
+    await dialog.getByRole('button', { name: 'Verify identity & Unlink' }).click();
+    await expect(dialog.getByRole('button', { name: 'Confirm Unlink' })).toBeEnabled();
+    expect(data.unlinkRequest).toBeUndefined();
+    await dialog.getByRole('button', { name: 'Confirm Unlink' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#lichess-message')).toHaveText('Lichess account unlinked successfully.');
+    expect(data.unlinkRequest.headers.authorization).toBe('Bearer recent-token');
+    expect(data.unlinkRequest.body).toEqual({ confirmation: 'UNLINK', version: 1, remoteMatchmakingAcknowledged: true });
+});
+
+test('an account snapshot gates play and preserves known markers missing from the snapshot', async ({ page, context }) => {
+    await fixture(context, { unlinkEnabled: true });
+    let deliver;
+    const pending = new Promise(resolve => { deliver = resolve; });
+    await context.addInitScript(() => {
+        localStorage.setItem('caissa:fair-play:active-external-game:prioruser', JSON.stringify({
+            provider: 'lichess', gameIds: ['OldGm123'], updatedAt: Date.now()
+        }));
+        localStorage.setItem('caissa:fair-play:active-external-game:qauser', JSON.stringify({
+            provider: 'lichess', gameIds: ['SameGm12'], updatedAt: Date.now()
+        }));
+        localStorage.setItem('caissa:fair-play:active-external-game', JSON.stringify({
+            provider: 'lichess', gameIds: ['Legacy12'], updatedAt: Date.now()
+        }));
+    });
+    await context.route('https://lichess.org/game/export/**', route => route.fulfill({ status: 404 }));
+    await page.route('**/api/lichess/board?action=ongoing', async route => {
+        await pending;
+        await route.fulfill({ json: { nowPlaying: [dailyGame] } });
+    });
+    await page.goto('/lichess');
+    const challenge = page.getByRole('button', { name: 'Send Challenge' });
+    try {
+        await expect(challenge).toBeVisible();
+        await expect(challenge).toBeDisabled();
+    } finally { deliver(); }
+    await expect(challenge).toBeEnabled();
+    await expect.poll(() => page.evaluate(() => window.CaissaExternalFairPlayGate.record()?.gameIds.sort()))
+        .toEqual(['Daily123', 'Legacy12', 'OldGm123', 'SameGm12']);
+});
+
+test('shared Fair Play remains active on analysis and assistance entry points', async ({ page, context }) => {
+    await context.addInitScript(() => {
+        localStorage.setItem('caissa:fair-play:active-external-game:qauser', JSON.stringify({
+            provider: 'lichess', gameIds: ['LiveAb12'], updatedAt: Date.now()
+        }));
+    });
+    for (const path of ['/analyze', '/scanner', '/opening-database', '/endgame-tablebase']) {
+        await page.goto(path, { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('html'), path).toHaveAttribute('data-external-fair-play-blocked', 'true');
+        expect(await page.evaluate(() => {
+            try { window.CaissaExternalFairPlayGate.assertAllowed(); }
+            catch (error) { return error.code; }
+            return null;
+        }), path).toBe('EXTERNAL_ACTIVE_GAME_FAIR_PLAY');
+    }
+});
 
 test('native Online ignores the Lichess flag, provider outages and old network parameter', async ({ page, context }) => {
     const data = await fixture(context);
