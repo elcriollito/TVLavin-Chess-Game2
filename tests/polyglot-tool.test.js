@@ -238,6 +238,66 @@ test('Polyglot move encoding handles castling and promotions', () => {
   assert.equal(encodePolyglotMove({ from: 'a7', to: 'a8', promotion: 'q' }), (48 << 6) | 56 | (4 << 12));
 });
 
+const pinnedEnPassantFen = 'k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1';
+const withoutEnPassantFen = pinnedEnPassantFen.replace(' d6 ', ' - ');
+
+function enPassantFixture(name, fen, moves) {
+  const setup = fen ? `[SetUp "1"]\n[FEN "${fen}"]\n` : '';
+  return `[Event "${name}"]\n${setup}[Result "*"]\n\n${moves} *\n`;
+}
+
+// Keys and raw moves were checked independently against python-chess 1.11.2.
+const enPassantVectors = [
+  ['pinned white pawn from FEN', pinnedEnPassantFen, '1. Kd2', 0x010b, 0xfc93a44181d50f4en],
+  ['same position without EP', withoutEnPassantFen, '1. Kd2', 0x010b, 0xe00a7a92bd6d9fefn],
+  ['double push in an ordinary game', null,
+    '1. e4 e6 2. d4 a6 3. d5 exd5 4. e5 Qe7 5. Nf3 f5 6. Be2', 0x014c, 0x03fc2c37d6016d53n],
+  ['pinned black pawn', '4k3/8/8/8/3Pp3/8/8/K3R3 b - d3 0 1', '1... Kd7', 0x0f33, 0x4176920b68c381a2n],
+  ['capture would expose a rank', '4k3/8/8/r4pPK/8/8/8/8 w - f6 0 1', '1. Kh4', 0x09df, 0xfd34ddd2bd44a07en],
+  ['double push gives discovered check', 'k6b/6p1/8/7P/8/8/8/K7 b - - 0 1',
+    '1... g5 2. Kb1', 0x0001, 0x4a5b0b13450a79ebn],
+  ['legal capture', 'k7/8/8/3pP3/8/8/8/4K3 w - d6 0 1', '1. exd6', 0x092b, 0x83ef67d5a176aa0bn],
+  ['no adjacent pawn', 'k7/8/8/3p4/8/8/8/4K3 w - d6 0 1', '1. Kd2', 0x010b, 0x81668b978269b32en],
+  ['two adjacent pawns with one legal capture', 'k3r3/8/8/2PpP3/8/8/8/4K3 w - d6 0 1',
+    '1. cxd6', 0x08ab, 0xc59dfbf5ccd41b05n],
+  ['a-file target', '7k/8/8/pP6/8/8/8/4K3 w - a6 0 1', '1. bxa6', 0x0868, 0x3dddc3732a92a925n],
+  ['h-file target', 'k7/8/8/6Pp/8/8/8/4K3 w - h6 0 1', '1. gxh6', 0x09af, 0xd9539199e0d0c20dn]
+];
+
+for (const [name, fen, moves, rawMove, key] of enPassantVectors) {
+  test(`Polyglot en passant PGN-to-BIN: ${name}`, () => {
+    const pgn = enPassantFixture(name, fen, moves);
+    const { buffer, summary } = buildPolyglotBookFromPgn(pgn, { maxPly: 20, minCount: 1 });
+    const keys = [];
+    assert.equal(summary.gamesParsed, 1);
+    assert.equal(summary.gamesSkipped, 0);
+    for (let offset = 0; offset < buffer.length; offset += 16) {
+      if (buffer.readUInt16BE(offset + 8) !== rawMove) continue;
+      keys.push(buffer.readBigUInt64BE(offset));
+      assert.equal(buffer.readUInt16BE(offset + 10), 1);
+      assert.equal(buffer.readUInt32BE(offset + 12), 0);
+    }
+    assert.deepEqual(keys, [key]);
+  });
+}
+
+test('Polyglot en passant distinguishes equal layouts when weighting and filtering', () => {
+  const pgn = enPassantFixture('Pinned', pinnedEnPassantFen, '1. Kd2') + '\n'
+    + enPassantFixture('No target', withoutEnPassantFen, '1. Kd2');
+  const { buffer } = buildPolyglotBookFromPgn(pgn, { minCount: 1 });
+  assert.equal(buffer.toString('hex'), 'e00a7a92bd6d9fef010b000100000000fc93a44181d50f4e010b000100000000');
+  assert.throws(() => buildPolyglotBookFromPgn(pgn, { minCount: 2 }), /No opening moves matched/);
+});
+
+test('Polyglot en passant hashing does not make a pinned capture legal', () => {
+  const illegal = enPassantFixture('Illegal capture', pinnedEnPassantFen, '1. exd6');
+  const valid = enPassantFixture('Legal king move', pinnedEnPassantFen, '1. Kd2');
+  const { buffer, summary } = buildPolyglotBookFromPgn(illegal + '\n' + valid);
+  assert.equal(summary.gamesParsed, 1);
+  assert.equal(summary.gamesSkipped, 1);
+  assert.equal(buffer.toString('hex'), 'fc93a44181d50f4e010b000100000000');
+});
+
 test('streaming PGN parser uses arbitrary headers, FEN starts, CRLF, comments, NAGs and main lines', () => {
   const pgn = '[Site "No Event header"]\r\n[SetUp "1"]\r\n[FEN "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"]\r\n\r\n1. O-O $1 {main} (1. O-O-O?!) 1... O-O-O *';
   const result = buildPolyglotBookFromText(pgn, { maxPly: 2 });
