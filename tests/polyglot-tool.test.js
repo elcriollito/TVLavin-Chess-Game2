@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { load } from 'cheerio';
+import { Chess } from '../assets/vendor/chess.js/chess-1.4.0.esm.js';
 import {
   buildPolyglotBookFromPgn,
   sanitizeBaseFileName,
@@ -232,10 +233,62 @@ test('Polyglot hashes match independent canonical vectors including en passant a
   assert.notEqual(vectors.at(-1)[1], polyglotKeyFromFen(vectors.at(-1)[0].replace(' f6 ', ' - ')));
 });
 
-test('Polyglot move encoding handles castling and promotions', () => {
-  assert.equal(encodePolyglotMove({ from: 'e1', to: 'g1' }), (4 << 6) | 7);
-  assert.equal(encodePolyglotMove({ from: 'e8', to: 'c8' }), (60 << 6) | 56);
-  assert.equal(encodePolyglotMove({ from: 'a7', to: 'a8', promotion: 'q' }), (48 << 6) | 56 | (4 << 12));
+const moveEncodingCastleFen = 'r3k2r/8/8/8/8/8/8/R3K2R';
+const moveEncodingVectors = [
+  [`${moveEncodingCastleFen} w KQkq - 0 1`, 'O-O', 0x0107, 'k'],
+  [`${moveEncodingCastleFen} w KQkq - 0 1`, 'O-O-O', 0x0100, 'q'],
+  [`${moveEncodingCastleFen} b KQkq - 0 1`, 'O-O', 0x0f3f, 'k'],
+  [`${moveEncodingCastleFen} b KQkq - 0 1`, 'O-O-O', 0x0f38, 'q'],
+  ['7k/8/8/8/8/8/8/K3R3 w - - 0 1', 'Rg1', 0x0106],
+  ['1rbqkbnr/2p1pp2/p2p3p/1p4p1/P2n2P1/1PPP1P2/1B2PK1P/RN2QBNR w k - 2 11', 'Qc1', 0x0102],
+  ['r1b1q2r/pp1kppbp/n5pn/P1pp4/3P4/1P3PPP/1BPKP1B1/RN1Q2NR b - - 2 11', 'Qg8', 0x0f3e],
+  ['1n2qb1r/1p2p1pp/r2pNnk1/p1p2p2/2P1P3/P7/1P1P1PPP/RNBQKBR1 b Q - 2 11', 'Qc8', 0x0f3a],
+  ['7k/8/8/8/8/8/K7/2n1R3 w - - 0 1', 'Rxc1', 0x0102],
+  ['4q3/k7/8/8/8/8/8/K7 b - - 0 1', 'Qf8', 0x0f3d],
+  ['7k/8/8/8/8/8/8/4K3 w - - 0 1', 'Kf1', 0x0105],
+  ['k7/8/8/3pP3/8/8/8/4K3 w - d6 0 1', 'exd6', 0x092b],
+  ['1r5k/P7/8/8/8/8/8/7K w - - 0 1', 'axb8=N', 0x1c39]
+];
+
+for (const [index, piece] of [...'NBRQ'].entries()) {
+  const promotion = (index + 1) << 12;
+  moveEncodingVectors.push(
+    ['7k/P7/8/8/8/8/8/7K w - - 0 1', `a8=${piece}`, 0x0c38 | promotion],
+    ['k7/8/8/8/8/8/7p/K7 b - - 0 1', `h1=${piece}`, 0x03c7 | promotion]
+  );
+}
+
+for (const [fen, san, expected, castle] of moveEncodingVectors) {
+  const [, side, , , , moveNumber] = fen.split(' ');
+  test(`Polyglot move encoding: ${san} (${fen})`, () => {
+    const move = new Chess(fen).move(san);
+    assert.equal(move.isKingsideCastle(), castle === 'k');
+    assert.equal(move.isQueensideCastle(), castle === 'q');
+    assert.equal(encodePolyglotMove(move), expected);
+
+    const pgn = `[Event "Encoding vector"]\n[SetUp "1"]\n[FEN "${fen}"]\n[Result "*"]\n\n${moveNumber}${side === 'w' ? '.' : '...'} ${san} *`;
+    const { buffer, summary } = buildPolyglotBookFromPgn(pgn);
+    assert.equal(summary.gamesParsed, 1);
+    assert.equal(buffer.length, 16);
+    assert.equal(buffer.readBigUInt64BE(0), polyglotKeyFromFen(fen));
+    assert.equal(buffer.readUInt16BE(8), expected);
+  });
+}
+
+test('Polyglot move encoding preserves ordinary coordinate-only input', () => {
+  assert.equal(encodePolyglotMove({ from: 'e1', to: 'g1' }), 0x0106);
+  assert.equal(encodePolyglotMove({ from: 'e8', to: 'c8' }), 0x0f3a);
+  assert.equal(encodePolyglotMove({ from: 'a7', to: 'a8', promotion: 'q' }), 0x4c38);
+});
+
+test('Polyglot move encoding keeps two legal queen destinations separate', () => {
+  const fen = '4q3/k7/8/8/8/8/8/K7 b - - 0 1';
+  const pgn = ['Qg8', 'Qh8'].map(san =>
+    `[Event "${san}"]\n[SetUp "1"]\n[FEN "${fen}"]\n[Result "*"]\n\n1... ${san} *`
+  ).join('\n\n');
+  const { buffer } = buildPolyglotBookFromPgn(pgn);
+  assert.equal(buffer.toString('hex'), '5efe98c40dff8ef20f3e0001000000005efe98c40dff8ef20f3f000100000000');
+  assert.throws(() => buildPolyglotBookFromPgn(pgn, { minCount: 2 }), /No opening moves matched/);
 });
 
 const pinnedEnPassantFen = 'k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1';
