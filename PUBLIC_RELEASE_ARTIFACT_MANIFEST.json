@@ -144,7 +144,7 @@
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
-      "sha256": "8485c7a72c2757512ad4d8a430dc7cb7777a24750c029f5beee346dc2b12c778"
+      "sha256": "0955373a0d377b5b9a7d96fa86cce0873b81a919b0e8a751d89cb6a74d12e09d"
     },
     {
       "path": "api/_lib/lichess-presentation.js",
