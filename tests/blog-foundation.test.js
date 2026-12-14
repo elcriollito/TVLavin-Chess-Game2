@@ -188,7 +188,8 @@ test('published article pages carry complete visible and structured metadata', (
     const canonical = $('link[rel="canonical"]').attr('href');
     assert.equal($('h1').length, 1);
     assert.equal($('article').length, 1);
-    assert.ok($('.blog-byline').text().includes('Last updated'));
+    assert.ok($('.blog-byline').text().includes(article.language === 'es' ? 'Última actualización' : 'Last updated'));
+    assert.equal($('html').attr('lang'), article.language || 'en');
     assert.equal(canonical, `${production}/blog/${article.slug}`);
     assert.ok(!seenTitles.has(title), `duplicate title: ${title}`);
     assert.ok(!seenDescriptions.has(description), `duplicate description: ${description}`);
@@ -365,4 +366,22 @@ test('Yahoo Classic uses its dedicated standalone canonical document', () => {
   assert.ok(sitemap.includes(`<loc>${production}/yahoo-classic</loc>`));
   assert.ok(!sitemap.includes('?section=yahooClassic'));
   assert.match(server, /pathname === '\/yahoo-classic'[\s\S]*filePath = '\.\/yahoo-classic\.html'/);
+});
+
+test('Spanish crown essay is discoverable and has localized article metadata', async () => {
+  const slug = 'el-peso-de-la-corona-ajedrez';
+  const article = published.find(item => item.slug === slug);
+  assert.ok(article);
+  const $ = load(read(`blog/${slug}/index.html`));
+  assert.equal($('html').attr('lang'), 'es');
+  assert.equal($('link[rel="canonical"]').attr('href'), `${production}/blog/${slug}`);
+  assert.equal($('a[href="/analyze"]').length, 2);
+  const posting = JSON.parse($('script[type="application/ld+json"]').first().text());
+  assert.equal(posting.inLanguage, 'es');
+  assert.ok(posting.keywords.split(', ').includes('Chess'));
+  assert.ok(posting.keywords.split(', ').includes('Ajedrez'));
+  const index = load(read('blog/index.html'));
+  assert.equal(index(`article[lang="es"] a[href="/blog/${slug}"]`).length, 1);
+  const cover = await sharp(path.join(root, article.featuredImage)).metadata();
+  assert.deepEqual([cover.format, cover.width, cover.height], ['webp', 1200, 630]);
 });
