@@ -9,6 +9,7 @@
     "body", "relatedArticleSlugs", "relatedCaissaRoute", "status"
   ],
   "properties": {
+    "language": {"enum": ["en", "es"]},
     "slug": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
     "title": {"type": "string", "minLength": 20, "maxLength": 90},
     "seoTitle": {"type": "string", "minLength": 30, "maxLength": 60},
