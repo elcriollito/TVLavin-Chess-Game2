@@ -1387,6 +1387,10 @@
       "sha256": "e67fb82b5d96fd38dfa0543d6d6e981b9c827bfa05c95e6e0643d05ad94d67c0"
     },
     {
+      "path": "assets/blog/el-peso-de-la-corona-ajedrez.webp",
+      "sha256": "b5e9c33149fece9631c2f0463698099df804438f4e75cf579608dbf891c94056"
+    },
+    {
       "path": "assets/blog/polyglot-opening-book-chess-engine.webp",
       "sha256": "49968c1ff34566c607c193ff2d797ab00953aec530075579895cab54187909e1"
     },
@@ -1527,8 +1531,12 @@
       "sha256": "c382a6b90017e9b5274acd4c44ebef7593b3a603619a171146778ec6b14d44ea"
     },
     {
+      "path": "blog/el-peso-de-la-corona-ajedrez/index.html",
+      "sha256": "6e45a1331e911d49881e12921d310f768fd40f04bca757cc381b1d6b053dd10d"
+    },
+    {
       "path": "blog/index.html",
-      "sha256": "8e8449a5b8e308406cd81726bc8d6c572ec30ab176384effbf948a5bcff40990"
+      "sha256": "afd02b279ffe6e0019c9c07a680028050e557b337f14db6710996c28b036fa3d"
     },
     {
       "path": "blog/what-is-a-polyglot-opening-book/index.html",
@@ -1872,11 +1880,11 @@
     },
     {
       "path": "data/blog-article.schema.json",
-      "sha256": "e9bb51fa99dba04283c5cdedeb7377896fa478e8c555a1f34fbfb106aa751c3e"
+      "sha256": "59ddcd84b8487d85088674c707d6d71e10d8502136d7e4787b8c32dc6f2d3c49"
     },
     {
       "path": "data/blog-articles.json",
-      "sha256": "df7be2369b837b0aa527467f9c40ee9664e5a810e7cca944f710c4afd78cec5a"
+      "sha256": "19b8978df5926467ec80aa18a005bccfcfe2bf275650976f0cea55f31bd05db5"
     },
     {
       "path": "data/blogPosts.json",
@@ -5872,7 +5880,7 @@
     },
     {
       "path": "public/sitemap.xml",
-      "sha256": "19041b36f65196a7d95d7d2d468955d23ad63c970b13caebef4c7d91b7e7fc82"
+      "sha256": "ca1d49d79576182aebce5030a3611109d26d9433d24b4145c0f25694099962f6"
     },
     {
       "path": "puzzles.html",
