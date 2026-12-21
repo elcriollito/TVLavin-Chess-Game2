@@ -259,6 +259,7 @@
   </url>
   <!-- BLOG_ARTICLES_START -->
   <url><loc>https://www.caissa-chess.org/blog/caissa-polyglot-book-creator-v031</loc><lastmod>2026-11-09</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.caissa-chess.org/blog/ajedrez-rapido-vs-blitz</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.caissa-chess.org/blog/el-peso-de-la-corona-ajedrez</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.caissa-chess.org/blog/caissa-opening-explorer-free-chess-analysis</loc><lastmod>2026-11-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.caissa-chess.org/blog/caissa-scanner-image-to-chess-analysis</loc><lastmod>2026-10-28</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>

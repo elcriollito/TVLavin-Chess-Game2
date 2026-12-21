@@ -144,7 +144,7 @@
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
-      "sha256": "0955373a0d377b5b9a7d96fa86cce0873b81a919b0e8a751d89cb6a74d12e09d"
+      "sha256": "fb16b1d06e5f9fafadbba6e08d99de0f754f3f0b523fa5362a925cc9d0aa984d"
     },
     {
       "path": "api/_lib/lichess-presentation.js",
@@ -1363,6 +1363,10 @@
       "sha256": "0da67aec35dcb1c0dfb19db7f87e7d1de4150e55eb2f771bb9f13ea0dd1374a4"
     },
     {
+      "path": "assets/blog/ajedrez-rapido-vs-blitz.webp",
+      "sha256": "d3397c2955189672534ddcfcf0e4a60050c7c0876bbf679c438a1b1e3bea9a69"
+    },
+    {
       "path": "assets/blog/caissa-book-creator-v031-carlsen.webp",
       "sha256": "fd987c5b23eed22b2dfb20a3ab71ebb547c986449f8680ae1005cde7a4ca8d49"
     },
@@ -1515,6 +1519,10 @@
       "sha256": "98e789c1988b5812ff03637cff201e37570a43d53c04c0db398588c1192ff71e"
     },
     {
+      "path": "blog/ajedrez-rapido-vs-blitz/index.html",
+      "sha256": "20cf62eb491c2a2aac6555d8087fd43d3d5004d4efd9c02c71c264dd4002e4d0"
+    },
+    {
       "path": "blog/caissa-chess-online-community/index.html",
       "sha256": "fc53dc13d2ca0d98d612e5dabf9e71d537dcb700e3f32c6002e4dde3ff9791e0"
     },
@@ -1536,7 +1544,7 @@
     },
     {
       "path": "blog/index.html",
-      "sha256": "afd02b279ffe6e0019c9c07a680028050e557b337f14db6710996c28b036fa3d"
+      "sha256": "c6ce50a2c8b113503686b38eec929ecba7f75d47dc6196540f5dfef2feb322a4"
     },
     {
       "path": "blog/what-is-a-polyglot-opening-book/index.html",
@@ -1884,7 +1892,7 @@
     },
     {
       "path": "data/blog-articles.json",
-      "sha256": "19b8978df5926467ec80aa18a005bccfcfe2bf275650976f0cea55f31bd05db5"
+      "sha256": "271a3a13210c7050c94195f45ea18063a4c64595a116f879068801bce963c709"
     },
     {
       "path": "data/blogPosts.json",
@@ -5880,7 +5888,7 @@
     },
     {
       "path": "public/sitemap.xml",
-      "sha256": "ca1d49d79576182aebce5030a3611109d26d9433d24b4145c0f25694099962f6"
+      "sha256": "6c7d241d274053054b8b2fb22f8d0675a9ea1f1bd31f75e3bec4971fab8d9d48"
     },
     {
       "path": "puzzles.html",
