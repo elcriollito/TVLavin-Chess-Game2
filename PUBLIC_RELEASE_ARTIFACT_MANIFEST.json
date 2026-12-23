@@ -144,7 +144,7 @@
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
-      "sha256": "8485c7a72c2757512ad4d8a430dc7cb7777a24750c029f5beee346dc2b12c778"
+      "sha256": "8bf19a25d6749ee90c7384fbbb6926e3bf3bf764271638c3b607c44f62adf4af"
     },
     {
       "path": "api/_lib/lichess-presentation.js",
@@ -1363,6 +1363,14 @@
       "sha256": "0da67aec35dcb1c0dfb19db7f87e7d1de4150e55eb2f771bb9f13ea0dd1374a4"
     },
     {
+      "path": "assets/blog/ajedrez-rapido-vs-blitz.webp",
+      "sha256": "d3397c2955189672534ddcfcf0e4a60050c7c0876bbf679c438a1b1e3bea9a69"
+    },
+    {
+      "path": "assets/blog/alphazero-deepmind.webp",
+      "sha256": "8904ca39430da3357d729b2c7b5ac7e737203b9ffcdc3921bf92580bc623ccde"
+    },
+    {
       "path": "assets/blog/caissa-book-creator-v031-carlsen.webp",
       "sha256": "fd987c5b23eed22b2dfb20a3ab71ebb547c986449f8680ae1005cde7a4ca8d49"
     },
@@ -1385,6 +1393,10 @@
     {
       "path": "assets/blog/classic-online-chess-room-nostalgia.webp",
       "sha256": "e67fb82b5d96fd38dfa0543d6d6e981b9c827bfa05c95e6e0643d05ad94d67c0"
+    },
+    {
+      "path": "assets/blog/el-peso-de-la-corona-ajedrez.webp",
+      "sha256": "b5e9c33149fece9631c2f0463698099df804438f4e75cf579608dbf891c94056"
     },
     {
       "path": "assets/blog/polyglot-opening-book-chess-engine.webp",
@@ -1511,6 +1523,14 @@
       "sha256": "98e789c1988b5812ff03637cff201e37570a43d53c04c0db398588c1192ff71e"
     },
     {
+      "path": "blog/ajedrez-rapido-vs-blitz/index.html",
+      "sha256": "20cf62eb491c2a2aac6555d8087fd43d3d5004d4efd9c02c71c264dd4002e4d0"
+    },
+    {
+      "path": "blog/alphazero-deepmind-stockfish-leela-chess-zero/index.html",
+      "sha256": "de37fa29535cb8e1e867b5827b44cfd75d81e289372f9d580b94330037bdcee8"
+    },
+    {
       "path": "blog/caissa-chess-online-community/index.html",
       "sha256": "fc53dc13d2ca0d98d612e5dabf9e71d537dcb700e3f32c6002e4dde3ff9791e0"
     },
@@ -1527,8 +1547,12 @@
       "sha256": "c382a6b90017e9b5274acd4c44ebef7593b3a603619a171146778ec6b14d44ea"
     },
     {
+      "path": "blog/el-peso-de-la-corona-ajedrez/index.html",
+      "sha256": "6e45a1331e911d49881e12921d310f768fd40f04bca757cc381b1d6b053dd10d"
+    },
+    {
       "path": "blog/index.html",
-      "sha256": "8e8449a5b8e308406cd81726bc8d6c572ec30ab176384effbf948a5bcff40990"
+      "sha256": "2e114fccbcf68d94ca66e11139940561700fe7ca11579f831a0b1f51c7754e1b"
     },
     {
       "path": "blog/what-is-a-polyglot-opening-book/index.html",
@@ -1872,11 +1896,11 @@
     },
     {
       "path": "data/blog-article.schema.json",
-      "sha256": "e9bb51fa99dba04283c5cdedeb7377896fa478e8c555a1f34fbfb106aa751c3e"
+      "sha256": "59ddcd84b8487d85088674c707d6d71e10d8502136d7e4787b8c32dc6f2d3c49"
     },
     {
       "path": "data/blog-articles.json",
-      "sha256": "df7be2369b837b0aa527467f9c40ee9664e5a810e7cca944f710c4afd78cec5a"
+      "sha256": "3bfe41afb34778a5474acc9ca274d778419d946881c45e96422e9dfab7be8eb1"
     },
     {
       "path": "data/blogPosts.json",
@@ -5872,7 +5896,7 @@
     },
     {
       "path": "public/sitemap.xml",
-      "sha256": "19041b36f65196a7d95d7d2d468955d23ad63c970b13caebef4c7d91b7e7fc82"
+      "sha256": "28b73c70a038911c0993f95d12bc81eb1d8909921003f3f71c742f517242ca06"
     },
     {
       "path": "puzzles.html",
