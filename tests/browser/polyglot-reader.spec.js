@@ -4,6 +4,22 @@ import path from 'node:path';
 
 const fixture = name => path.resolve('tools/corpus/fixtures', name);
 const navigationFixture = name => path.resolve('tools/polyglot-reader-source/tests/fixtures', name);
+const bookLineFixture = name => path.resolve('tools/polyglot-reader-source/tests/fixtures/book-lines', name);
+
+function rootBranchBook(movePairs) {
+  const square = value => (Number(value[1]) - 1) * 8 + value.charCodeAt(0) - 97;
+  const moves = movePairs.map(([from, to], index) => ({ raw: square(to) | (square(from) << 6), weight: movePairs.length - index }))
+    .sort((left, right) => left.raw - right.raw);
+  const buffer = Buffer.alloc(moves.length * 16);
+  for (const [index, move] of moves.entries()) {
+    const offset = index * 16;
+    buffer.writeBigUInt64BE(0x463b96181691fc9cn, offset);
+    buffer.writeUInt16BE(move.raw, offset + 8);
+    buffer.writeUInt16BE(move.weight, offset + 10);
+    buffer.writeUInt32BE(0, offset + 12);
+  }
+  return buffer;
+}
 
 async function openReader(page) {
   const errors = [];
@@ -92,9 +108,56 @@ test('playback, pause, first, last and file replacement cancel stale work', asyn
   await page.locator('#book-file').setInputFiles(fixture('valid_initial_alternatives.bin'));
   await expect(page.locator('#file-name')).toHaveText('valid_initial_alternatives.bin');
   await expect(page.locator('#record-count')).toHaveText('3');
+  await expect(page.locator('#book-line-list button')).toHaveCount(3);
+  expect(await page.evaluate(() => window.__caissaStage2.getState().bookLines.every(line => line.plyCount === 1))).toBe(true);
 });
 
-test('validation report downloads valid JSON with version 0.2.2', async ({ page }) => {
+test('two source games expose reconstructed Book Lines and line navigation', async ({ page }) => {
+  await openReader(page);
+  await upload(page, bookLineFixture('two-shared-opening.bin'));
+  await expect(page.locator('#book-line-list button')).toHaveCount(2);
+  await expect(page.locator('#book-lines')).toContainText(/reconstructed variants/i);
+  await expect(page.locator('#book-line-list button').nth(0)).toContainText('e4 e5 Nf3 Nc6 Bb5 a6');
+  await expect(page.locator('#book-line-list button').nth(1)).toContainText('e4 e5 Nf3 Nf6 Nxe5 d6');
+  await page.locator('#book-line-list button').nth(0).click();
+  await expect(page.locator('#book-line-position')).toHaveText('Line 1 / 2');
+  await page.locator('#next-line').click();
+  await expect(page.locator('#book-line-position')).toHaveText('Line 2 / 2');
+  await page.locator('#last-move').click();
+  await expect(page.locator('#history-label')).toHaveText('Position 6 / 6');
+  await page.locator('#previous-move').click();
+  await expect(page.locator('#history-label')).toHaveText('Position 5 / 6');
+  await page.locator('#previous-line').click();
+  await expect(page.locator('#book-line-position')).toHaveText('Line 1 / 2');
+  await expect(page.locator('#history-label')).toHaveText('Position 0 / 6');
+});
+
+test('distinct openings are both discoverable and autoplay follows the selected line', async ({ page }) => {
+  await openReader(page);
+  await upload(page, bookLineFixture('two-distinct-openings.bin'));
+  await expect(page.locator('#book-line-list button')).toHaveCount(2);
+  await page.locator('#book-line-list button').nth(1).click();
+  await page.locator('#playback-speed').evaluate(element => { element.value = '400'; });
+  await page.locator('#play-pause').click();
+  await expect.poll(() => page.evaluate(() => window.__caissaStage2.getState().cursor), { timeout: 5000 }).toBe(6);
+  await expect(page.locator('#history-label')).toHaveText('Position 6 / 6');
+});
+
+test('initial enumeration is capped at 10 and loads more lines on demand', async ({ page }) => {
+  await openReader(page);
+  const buffer = rootBranchBook([
+    ['a2', 'a3'], ['a2', 'a4'], ['b2', 'b3'], ['b2', 'b4'], ['c2', 'c3'], ['c2', 'c4'],
+    ['d2', 'd3'], ['d2', 'd4'], ['e2', 'e3'], ['e2', 'e4'], ['g1', 'f3'],
+  ]);
+  await page.locator('#book-file').setInputFiles({ name: 'eleven-root-lines.bin', mimeType: 'application/octet-stream', buffer });
+  await expect(page.locator('#book-line-list button')).toHaveCount(10);
+  await expect(page.locator('#load-more-lines')).toBeVisible();
+  await page.locator('#load-more-lines').click();
+  await expect(page.locator('#book-line-list button')).toHaveCount(11);
+  await expect(page.locator('#load-more-lines')).toBeHidden();
+});
+
+test('validation report downloads valid JSON with version 0.2.3', async ({ page }) => {
   await openReader(page);
   await upload(page, fixture('valid_initial_alternatives.bin'));
   await page.locator('#tab-validator').click();
@@ -102,7 +165,7 @@ test('validation report downloads valid JSON with version 0.2.2', async ({ page 
   await page.locator('#download-report').click();
   const download = await downloadPromise;
   const report = JSON.parse(await (await import('node:fs/promises')).readFile(await download.path(), 'utf8'));
-  expect(report.toolVersion).toBe('0.2.2');
+  expect(report.toolVersion).toBe('0.2.3');
   expect(report.structure.status).toBe('pass');
 });
 
@@ -112,6 +175,11 @@ test('mobile controls remain reachable without horizontal overflow', async ({ pa
   await upload(page, fixture('valid_initial_alternatives.bin'));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   for (const id of ['first-move', 'previous-move', 'play-pause', 'next-move', 'last-move', 'flip-board']) {
+    const box = await page.locator(`#${id}`).boundingBox();
+    expect(box.width, id).toBeGreaterThanOrEqual(44);
+    expect(box.height, id).toBeGreaterThanOrEqual(44);
+  }
+  for (const id of ['previous-line', 'next-line']) {
     const box = await page.locator(`#${id}`).boundingBox();
     expect(box.width, id).toBeGreaterThanOrEqual(44);
     expect(box.height, id).toBeGreaterThanOrEqual(44);

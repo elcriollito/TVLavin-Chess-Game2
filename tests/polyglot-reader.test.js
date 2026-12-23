@@ -16,9 +16,10 @@ test('Reader route publishes complete English SEO metadata and one H1', () => {
   assert.equal(page('meta[property="og:url"]').attr('content'), 'https://www.caissa-chess.org/tools/polyglot-reader');
   assert.equal(page('meta[name="twitter:card"]').attr('content'), 'summary_large_image');
   const structured = JSON.parse(page('script[type="application/ld+json"]').text());
-  assert.equal(structured['@type'], 'WebApplication');
+  assert.equal(structured['@type'], 'SoftwareApplication');
+  assert.equal(structured.softwareVersion, '0.2.3');
   assert.equal(structured.isAccessibleForFree, true);
-  assert.equal(page('script[type="module"]').attr('src'), '/js/polyglot-reader/polyglot-reader.js?v=0.2.2');
+  assert.equal(page('script[type="module"]').attr('src'), '/js/polyglot-reader/polyglot-reader.js?v=0.2.3');
   assert.equal(page('[aria-label="Views"]').length, 1);
   assert.doesNotMatch(page('body').text(), /Local Prototype|Etapa|Herramienta privada/i);
 });
@@ -33,6 +34,10 @@ test('routing, sitemap and internal discovery links own the canonical Reader URL
   for (const path of ['polyglot.html', 'downloads.html', 'help.html']) {
     assert.match(read(path), /href="\/tools\/polyglot-reader"/, `${path} does not link to Reader`);
   }
+  const creator = load(read('polyglot.html'));
+  assert.equal(creator('.poly-reader-card a[href="/tools/polyglot-reader"]').length, 1);
+  assert.equal(creator('.poly-related a[href="/tools/polyglot-reader"]').length, 0);
+  assert.match(read('js/caissa-primary-navigation.js'), /id: 'polyglot-reader'[\s\S]*?route: '\/tools\/polyglot-reader'/);
 });
 
 test('public bundle is the reviewed independent build and keeps CSP Worker support', () => {
@@ -45,7 +50,7 @@ test('public bundle is the reviewed independent build and keeps CSP Worker suppo
     'tools/polyglot-reader-source/src/polyglot-worker.js'
   ].map(read).join('\n');
   assert.doesNotMatch(independent, /polyglot-core\.js|api\/_lib\/polyglot-builder|TVLavin-Chess-Game2/i);
-  assert.match(read('tools/polyglot-reader-source/src/polyglot-worker.js'), /toolVersion: '0\.2\.2'/);
+  assert.match(read('tools/polyglot-reader-source/src/polyglot-worker.js'), /toolVersion: '0\.2\.3'/);
   assert.doesNotMatch(read('tools/polyglot-reader-source/src/app.js'), /innerHTML\s*=/);
   assert.match(read('vercel.json'), /worker-src 'self' blob:/);
   assert.doesNotMatch(read('js/polyglot-reader/polyglot-reader.js'), /data:text\/javascript/);

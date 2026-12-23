@@ -29,6 +29,8 @@ export class BookWorkerClient {
   async open(file) { this.#generation += 1; this.cancel(); return this.request('open', { file }); }
   validate(options) { return this.request('validate', options); }
   query(fen) { return this.request('query', { fen }); }
+  enumerateLines(fen, options = {}) { return this.request('enumerate-lines', { fen, ...options }); }
+  cancelLineEnumeration() { this.#worker?.postMessage({ type: 'cancel-line-enumeration', generation: this.#generation }); }
   cancel() { this.#worker?.postMessage({ type: 'cancel', generation: this.#generation }); }
   reset() { this.#generation += 1; this.cancel(); return this.request('reset'); }
   destroy() { this.#rejectAll(Object.assign(new Error('Worker disposed'), { code: 'WORKER_DISPOSED' })); this.#worker.terminate(); }

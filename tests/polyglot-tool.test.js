@@ -78,6 +78,9 @@ test('Polyglot page provides one H1, accurate guidance and crawlable related lin
   for (const href of ['/opening-database', '/eco', '/blog']) {
     assert.equal($(`.poly-related a[href="${href}"]`).length, 1);
   }
+  assert.equal($('.poly-reader-card a[href="/tools/polyglot-reader"]').length, 1);
+  assert.equal($('.poly-related a[href="/tools/polyglot-reader"]').length, 0);
+  assert.match($('.poly-reader-card').text(), /Your file stays on your device/);
   assert.match(visibleText, /does not analyze positions or replace an engine/);
   assert.match(visibleText, /not uploaded to CAISSA/);
   assert.match(visibleText, /recursive variations are excluded/);
@@ -117,11 +120,11 @@ test('Polyglot layout uses bounded grid columns and a container-driven stacked f
 test('Polyglot page and dynamic states have exact EN ES PT catalog parity', () => {
   const values = catalogs();
   const keys = Object.fromEntries(['en', 'es', 'pt'].map(locale => [locale, Object.keys(values[locale]).sort()]));
-  assert.equal(keys.en.length, 879);
+  assert.equal(keys.en.length, 885);
   assert.deepEqual(keys.es, keys.en);
   assert.deepEqual(keys.pt, keys.en);
   const polyglotKeys = keys.en.filter(key => key.startsWith('polyglot.'));
-  assert.equal(polyglotKeys.length, 64);
+  assert.equal(polyglotKeys.length, 69);
   for (const key of polyglotKeys) {
     for (const locale of ['en', 'es', 'pt']) assert.ok(values[locale][key], `${locale}:${key}`);
   }

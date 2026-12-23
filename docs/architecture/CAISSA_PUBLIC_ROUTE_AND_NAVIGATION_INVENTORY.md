@@ -16,9 +16,9 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 
 ## Calculated summary
 
-- Primary navigation entries: 40
-- Internal primary pages: 36
-- Public canonical routes not in primary navigation: 23
+- Primary navigation entries: 41
+- Internal primary pages: 37
+- Public canonical routes not in primary navigation: 22
 - External destinations: 4
 - Redirects: 34
 - Protected route families: 5
@@ -54,20 +54,21 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 | 24 | tools | Scanner | /scanner | internal-page | CaissaPrimaryNavigation |
 | 25 | tools | Cheater Insight | /cheater-insight | internal-page | CaissaPrimaryNavigation |
 | 26 | tools | Polyglot Tool | /tools/polyglot | internal-page | CaissaPrimaryNavigation |
-| 27 | tools | GIF Studio | /gif-maker | internal-page | CaissaPrimaryNavigation |
-| 28 | tools | Opening Database | /opening-database | internal-page | CaissaPrimaryNavigation |
-| 29 | tools | ECO Codes | /eco | internal-page | CaissaPrimaryNavigation |
-| 30 | tools | World Champions | /game-library/champions | internal-page | CaissaPrimaryNavigation |
-| 31 | tools | History | /history | internal-page | CaissaPrimaryNavigation |
-| 32 | tools | DOS Chess | /dos-chess | internal-page | CaissaPrimaryNavigation |
-| 33 | tools | Downloads | /downloads | internal-page | CaissaPrimaryNavigation |
-| 34 | more | Blog | /blog | internal-page | CaissaPrimaryNavigation |
-| 35 | more | Help | /help | internal-page | CaissaPrimaryNavigation |
-| 36 | more | About | /about | internal-page | CaissaPrimaryNavigation |
-| 37 | more | Share an Idea / Contact & Feedback | mailto:tvlavin1978@gmail.com?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%5B%20%5D%20Feature%20Request%0A%5B%20%5D%20Improvement%20Suggestion%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A | external-destination | CaissaPrimaryNavigation |
-| 38 | social-footer | Facebook | https://www.facebook.com/CaissaChessOrg/ | external-destination | CaissaPrimaryNavigation |
-| 39 | social-footer | CAISSA Chess YouTube | https://www.youtube.com/@CaissaChessOrg | external-destination | CaissaPrimaryNavigation |
-| 40 | social-footer | CAISSA Discord | https://discord.gg/TM7GJPUVfr | external-destination | CaissaPrimaryNavigation |
+| 27 | tools | Polyglot Reader | /tools/polyglot-reader | internal-page | CaissaPrimaryNavigation |
+| 28 | tools | GIF Studio | /gif-maker | internal-page | CaissaPrimaryNavigation |
+| 29 | tools | Opening Database | /opening-database | internal-page | CaissaPrimaryNavigation |
+| 30 | tools | ECO Codes | /eco | internal-page | CaissaPrimaryNavigation |
+| 31 | tools | World Champions | /game-library/champions | internal-page | CaissaPrimaryNavigation |
+| 32 | tools | History | /history | internal-page | CaissaPrimaryNavigation |
+| 33 | tools | DOS Chess | /dos-chess | internal-page | CaissaPrimaryNavigation |
+| 34 | tools | Downloads | /downloads | internal-page | CaissaPrimaryNavigation |
+| 35 | more | Blog | /blog | internal-page | CaissaPrimaryNavigation |
+| 36 | more | Help | /help | internal-page | CaissaPrimaryNavigation |
+| 37 | more | About | /about | internal-page | CaissaPrimaryNavigation |
+| 38 | more | Share an Idea / Contact & Feedback | mailto:tvlavin1978@gmail.com?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%5B%20%5D%20Feature%20Request%0A%5B%20%5D%20Improvement%20Suggestion%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A | external-destination | CaissaPrimaryNavigation |
+| 39 | social-footer | Facebook | https://www.facebook.com/CaissaChessOrg/ | external-destination | CaissaPrimaryNavigation |
+| 40 | social-footer | CAISSA Chess YouTube | https://www.youtube.com/@CaissaChessOrg | external-destination | CaissaPrimaryNavigation |
+| 41 | social-footer | CAISSA Discord | https://discord.gg/TM7GJPUVfr | external-destination | CaissaPrimaryNavigation |
 
 ## Public canonical routes outside primary navigation
 
@@ -94,7 +95,6 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 | Roadmap | /roadmap | vercel.json | public |
 | Sign In | /signin | vercel.json | public |
 | Sign Up | /signup | vercel.json | public |
-| Polyglot Book Reader & Validator | /tools/polyglot-reader | vercel.json and server.js | public |
 | Capablanca Game Replayer | /watch/game-replayer | vercel.json and server.js | public |
 
 ## Redirects and aliases
