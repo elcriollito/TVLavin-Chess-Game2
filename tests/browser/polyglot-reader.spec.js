@@ -39,6 +39,8 @@ test('valid book exposes deterministic weighted alternatives and navigation', as
   await expect(page.locator('#selection-note')).toContainText('User-selected variation: d4 · weight 50');
   await page.locator('#next-move').click();
   await expect(page.locator('#history-label')).toHaveText('Position 1 / 1');
+  await expect(page.locator('#empty-state h3')).toHaveText('No book moves for this position');
+  await expect(page.locator('#empty-state')).not.toContainText('Validating the book');
   expect(await page.evaluate(() => window.__caissaStage2.getState().fen)).toContain(' b ');
   await page.locator('#previous-move').click();
   await expect(page.locator('#history-label')).toHaveText('Position 0 / 1');

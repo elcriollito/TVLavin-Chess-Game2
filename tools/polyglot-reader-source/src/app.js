@@ -115,6 +115,9 @@ function clearMoves(message = 'This position has no entries in the book.') {
   els.move_list.replaceChildren();
   els.empty_state.hidden = false;
   els.empty_state.querySelector('h3').textContent = message;
+  els.empty_state.querySelector('p').textContent = message === 'Validating the book…'
+    ? 'Local validation runs before position queries are enabled.'
+    : 'Choose another position, return to the previous move, or load a different FEN.';
   els.alternative_count.textContent = '0 alternatives';
   els.selection_note.textContent = 'There is no playable continuation from this position.';
   updateNavigation();
@@ -152,6 +155,10 @@ async function queryPosition() {
 function renderMoves(entries) {
   els.move_list.replaceChildren();
   els.empty_state.hidden = entries.length > 0;
+  if (!entries.length) {
+    els.empty_state.querySelector('h3').textContent = 'No book moves for this position';
+    els.empty_state.querySelector('p').textContent = 'Choose another position, return to the previous move, or load a different FEN.';
+  }
   const legal = entries.filter(entry => entry.contextual.status === 'legal');
   const fallback = deterministicDefault(legal);
   const explicitUci = selectedChoices.get(lastPosition?.keyHex);
