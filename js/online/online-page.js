@@ -1990,7 +1990,9 @@ function applyState(state, options = {}) {
     const retainedDaily = priorGame?.pool === 'daily'
         ? dailyGames.find(game => game.id === priorGame.id && game.status === 'active') || null
         : null;
-    let nextGame = openedDaily || liveGame || retainedDaily || retainedCompleted || null;
+    // An explicitly opened Daily board remains the user's selection across ordinary
+    // Live-state polls. Fall back to Live only when that Daily game disappears.
+    let nextGame = openedDaily || retainedDaily || liveGame || retainedCompleted || null;
     let preservePendingPresentation = false;
     let resolvedPendingMove = false;
 
