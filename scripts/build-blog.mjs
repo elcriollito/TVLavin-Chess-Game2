@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { updateBlogSitemap } from './sitemap-integrity.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
@@ -129,11 +131,7 @@ function renderArticle(article, { preview = false } = {}) {
 
 function updateSitemap() {
   const source = read('public/sitemap.xml');
-  const blockPattern = /  <!-- BLOG_ARTICLES_START -->[\s\S]*?<!-- BLOG_ARTICLES_END -->/;
-  const entries = published.map(article => `  <url><loc>${origin}/blog/${article.slug}</loc><lastmod>${article.modifiedDate || article.publishedDate}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`).join('\n');
-  const block = `  <!-- BLOG_ARTICLES_START -->\n${entries}\n  <!-- BLOG_ARTICLES_END -->`;
-  const xml = blockPattern.test(source) ? source.replace(blockPattern, block) : source.replace('</urlset>', `${block}\n</urlset>`);
-  write('public/sitemap.xml', xml);
+  write('public/sitemap.xml', updateBlogSitemap(source, registry.articles));
 }
 
 validate();
@@ -144,5 +142,7 @@ if (buildDraftPreviews) {
   renderIndex();
   for (const article of published) renderArticle(article);
   updateSitemap();
+  const generated = spawnSync(process.execPath, ['scripts/build-lichess-presentation.mjs'], { cwd: root, stdio: 'inherit' });
+  if (generated.status !== 0) throw new Error('Unable to regenerate served Lichess/sitemap presentation artifacts.');
   console.log(`Built CAISSA blog with ${published.length} published article(s).`);
 }

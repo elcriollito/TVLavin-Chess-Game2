@@ -96,6 +96,7 @@
     "test:spectator-tv2": "node --test tests/eco-opening-resolver.test.js tests/spectator-tv-v2-shell.test.js && playwright test tests/browser/spectator-tv-v2-shell.spec.js --project=chromium",
     "lint:spectator-tv2": "node --check js/eco-opening-resolver.js && node --check js/fics-client.js && node --check js/spectator-tv-section.js && node --check tests/eco-opening-resolver.test.js && node --check tests/spectator-tv-v2-shell.test.js && node --check tests/browser/spectator-tv-v2-shell.spec.js",
     "build:blog": "node scripts/build-blog.mjs",
+    "check:sitemap-artifacts": "node scripts/sitemap-integrity.mjs",
     "build:yahoo-classic": "node scripts/build-yahoo-classic.mjs",
     "test:generator-eol": "node --test tests/generator-eol-reproducibility.test.js",
     "test:blog": "node --test tests/blog-foundation.test.js",
