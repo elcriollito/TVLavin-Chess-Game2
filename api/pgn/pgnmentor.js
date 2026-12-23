@@ -40,31 +40,33 @@ function requestKey(req, env = process.env) {
     return `pgnmentor-source:${createHash('sha256').update(`caissa-pgnmentor-local-v1:${localSource}`).digest('hex')}`;
 }
 
-async function readExactResponseBody(response, expectedBytes) {
+async function readBoundedResponseBody(response, maxBytes, expectedBytes = null) {
     if (!response.body?.getReader) {
         const bytes = Buffer.from(await response.arrayBuffer());
-        if (bytes.byteLength !== expectedBytes) throw new Error('PGN_SIZE_INVALID');
+        if (bytes.byteLength > maxBytes) throw Object.assign(new Error('PGN_SIZE_LIMIT'), { code: 'PGN_SIZE_LIMIT' });
+        if (expectedBytes !== null && bytes.byteLength !== expectedBytes) throw new Error('PGN_SIZE_INVALID');
         return bytes;
     }
     const reader = response.body.getReader();
-    const bytes = Buffer.allocUnsafe(expectedBytes);
-    let offset = 0;
+    const chunks = [];
+    let totalBytes = 0;
     try {
         while (true) {
             const { done, value } = await reader.read();
             if (done) break;
-            if (!value || offset + value.byteLength > expectedBytes) {
-                await reader.cancel('PGN collection exceeded declared size');
-                throw new Error('PGN_SIZE_INVALID');
+            if (!value) continue;
+            totalBytes += value.byteLength;
+            if (totalBytes > maxBytes) {
+                await reader.cancel('PGN collection exceeded decoded-byte limit');
+                throw Object.assign(new Error('PGN_SIZE_LIMIT'), { code: 'PGN_SIZE_LIMIT' });
             }
-            Buffer.from(value.buffer, value.byteOffset, value.byteLength).copy(bytes, offset);
-            offset += value.byteLength;
+            chunks.push(Buffer.from(value.buffer, value.byteOffset, value.byteLength));
         }
     } finally {
         reader.releaseLock();
     }
-    if (offset !== expectedBytes) throw new Error('PGN_SIZE_INVALID');
-    return bytes;
+    if (expectedBytes !== null && totalBytes !== expectedBytes) throw new Error('PGN_SIZE_INVALID');
+    return Buffer.concat(chunks, totalBytes);
 }
 
 export default async function handler(req, res, dependencies = {}) {
@@ -120,11 +122,11 @@ export default async function handler(req, res, dependencies = {}) {
             return sourceUnavailable(res, upstream.status === 404 ? 404 : 502);
         }
 
-        const declaredLength = Number(upstream.headers.get('content-length') || 0);
-        if (!Number.isSafeInteger(declaredLength) || declaredLength <= 0) {
-            return sourceUnavailable(res);
-        }
-        if (declaredLength > source.maxBytes) {
+        const lengthHeader = upstream.headers.get('content-length');
+        const declaredLength = lengthHeader === null ? null : Number(lengthHeader);
+        const encoded = !['', 'identity'].includes(String(upstream.headers.get('content-encoding') || '').toLowerCase());
+        if (declaredLength !== null && (!Number.isSafeInteger(declaredLength) || declaredLength < 0)) return sourceUnavailable(res);
+        if (!encoded && declaredLength !== null && declaredLength > source.maxBytes) {
             return res.status(413).json({ error: 'PGN collection exceeds safety limit' });
         }
 
@@ -137,7 +139,7 @@ export default async function handler(req, res, dependencies = {}) {
 
         if (req.method === 'HEAD') return res.status(200).end();
 
-        const body = await readExactResponseBody(upstream, declaredLength);
+        const body = await readBoundedResponseBody(upstream, source.maxBytes, encoded ? null : declaredLength);
 
         if (kind === 'event') {
             if (!body.includes(Buffer.from('[Event ')) || !body.includes(Buffer.from('[White ')) || !body.includes(Buffer.from('[Black '))) {
@@ -145,7 +147,8 @@ export default async function handler(req, res, dependencies = {}) {
             }
         }
         return res.status(200).send(body);
-    } catch (_) {
+    } catch (error) {
+        if (error?.code === 'PGN_SIZE_LIMIT') return res.status(413).json({ error: 'PGN collection exceeds safety limit' });
         return sourceUnavailable(res);
     } finally {
         if (req.method === 'GET') activeDownloads -= 1;
