@@ -84,13 +84,15 @@ export function polyglotKeyFromFen(fen) {
 }
 
 export function encodePolyglotMove(move) {
-    let from = move.from;
+    const from = move.from;
     let to = move.to;
 
-    if (from === 'e1' && to === 'g1') to = 'h1';
-    if (from === 'e1' && to === 'c1') to = 'a1';
-    if (from === 'e8' && to === 'g8') to = 'h8';
-    if (from === 'e8' && to === 'c8') to = 'a8';
+    // Polyglot stores castling as king-to-rook. Coordinates alone also match ordinary moves.
+    if (move.isKingsideCastle?.()) {
+        to = 'h' + from[1];
+    } else if (move.isQueensideCastle?.()) {
+        to = 'a' + from[1];
+    }
 
     const promotion = PROMOTION_MAP[move.promotion] || 0;
     return squareToIndex(to) | (squareToIndex(from) << 6) | (promotion << 12);
