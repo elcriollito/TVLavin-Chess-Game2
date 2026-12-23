@@ -998,6 +998,9 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/tools/polyglot') {
     filePath = './polyglot.html';
   }
+  if (pathname === '/tools/polyglot-reader') {
+    filePath = './polyglot-reader.html';
+  }
   if (pathname === '/gif-maker' || pathname === '/gif-maker/') {
     filePath = './gif-maker.html';
   }

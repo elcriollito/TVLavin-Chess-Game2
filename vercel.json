@@ -120,6 +120,7 @@
     { "source": "/eco", "destination": "/eco.html" },
     { "source": "/eco/:code", "destination": "/api/eco-catalog?code=:code" },
     { "source": "/tools/polyglot", "destination": "/polyglot.html" },
+    { "source": "/tools/polyglot-reader", "destination": "/polyglot-reader.html" },
     { "source": "/gif-maker", "destination": "/gif-maker.html" },
     { "source": "/gif-maker/", "destination": "/gif-maker.html" },
     { "source": "/library", "destination": "/library.html" },

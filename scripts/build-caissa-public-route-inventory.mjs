@@ -53,6 +53,7 @@ const additionalMetadata = new Map([
   ['/play/coach', ['play-coach', 'Play Coach', 'PlayV2RouteController']],
   ['/about', ['about', 'About CAISSA Chess', 'CaissaPrimaryNavigation.more']],
   ['/help', ['help', 'Help', 'CaissaPrimaryNavigation.more']],
+  ['/tools/polyglot-reader', ['polyglot-reader', 'Polyglot Book Reader & Validator', 'vercel.json and server.js']],
   ['/premium', ['premium', 'Premium', 'vercel.json']],
   ['/roadmap', ['roadmap', 'Roadmap', 'vercel.json']],
   ['/library', ['library-page', 'Library', 'vercel.json']],

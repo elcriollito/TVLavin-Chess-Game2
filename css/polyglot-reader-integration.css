@@ -1,0 +1,15 @@
+.reader-guide {
+  margin: 1.5rem auto 0;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: rgba(17, 25, 35, 0.92);
+  color: #d8e1eb;
+  line-height: 1.65;
+}
+
+.reader-guide h2 { margin: 0 0 0.5rem; color: #f4f7fb; }
+.reader-guide p { margin: 0.7rem 0; }
+.reader-guide ol { margin: 0.7rem 0; padding-left: 1.4rem; }
+.reader-related { display: flex; flex-wrap: wrap; gap: 0.65rem 1rem; margin-top: 1rem; }
+.reader-related a { color: #9bc9ff; font-weight: 700; text-underline-offset: 0.2em; }

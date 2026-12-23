@@ -18,11 +18,11 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 
 - Primary navigation entries: 40
 - Internal primary pages: 36
-- Public canonical routes not in primary navigation: 19
+- Public canonical routes not in primary navigation: 23
 - External destinations: 4
 - Redirects: 34
 - Protected route families: 5
-- Total inventoried records: 98
+- Total inventoried records: 102
 
 ## Primary navigation
 
@@ -74,10 +74,13 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 | Label | Canonical path | Owner | Status |
 | --- | --- | --- | --- |
 | CAISSA Home | / | home.html, vercel.json and server.js | public |
+| Ajedrez Rapido Vs Blitz | /blog/ajedrez-rapido-vs-blitz | public/sitemap.xml | public |
+| Alphazero Deepmind Stockfish Leela Chess Zero | /blog/alphazero-deepmind-stockfish-leela-chess-zero | public/sitemap.xml | public |
 | Caissa Chess Online Community | /blog/caissa-chess-online-community | public/sitemap.xml | public |
 | Caissa Opening Explorer Free Chess Analysis | /blog/caissa-opening-explorer-free-chess-analysis | public/sitemap.xml | public |
 | Caissa Polyglot Book Creator V031 | /blog/caissa-polyglot-book-creator-v031 | public/sitemap.xml | public |
 | Caissa Scanner Image To Chess Analysis | /blog/caissa-scanner-image-to-chess-analysis | public/sitemap.xml | public |
+| El Peso De La Corona Ajedrez | /blog/el-peso-de-la-corona-ajedrez | public/sitemap.xml | public |
 | What Is A Polyglot Opening Book | /blog/what-is-a-polyglot-opening-book | public/sitemap.xml | public |
 | Who Is Caissa Goddess Of Chess | /blog/who-is-caissa-goddess-of-chess | public/sitemap.xml | public |
 | Yahoo Chess Spirit Caissa Classic | /blog/yahoo-chess-spirit-caissa-classic | public/sitemap.xml | public |
@@ -91,6 +94,7 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 | Roadmap | /roadmap | vercel.json | public |
 | Sign In | /signin | vercel.json | public |
 | Sign Up | /signup | vercel.json | public |
+| Polyglot Book Reader & Validator | /tools/polyglot-reader | vercel.json and server.js | public |
 | Capablanca Game Replayer | /watch/game-replayer | vercel.json and server.js | public |
 
 ## Redirects and aliases
