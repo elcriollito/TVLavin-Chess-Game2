@@ -3,6 +3,99 @@
   "publisher": "CAISSA Chess Editorial",
   "articles": [
     {
+      "slug": "alphazero-deepmind-stockfish-leela-chess-zero",
+      "language": "en",
+      "title": "AlphaZero: The Chess AI That Shocked Stockfish and Inspired Leela Chess Zero",
+      "seoTitle": "AlphaZero: How DeepMind Beat Stockfish and Inspired Leela",
+      "description": "Discover how Google DeepMind's AlphaZero defeated Stockfish, inspired Leela Chess Zero, and changed computer chess—and why the famous AI disappeared.",
+      "excerpt": "AlphaZero stunned chess in 2017, then faded from public competition. Discover how it learned, defeated Stockfish 8, and inspired Leela Chess Zero.",
+      "category": "Chess & Artificial Intelligence",
+      "tags": [
+        "AlphaZero chess",
+        "Google DeepMind",
+        "AlphaZero vs Stockfish",
+        "Leela Chess Zero",
+        "Neural network chess"
+      ],
+      "author": "CAISSA Chess Editorial",
+      "publishedDate": "2026-12-22",
+      "modifiedDate": "2026-12-22",
+      "featuredImage": "/assets/blog/alphazero-deepmind.svg",
+      "featuredImageAlt": "Original editorial illustration of AlphaZero versus Stockfish 8, showing the 2018 match results and Leela Chess Zero legacy",
+      "featuredImageWidth": 1200,
+      "featuredImageHeight": 675,
+      "introduction": [
+        "In December 2017, Google DeepMind presented a startling result: AlphaZero, trained through self-play rather than human chess games, had defeated Stockfish 8. The announcement prompted admiration, scrutiny, and an enduring question: what happened to AlphaZero?",
+        "The research would help inspire Leela Chess Zero and a new era of neural-network evaluation. The original AlphaZero, however, was a research system rather than a downloadable, continuously updated chess product."
+      ],
+      "body": [
+        {
+          "heading": "From AlphaGo to Chess",
+          "subheading": "A general learning algorithm",
+          "paragraphs": [
+            "DeepMind's AlphaGo defeated Lee Sedol in 2016. AlphaGo Zero subsequently demonstrated learning through self-play without expert game data. AlphaZero extended the approach to chess, shogi and Go, learning from the rules rather than from human opening books.",
+            "The same broad architecture could develop strength in very different games. That was the research breakthrough: not a single clever chess trick, but a reusable learning method."
+          ]
+        },
+        {
+          "heading": "How AlphaZero Learned to Play",
+          "paragraphs": [
+            "AlphaZero combined reinforcement learning, a deep neural network and Monte Carlo Tree Search. Its self-play games produced training examples, allowing its network to improve move predictions and estimates of eventual outcomes.",
+            "The celebrated four-hour figure refers to the point when it surpassed the tested Stockfish benchmark during training, not the complete training time. Chess training lasted roughly nine hours on substantial Google TPU infrastructure; this was not a desktop-computer experiment."
+          ]
+        },
+        {
+          "heading": "AlphaZero Versus Stockfish 8",
+          "subheading": "What the famous 1,000-game match actually showed",
+          "paragraphs": [
+            "The initial 2017 report described 100 games against Stockfish 8: 28 AlphaZero victories, 72 draws and no defeats. The expanded 2018 Science paper reported 1,000 games: 155 wins for AlphaZero, 839 draws and six wins for Stockfish, a score of 574.5–425.5.",
+            "Those were remarkable results under the published conditions, but the systems ran on different hardware and used different search methods. Questions about configuration and test conditions matter. The result cannot establish that the original AlphaZero would defeat every later Stockfish version."
+          ]
+        },
+        {
+          "heading": "Why Its Style Fascinated Chess Players",
+          "paragraphs": [
+            "AlphaZero's games emphasized initiative, piece activity, king attacks and positional compensation, sometimes accepting material deficits to maintain long-term pressure. Human masters and traditional engines knew such concepts, but AlphaZero had learned its own preferences through self-play.",
+            "Matthew Sadler and Natasha Regan later examined these games in Game Changer, helping explain why the machine's choices felt simultaneously familiar and surprising to experienced players."
+          ]
+        },
+        {
+          "heading": "How AlphaZero Inspired Leela Chess Zero",
+          "paragraphs": [
+            "Leela Chess Zero (Lc0) began in 2018 as an independent, open-source project inspired by AlphaZero's published methods. It was not an official Google release and did not receive AlphaZero's proprietary trained network.",
+            "Community volunteers supplied self-play computation, making neural-network chess training a collaborative effort. Lc0 became a major competitive engine and continues to represent a distinct approach to chess-engine development."
+          ]
+        },
+        {
+          "heading": "Why AlphaZero Disappeared from Chess Competitions",
+          "paragraphs": [
+            "AlphaZero was built primarily as a research demonstration, not as a publicly maintained chess product. DeepMind did not release a continuously updated AlphaZero executable for regular engine championships.",
+            "Its underlying ideas continued in broader AI research, including MuZero. Meanwhile, Leela Chess Zero developed independently and Stockfish adopted NNUE neural-network evaluation in 2020, combining learned evaluation with highly optimized conventional search."
+          ]
+        },
+        {
+          "heading": "Would AlphaZero Beat Modern Stockfish?",
+          "paragraphs": [
+            "There is no verified modern head-to-head match that answers whether the original AlphaZero would beat the strongest 2026 engines. A meaningful comparison would require controlled hardware, time limits, software and test positions.",
+            "AlphaZero's lasting significance is not a claim to be today's strongest chess engine. It demonstrated that self-play reinforcement learning could produce extraordinary play and change the trajectory of computer-chess research."
+          ]
+        },
+        {
+          "heading": "Research Sources and Further Reading",
+          "paragraphs": [
+            "Read [Google DeepMind's 2018 explanation](https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/) and the [peer-reviewed Science paper](https://doi.org/10.1126/science.aar6404) for the methods and published match results.",
+            "Explore the independent [Leela Chess Zero project](https://lczero.org/) and the [Stockfish project](https://stockfishchess.org/) for the modern engines shaped by the wider neural-network era."
+          ]
+        }
+      ],
+      "relatedArticleSlugs": [],
+      "relatedCaissaRoute": "/analyze",
+      "ctaHeading": "Analyze Chess Positions with CAISSA",
+      "ctaText": "Explore chess positions and ideas with the CAISSA analysis board after reading the AlphaZero story.",
+      "ctaLabel": "Open CAISSA Analyze",
+      "status": "published"
+    },
+    {
       "slug": "caissa-polyglot-book-creator-v031",
       "title": "CAISSA Polyglot Book Creator v0.3.1: Bigger Books, Offline Performance & Integrity",
       "seoTitle": "CAISSA Polyglot Book Creator v0.3.1 | Free PGN to BIN",
