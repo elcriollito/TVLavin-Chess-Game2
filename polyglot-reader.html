@@ -22,20 +22,21 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
+    "@type": "SoftwareApplication",
     "name": "CAISSA Polyglot Book Reader & Validator",
     "url": "https://www.caissa-chess.org/tools/polyglot-reader",
     "applicationCategory": "GameApplication",
     "operatingSystem": "Any modern web browser",
     "browserRequirements": "JavaScript and File API support",
+    "softwareVersion": "0.2.3",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "description": "A private browser tool for validating and exploring Polyglot BIN chess opening books."
   }
   </script>
-  <script type="module" src="/js/polyglot-reader/polyglot-reader.js?v=0.2.2"></script>
-  <link rel="stylesheet" href="/css/polyglot-reader.css?v=0.2.2">
-  <link rel="stylesheet" href="/css/polyglot-reader-integration.css?v=0.2.2">
+  <script type="module" src="/js/polyglot-reader/polyglot-reader.js?v=0.2.3"></script>
+  <link rel="stylesheet" href="/css/polyglot-reader.css?v=0.2.3">
+  <link rel="stylesheet" href="/css/polyglot-reader-integration.css?v=0.2.3">
 </head>
 <body>
   <a class="skip-link" href="#workspace-body">Skip to book explorer</a>
@@ -101,6 +102,18 @@
               <div><input id="fen-input" spellcheck="false" autocomplete="off"><button type="submit">Load</button></div>
               <p id="fen-error" class="field-error" role="alert"></p>
             </form>
+            <section id="book-lines" class="book-lines" aria-labelledby="book-lines-title">
+              <div class="book-lines__heading"><div><h3 id="book-lines-title">Book Lines</h3><p>Reconstructed variants from BIN positions and moves, not original PGN games.</p></div><span id="book-lines-count">0 loaded</span></div>
+              <div class="book-lines__controls" role="group" aria-label="Book line navigation">
+                <button id="previous-line" class="secondary" type="button" disabled>Previous Line</button>
+                <output id="book-line-position" aria-live="polite">No line selected</output>
+                <button id="next-line" class="secondary" type="button" disabled>Next Line</button>
+              </div>
+              <ol id="book-line-list" class="book-line-list" aria-label="Reconstructed book lines"></ol>
+              <button id="load-more-lines" class="secondary load-more-lines" type="button" hidden>Load more lines</button>
+              <p id="book-lines-status" class="book-lines__status" aria-live="polite">Select a sorted BIN book to reconstruct its first lines.</p>
+            </section>
+            <h3 class="current-position-heading">Moves at current position</h3>
             <div class="position-summary"><span id="position-key">Key —</span><span id="alternative-count">0 alternatives</span></div>
             <p id="selection-note" class="selection-note" aria-live="polite">Select a book to explore variations.</p>
             <div id="empty-state" class="empty-state"><span aria-hidden="true">♟</span><h3>Select a BIN book</h3><p>Local validation runs before position queries are enabled.</p></div>
@@ -135,6 +148,8 @@
         <li>Use First, Previous, Play, Next and Last to replay the selected variation. A Polyglot weight is book data, not a win probability or engine evaluation.</li>
         <li>Download a JSON validation report when you need a reproducible record of the findings.</li>
       </ol>
+      <p><strong>Book Lines</strong> are deterministic variants reconstructed from the positions and legal moves available in the BIN. They are not the original games used to build the book, and their count does not reveal how many PGN games were imported.</p>
+      <p>Original players, events, results and game boundaries require a separate original PGN file. Version 0.2.3 does not infer or invent that information.</p>
       <p>Files stay on your device. CAISSA reads slices of large books with File and Blob APIs instead of uploading them or loading the entire file into memory.</p>
       <nav class="reader-related" aria-label="Related Polyglot resources">
         <a href="/tools/polyglot">Create a Polyglot BIN book from PGN</a>

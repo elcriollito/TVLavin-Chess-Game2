@@ -21,6 +21,12 @@ const copy = {
     }
 };
 
+const readerCardCopy = {
+    en: 'Verify Your Polyglot BIN Book',
+    es: 'Verifica tu libro Polyglot BIN',
+    pt: 'Verifique seu livro Polyglot BIN'
+};
+
 async function prepare(page, locale = 'en') {
     await page.addInitScript(value => {
         localStorage.setItem('caissa_onboarding_completed', 'true');
@@ -43,6 +49,8 @@ test('EN ES PT localize the complete tool and single Help source with live switc
         await expect(page.locator('#generateBtn')).toContainText(copy[locale].generate);
         await expect(page.locator('#polyglot-book-heading')).toHaveText(copy[locale].help);
         await expect(page.locator('#buildLog')).toHaveText(copy[locale].log);
+        await expect(page.locator('#polyglot-reader-card-heading')).toHaveText(readerCardCopy[locale]);
+        await expect(page.locator('.poly-reader-card a')).toHaveAttribute('href', '/tools/polyglot-reader');
         await expect(page.locator('.polyglot-help-column')).toHaveAttribute('aria-label', /Polyglot/);
     }
 
@@ -117,6 +125,7 @@ test('keyboard labels, live log semantics, and UX-012 mobile icon-label pairs re
     });
     expect(mobile.pairs).toBe(mobile.count);
     expect(mobile.active).toBe('Herramienta Polyglot');
+    await expect(page.locator('[data-nav-key="polyglot-reader"] .nav-label')).toHaveText('Lector Polyglot');
     expect(mobile.overflow).toBeLessThanOrEqual(1);
 });
 

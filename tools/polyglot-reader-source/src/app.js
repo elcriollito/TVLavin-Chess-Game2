@@ -9,7 +9,7 @@ import './navigation-hotfix.css';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const $ = id => document.getElementById(id);
-const ids = ['book-file','file-name','file-size','global-status','cancel-scan','progress-wrap','scan-progress','progress-label','fen-form','fen-input','fen-error','position-key','alternative-count','selection-note','empty-state','move-list','structure-status','ordering-status','record-count','sha-status','full-sha','run-validation','download-report','issue-count','issue-list','context-status','tab-explorer','tab-validator','panel-explorer','panel-validator','workspace-title','flip-board','first-move','previous-move','play-pause','play-icon','play-label','next-move','last-move','playback-speed','max-depth','history-label','turn-label','promotion-dialog'];
+const ids = ['book-file','file-name','file-size','global-status','cancel-scan','progress-wrap','scan-progress','progress-label','fen-form','fen-input','fen-error','book-lines','book-lines-count','book-line-position','book-line-list','previous-line','next-line','load-more-lines','book-lines-status','position-key','alternative-count','selection-note','empty-state','move-list','structure-status','ordering-status','record-count','sha-status','full-sha','run-validation','download-report','issue-count','issue-list','context-status','tab-explorer','tab-validator','panel-explorer','panel-validator','workspace-title','flip-board','first-move','previous-move','play-pause','play-icon','play-label','next-move','last-move','playback-speed','max-depth','history-label','turn-label','promotion-dialog'];
 const els = Object.fromEntries(ids.map(id => [id.replaceAll('-', '_'), $(id)]));
 
 let chess = new Chess();
@@ -28,6 +28,11 @@ let playbackToken = 0;
 let playing = false;
 let playbackTimer = null;
 let playbackResolve = null;
+let bookLines = [];
+let activeBookLineIndex = -1;
+let bookLinesHasMore = false;
+let bookLinesRequestToken = 0;
+let bookLinesLoading = false;
 const selectedChoices = new Map();
 const worker = new BookWorkerClient();
 
@@ -64,6 +69,114 @@ function deterministicDefault(entries = legalEntries()) {
   return [...entries].sort((a, b) => b.weight - a.weight || a.rawMove - b.rawMove || (a.contextual.uci ?? '').localeCompare(b.contextual.uci ?? ''))[0] ?? null;
 }
 
+function updateBookLineControls() {
+  const hasSelection = activeBookLineIndex >= 0 && activeBookLineIndex < bookLines.length;
+  els.previous_line.disabled = !hasSelection || activeBookLineIndex === 0 || bookLinesLoading;
+  els.next_line.disabled = !hasSelection || bookLinesLoading || (activeBookLineIndex >= bookLines.length - 1 && !bookLinesHasMore);
+  els.load_more_lines.hidden = !bookLinesHasMore;
+  els.load_more_lines.disabled = bookLinesLoading;
+  els.book_lines_count.textContent = `${bookLines.length} loaded`;
+  els.book_line_position.textContent = hasSelection ? `Line ${activeBookLineIndex + 1} / ${bookLines.length}${bookLinesHasMore ? '+' : ''}` : 'No line selected';
+}
+
+function resetBookLines(message = 'Select a sorted BIN book to reconstruct its first lines.') {
+  worker.cancelLineEnumeration();
+  bookLinesRequestToken += 1;
+  bookLines = [];
+  activeBookLineIndex = -1;
+  bookLinesHasMore = false;
+  bookLinesLoading = false;
+  els.book_line_list.replaceChildren();
+  els.book_lines_status.textContent = message;
+  updateBookLineControls();
+}
+
+function renderBookLines() {
+  els.book_line_list.replaceChildren();
+  for (const [index, line] of bookLines.entries()) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    const selected = index === activeBookLineIndex;
+    button.type = 'button';
+    button.dataset.lineIndex = String(index);
+    button.setAttribute('aria-pressed', String(selected));
+    button.append(
+      textElement('span', 'book-line-rank', `Line ${index + 1}`),
+      textElement('span', 'book-line-san', line.san),
+      textElement('span', 'book-line-meta', `${line.plyCount} plies · ${line.terminal.replaceAll('-', ' ')}`),
+    );
+    button.addEventListener('click', () => selectBookLine(index));
+    item.append(button);
+    els.book_line_list.append(item);
+  }
+  updateBookLineControls();
+}
+
+async function selectBookLine(index) {
+  const line = bookLines[index];
+  if (!line) return false;
+  stopPlayback();
+  invalidatePositionWork();
+  activeBookLineIndex = index;
+  route = line.moves.map(move => ({ ...move, choiceMode: 'book-line' }));
+  cursor = 0;
+  chess = new Chess(rootFen);
+  selectedChoices.clear();
+  for (const move of line.moves) selectedChoices.set(move.keyHex, move.uci);
+  board.setPosition(rootFen, { animate: false });
+  renderBookLines();
+  updateNavigation();
+  await queryPosition();
+  els.book_lines_status.textContent = `Selected Book Line ${index + 1}. These moves are reconstructed from the BIN, not recovered from an original game.`;
+  return true;
+}
+
+async function enumerateLines({ append = false } = {}) {
+  if (!file || structure?.ordering !== 'sorted') return false;
+  const requestedRoot = rootFen;
+  const token = ++bookLinesRequestToken;
+  const offset = append ? bookLines.length : 0;
+  bookLinesLoading = true;
+  els.book_lines.setAttribute('aria-busy', 'true');
+  els.book_lines_status.textContent = append ? 'Loading more reconstructed lines…' : 'Reconstructing Book Lines locally…';
+  updateBookLineControls();
+  try {
+    const response = await worker.enumerateLines(requestedRoot, { offset, limit: 10, maxDepth: maxDepth(), maxNodes: 20_000 });
+    if (token !== bookLinesRequestToken || rootFen !== requestedRoot) return false;
+    const incoming = response.result.lines;
+    const known = new Set(bookLines.map(line => line.id));
+    bookLines = append ? [...bookLines, ...incoming.filter(line => !known.has(line.id))] : [...incoming];
+    bookLinesHasMore = response.result.hasMore;
+    activeBookLineIndex = append ? activeBookLineIndex : -1;
+    renderBookLines();
+    if (!bookLines.length) els.book_lines_status.textContent = 'No complete Book Lines can be reconstructed from this root position.';
+    else els.book_lines_status.textContent = `${bookLines.length} reconstructed Book Line${bookLines.length === 1 ? '' : 's'} loaded${bookLinesHasMore ? '; more are available.' : '.'}`;
+    return true;
+  } catch (error) {
+    if (token !== bookLinesRequestToken || error.code === 'CANCELLED') return false;
+    els.book_lines_status.textContent = `Book Lines unavailable: ${error.message}`;
+    return false;
+  } finally {
+    if (token === bookLinesRequestToken) {
+      bookLinesLoading = false;
+      els.book_lines.removeAttribute('aria-busy');
+      updateBookLineControls();
+    }
+  }
+}
+
+async function goToPreviousLine() {
+  if (activeBookLineIndex > 0) await selectBookLine(activeBookLineIndex - 1);
+}
+
+async function goToNextLine() {
+  if (activeBookLineIndex < 0) return;
+  if (activeBookLineIndex < bookLines.length - 1) return selectBookLine(activeBookLineIndex + 1);
+  if (!bookLinesHasMore) return;
+  const nextIndex = bookLines.length;
+  if (await enumerateLines({ append: true })) await selectBookLine(nextIndex);
+}
+
 function chosenEntry() {
   const entries = legalEntries();
   const explicit = selectedChoices.get(lastPosition?.keyHex);
@@ -90,6 +203,7 @@ function updateNavigation() {
   els.turn_label.textContent = chess.turn() === 'w' ? 'White to move' : 'Black to move';
   els.fen_input.value = chess.fen();
   updatePlaybackButton();
+  updateBookLineControls();
 }
 
 function stopPlayback(reason = null) {
@@ -251,6 +365,11 @@ async function commitNewMove(uci, choiceMode, options = {}) {
     return false;
   }
 
+  if (choiceMode === 'manual') {
+    activeBookLineIndex = -1;
+    renderBookLines();
+  }
+
   invalidatePositionWork();
   route.splice(cursor);
   route.push({ beforeFen, afterFen: next.fen(), uci, san: move.san, choiceMode, keyHex: lastPosition?.keyHex ?? cycleKey(beforeFen) });
@@ -370,8 +489,13 @@ async function runValidation() {
     if (token !== scanToken) return;
     structure = response.structure;
     renderStructure(structure, response.elapsedMs);
-    if (structure.ordering === 'sorted') await queryPosition();
-    else clearMoves('Query blocked: the book is unsorted.');
+    if (structure.ordering === 'sorted') {
+      await queryPosition();
+      await enumerateLines();
+    } else {
+      clearMoves('Query blocked: the book is unsorted.');
+      resetBookLines('Book Lines require a structurally sorted BIN book.');
+    }
   } catch (error) {
     if (token !== scanToken) return;
     if (error.code !== 'ABORTED') setStatus(error.message, 'fail');
@@ -406,7 +530,12 @@ function renderStructure(value, elapsedMs) {
   updateNavigation();
 }
 
-worker.onProgress = ({ bytesRead, fileBytes }) => {
+worker.onProgress = progress => {
+  if (progress.phase === 'book-lines') {
+    els.book_lines_status.textContent = `Reconstructing Book Lines locally… ${progress.linesDiscovered} found, ${progress.nodesVisited} positions checked.`;
+    return;
+  }
+  const { bytesRead, fileBytes } = progress;
   const percent = fileBytes ? Math.round(bytesRead / fileBytes * 100) : 0;
   els.scan_progress.value = percent;
   els.progress_label.textContent = `${percent}%`;
@@ -426,6 +555,7 @@ els.book_file.addEventListener('change', async () => {
   selectedChoices.clear();
   chess = new Chess();
   rootFen = START_FEN;
+  resetBookLines('Waiting for structural validation before reconstructing Book Lines.');
   els.file_name.textContent = file.name;
   els.file_size.textContent = `${formatBytes(file.size)} · ${Math.floor(file.size / 16).toLocaleString('en-US')} potential records`;
   els.ordering_status.textContent = 'Not verified';
@@ -451,10 +581,12 @@ els.fen_form.addEventListener('submit', async event => {
     route = [];
     cursor = 0;
     selectedChoices.clear();
+    resetBookLines('Reconstructing Book Lines from the selected FEN…');
     els.fen_error.textContent = '';
     board.setPosition(chess.fen(), { animate: false });
     updateNavigation();
     await queryPosition();
+    await enumerateLines();
   } catch (error) {
     els.fen_error.textContent = `Invalid FEN: ${error.message}`;
   }
@@ -468,6 +600,9 @@ els.first_move.addEventListener('click', goToStart);
 els.next_move.addEventListener('click', () => advanceOne());
 els.last_move.addEventListener('click', goToEnd);
 els.play_pause.addEventListener('click', startPlayback);
+els.previous_line.addEventListener('click', goToPreviousLine);
+els.next_line.addEventListener('click', goToNextLine);
+els.load_more_lines.addEventListener('click', () => enumerateLines({ append: true }));
 
 function showTab(name) {
   const explorer = name === 'explorer';
@@ -503,6 +638,9 @@ window.__caissaStage2 = {
     playing,
     orientation,
     selectedChoices: Object.fromEntries(selectedChoices),
+    bookLines: structuredClone(bookLines),
+    activeBookLineIndex,
+    bookLinesHasMore,
     position: lastPosition,
     lastQueryMetrics,
     worker: true,
@@ -514,5 +652,7 @@ window.__caissaStage2 = {
   goToStart,
   goBackOne,
   stopPlayback,
+  enumerateLines,
+  selectBookLine,
   boardMetrics: () => board.getMetrics(),
 };

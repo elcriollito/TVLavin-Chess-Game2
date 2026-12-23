@@ -71,6 +71,18 @@
               <div><input id="fen-input" spellcheck="false" autocomplete="off"><button type="submit">Load</button></div>
               <p id="fen-error" class="field-error" role="alert"></p>
             </form>
+            <section id="book-lines" class="book-lines" aria-labelledby="book-lines-title">
+              <div class="book-lines__heading"><div><h3 id="book-lines-title">Book Lines</h3><p>Reconstructed variants from BIN positions and moves, not original PGN games.</p></div><span id="book-lines-count">0 loaded</span></div>
+              <div class="book-lines__controls" role="group" aria-label="Book line navigation">
+                <button id="previous-line" class="secondary" type="button" disabled>Previous Line</button>
+                <output id="book-line-position" aria-live="polite">No line selected</output>
+                <button id="next-line" class="secondary" type="button" disabled>Next Line</button>
+              </div>
+              <ol id="book-line-list" class="book-line-list" aria-label="Reconstructed book lines"></ol>
+              <button id="load-more-lines" class="secondary load-more-lines" type="button" hidden>Load more lines</button>
+              <p id="book-lines-status" class="book-lines__status" aria-live="polite">Select a sorted BIN book to reconstruct its first lines.</p>
+            </section>
+            <h3 class="current-position-heading">Moves at current position</h3>
             <div class="position-summary"><span id="position-key">Key —</span><span id="alternative-count">0 alternatives</span></div>
             <p id="selection-note" class="selection-note" aria-live="polite">Select a book to explore variations.</p>
             <div id="empty-state" class="empty-state"><span aria-hidden="true">♟</span><h3>Select a BIN book</h3><p>Local validation runs before position queries are enabled.</p></div>

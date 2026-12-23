@@ -104,6 +104,109 @@
   line-height: 1.35;
 }
 
+.book-lines {
+  margin: 0.25rem 0 0.85rem;
+  padding: 0.75rem;
+  border: 1px solid #31445a;
+  border-radius: 0.55rem;
+  background: #101a25;
+}
+
+.book-lines__heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.book-lines__heading h3,
+.current-position-heading {
+  margin: 0;
+  color: #f4f7fb;
+  font-size: 0.88rem;
+}
+
+.book-lines__heading p {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.book-lines__heading > span {
+  flex: 0 0 auto;
+  color: #9fb5ca;
+  font-size: 0.68rem;
+}
+
+.book-lines__controls {
+  margin-top: 0.65rem;
+  display: grid;
+  grid-template-columns: auto minmax(6rem, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.book-lines__controls button { min-height: 44px; }
+
+.book-lines__controls output {
+  color: #d9e4ee;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.book-line-list {
+  margin: 0.65rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  list-style: none;
+}
+
+.book-line-list button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.6rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid #344a61;
+  border-radius: 0.42rem;
+  background: #162433;
+  color: #edf3f9;
+  text-align: left;
+}
+
+.book-line-list button:hover { background: #20364a; }
+.book-line-list button[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); background: #26384a; }
+
+.book-line-rank {
+  color: #ffe09b;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.book-line-san {
+  min-width: 0;
+  overflow: hidden;
+  color: #f5f7fa;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.book-line-meta {
+  color: #9db1c4;
+  font-size: 0.64rem;
+  white-space: nowrap;
+}
+
+.load-more-lines { width: 100%; min-height: 44px; margin-top: 0.5rem; }
+.book-lines__status { min-height: 1rem; margin: 0.5rem 0 0; color: #a9bed1; font-size: 0.68rem; line-height: 1.35; }
+.current-position-heading { margin-top: 0.2rem; }
+
 @media (max-width: 1120px) {
   .board-toolbar { grid-template-columns: 1fr auto; }
   .transport-controls { grid-column: 1 / -1; grid-row: 1; }
@@ -256,4 +359,10 @@
   .board-tools { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; justify-content: flex-end; }
   .advanced-settings__panel { right: auto; left: 0; }
   .board-tools .icon-button { min-width: 108px; }
+  .book-lines { padding: 0.65rem; }
+  .book-lines__controls { grid-template-columns: 1fr 1fr; }
+  .book-lines__controls output { grid-column: 1 / -1; grid-row: 1; min-height: 1.25rem; }
+  .book-lines__controls button { grid-row: 2; }
+  .book-line-list button { grid-template-columns: auto minmax(0, 1fr); }
+  .book-line-meta { grid-column: 2; white-space: normal; }
 }

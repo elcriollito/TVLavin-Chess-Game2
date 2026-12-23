@@ -1,0 +1,19 @@
+[Event "CAISSA Book Lines Distinct A"]
+[Site "Local Corpus"]
+[Date "2026.12.23"]
+[Round "1"]
+[White "Corpus White A"]
+[Black "Corpus Black A"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0
+
+[Event "CAISSA Book Lines Distinct B"]
+[Site "Local Corpus"]
+[Date "2026.12.23"]
+[Round "2"]
+[White "Corpus White B"]
+[Black "Corpus Black B"]
+[Result "0-1"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 0-1
