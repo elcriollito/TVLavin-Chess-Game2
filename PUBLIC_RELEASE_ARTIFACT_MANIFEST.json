@@ -144,7 +144,7 @@
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
-      "sha256": "fb16b1d06e5f9fafadbba6e08d99de0f754f3f0b523fa5362a925cc9d0aa984d"
+      "sha256": "8bf19a25d6749ee90c7384fbbb6926e3bf3bf764271638c3b607c44f62adf4af"
     },
     {
       "path": "api/_lib/lichess-presentation.js",
@@ -1367,6 +1367,10 @@
       "sha256": "d3397c2955189672534ddcfcf0e4a60050c7c0876bbf679c438a1b1e3bea9a69"
     },
     {
+      "path": "assets/blog/alphazero-deepmind.webp",
+      "sha256": "8904ca39430da3357d729b2c7b5ac7e737203b9ffcdc3921bf92580bc623ccde"
+    },
+    {
       "path": "assets/blog/caissa-book-creator-v031-carlsen.webp",
       "sha256": "fd987c5b23eed22b2dfb20a3ab71ebb547c986449f8680ae1005cde7a4ca8d49"
     },
@@ -1523,6 +1527,10 @@
       "sha256": "20cf62eb491c2a2aac6555d8087fd43d3d5004d4efd9c02c71c264dd4002e4d0"
     },
     {
+      "path": "blog/alphazero-deepmind-stockfish-leela-chess-zero/index.html",
+      "sha256": "de37fa29535cb8e1e867b5827b44cfd75d81e289372f9d580b94330037bdcee8"
+    },
+    {
       "path": "blog/caissa-chess-online-community/index.html",
       "sha256": "fc53dc13d2ca0d98d612e5dabf9e71d537dcb700e3f32c6002e4dde3ff9791e0"
     },
@@ -1544,7 +1552,7 @@
     },
     {
       "path": "blog/index.html",
-      "sha256": "c6ce50a2c8b113503686b38eec929ecba7f75d47dc6196540f5dfef2feb322a4"
+      "sha256": "2e114fccbcf68d94ca66e11139940561700fe7ca11579f831a0b1f51c7754e1b"
     },
     {
       "path": "blog/what-is-a-polyglot-opening-book/index.html",
@@ -1892,7 +1900,7 @@
     },
     {
       "path": "data/blog-articles.json",
-      "sha256": "271a3a13210c7050c94195f45ea18063a4c64595a116f879068801bce963c709"
+      "sha256": "3bfe41afb34778a5474acc9ca274d778419d946881c45e96422e9dfab7be8eb1"
     },
     {
       "path": "data/blogPosts.json",
@@ -5888,7 +5896,7 @@
     },
     {
       "path": "public/sitemap.xml",
-      "sha256": "6c7d241d274053054b8b2fb22f8d0675a9ea1f1bd31f75e3bec4971fab8d9d48"
+      "sha256": "28b73c70a038911c0993f95d12bc81eb1d8909921003f3f71c742f517242ca06"
     },
     {
       "path": "puzzles.html",

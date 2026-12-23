@@ -124,6 +124,8 @@
 /assets/wallpapers/*
 !/blog/ajedrez-rapido-vs-blitz
 /blog/ajedrez-rapido-vs-blitz/*
+!/blog/alphazero-deepmind-stockfish-leela-chess-zero
+/blog/alphazero-deepmind-stockfish-leela-chess-zero/*
 !/blog/caissa-chess-online-community
 /blog/caissa-chess-online-community/*
 !/blog/caissa-opening-explorer-free-chess-analysis
@@ -829,6 +831,7 @@
 !/artifacts/scanner-piece-dataset/quality-v0.2.json
 !/artifacts/scanner-piece-dataset/quality-v0.3.json
 !/assets/blog/ajedrez-rapido-vs-blitz.webp
+!/assets/blog/alphazero-deepmind.webp
 !/assets/blog/caissa-book-creator-v031-carlsen.webp
 !/assets/blog/caissa-goddess-of-chess.webp
 !/assets/blog/caissa-online-playing-room.jpg
@@ -868,6 +871,7 @@
 !/assets/wallpapers/chess-terminal-server.jpg
 !/auth-complete.html
 !/blog/ajedrez-rapido-vs-blitz/index.html
+!/blog/alphazero-deepmind-stockfish-leela-chess-zero/index.html
 !/blog/caissa-chess-online-community/index.html
 !/blog/caissa-opening-explorer-free-chess-analysis/index.html
 !/blog/caissa-polyglot-book-creator-v031/index.html
