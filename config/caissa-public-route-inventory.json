@@ -13,11 +13,11 @@
   "counts": {
     "primaryNavigationEntries": 40,
     "internalPrimaryPages": 36,
-    "publicCanonicalRoutesNotInPrimaryNavigation": 19,
+    "publicCanonicalRoutesNotInPrimaryNavigation": 23,
     "externalDestinations": 4,
     "redirects": 34,
     "protectedRouteFamilies": 5,
-    "totalInventoriedRecords": 98
+    "totalInventoriedRecords": 102
   },
   "primaryNavigation": [
     {
@@ -679,6 +679,36 @@
       "status": "public"
     },
     {
+      "id": "blog-ajedrez-rapido-vs-blitz",
+      "label": "Ajedrez Rapido Vs Blitz",
+      "canonicalPath": "/blog/ajedrez-rapido-vs-blitz",
+      "absoluteUrl": "https://www.caissa-chess.org/blog/ajedrez-rapido-vs-blitz",
+      "type": "internal-page",
+      "group": null,
+      "navigationPosition": null,
+      "visibleInPrimaryNavigation": false,
+      "activeIdentity": "blog-ajedrez-rapido-vs-blitz",
+      "owner": "public/sitemap.xml",
+      "target": "_self",
+      "rel": null,
+      "status": "public"
+    },
+    {
+      "id": "blog-alphazero-deepmind-stockfish-leela-chess-zero",
+      "label": "Alphazero Deepmind Stockfish Leela Chess Zero",
+      "canonicalPath": "/blog/alphazero-deepmind-stockfish-leela-chess-zero",
+      "absoluteUrl": "https://www.caissa-chess.org/blog/alphazero-deepmind-stockfish-leela-chess-zero",
+      "type": "internal-page",
+      "group": null,
+      "navigationPosition": null,
+      "visibleInPrimaryNavigation": false,
+      "activeIdentity": "blog-alphazero-deepmind-stockfish-leela-chess-zero",
+      "owner": "public/sitemap.xml",
+      "target": "_self",
+      "rel": null,
+      "status": "public"
+    },
+    {
       "id": "blog-caissa-chess-online-community",
       "label": "Caissa Chess Online Community",
       "canonicalPath": "/blog/caissa-chess-online-community",
@@ -733,6 +763,21 @@
       "navigationPosition": null,
       "visibleInPrimaryNavigation": false,
       "activeIdentity": "blog-caissa-scanner-image-to-chess-analysis",
+      "owner": "public/sitemap.xml",
+      "target": "_self",
+      "rel": null,
+      "status": "public"
+    },
+    {
+      "id": "blog-el-peso-de-la-corona-ajedrez",
+      "label": "El Peso De La Corona Ajedrez",
+      "canonicalPath": "/blog/el-peso-de-la-corona-ajedrez",
+      "absoluteUrl": "https://www.caissa-chess.org/blog/el-peso-de-la-corona-ajedrez",
+      "type": "internal-page",
+      "group": null,
+      "navigationPosition": null,
+      "visibleInPrimaryNavigation": false,
+      "activeIdentity": "blog-el-peso-de-la-corona-ajedrez",
       "owner": "public/sitemap.xml",
       "target": "_self",
       "rel": null,
@@ -929,6 +974,21 @@
       "visibleInPrimaryNavigation": false,
       "activeIdentity": "signup",
       "owner": "vercel.json",
+      "target": "_self",
+      "rel": null,
+      "status": "public"
+    },
+    {
+      "id": "polyglot-reader",
+      "label": "Polyglot Book Reader & Validator",
+      "canonicalPath": "/tools/polyglot-reader",
+      "absoluteUrl": "https://www.caissa-chess.org/tools/polyglot-reader",
+      "type": "internal-page",
+      "group": null,
+      "navigationPosition": null,
+      "visibleInPrimaryNavigation": false,
+      "activeIdentity": "polyglot-reader",
+      "owner": "vercel.json and server.js",
       "target": "_self",
       "rel": null,
       "status": "public"

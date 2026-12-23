@@ -190,6 +190,8 @@
 /js/pgn-replayer/*
 !/js/play
 /js/play/*
+!/js/polyglot-reader
+/js/polyglot-reader/*
 !/js/puzzles
 /js/puzzles/*
 !/js/tablebase
@@ -956,6 +958,8 @@
 !/css/play-visual-components.css
 !/css/play-visual-tokens.css
 !/css/playchess.css
+!/css/polyglot-reader-integration.css
+!/css/polyglot-reader.css
 !/css/polyglot-tool.css
 !/css/public-identity.css
 !/css/puzzles.css
@@ -1440,6 +1444,8 @@
 !/js/play/ui/play-visual-identity.js
 !/js/polyglot-core.js
 !/js/polyglot-random.js
+!/js/polyglot-reader/polyglot-reader-worker.js
+!/js/polyglot-reader/polyglot-reader.js
 !/js/polyglot-tool.js
 !/js/polyglot-worker.js
 !/js/puzzles/account-progress-api.js
@@ -1606,6 +1612,7 @@
 !/playwright.online.config.js
 !/playwright.release.config.js
 !/polyglot-book.js
+!/polyglot-reader.html
 !/polyglot.html
 !/position-forge-ui.js
 !/position-forge.css
