@@ -235,8 +235,24 @@ function bindPersonal() {
     const game = document.querySelector('#chronicles-game-history');
     const buttons = [...document.querySelectorAll('[data-chronicles-tab]')];
     let controller;
+    let identityGeneration = 0;
+    let identityKey = personalIdentityKey(globalThis.CAISSA_AUTH);
+
+    function personalIdentityKey(auth) {
+        if (!auth?.isSignedIn || auth?.isGuest) return 'signed-out';
+        return String(auth.userId || auth.sessionId || 'signed-in');
+    }
+
+    function personalShell(message, { signIn = false } = {}) {
+        const children = [element('h2', 'My Tournaments'), link('Browse Tournament Archive', '/tournaments/history'), notice(message)];
+        if (signIn) children.push(link('Sign in', '/signin?redirect_url=%2Fhistory%3Fview%3Dtournaments'));
+        personal.replaceChildren(...children);
+    }
+
     async function selectView(mine, writeUrl = false) {
         controller?.abort();
+        controller = undefined;
+        const generation = ++identityGeneration;
         game.hidden = mine;
         personal.hidden = !mine;
         for (const button of buttons) button.setAttribute('aria-pressed', String((button.dataset.chroniclesTab === 'mine') === mine));
@@ -254,7 +270,7 @@ function bindPersonal() {
         personal.replaceChildren(heading, archiveLink, notice('Loading your tournaments…'));
         try {
             const data = await read({ view: 'personal' }, active.signal);
-            if (active.signal.aborted) return;
+            if (active.signal.aborted || generation !== identityGeneration) return;
             personal.replaceChildren(heading, archiveLink, fixtureBanner(data));
             if (!data.events.length) personal.append(notice('No tournament participation is available.'));
             for (const row of data.events) {
@@ -268,18 +284,35 @@ function bindPersonal() {
                 ]));
             }
         } catch (error) {
-            if (!active.signal.aborted) {
+            if (!active.signal.aborted && generation === identityGeneration) {
                 personal.replaceChildren(heading, archiveLink, notice(error.message));
                 if (error.status === 401) personal.append(link('Sign in', '/signin?redirect_url=%2Fhistory%3Fview%3Dtournaments'));
                 if (localControls) {
                     read({ view: 'archive' }, active.signal).then(data => {
-                        if (!active.signal.aborted) personal.append(fixtureBanner(data));
+                        if (!active.signal.aborted && generation === identityGeneration) personal.append(fixtureBanner(data));
                     }).catch(() => {});
                 }
             }
+        } finally {
+            if (controller === active) controller = undefined;
         }
     }
+
+    function onIdentityChange(event) {
+        const nextKey = personalIdentityKey(event.detail);
+        if (nextKey === identityKey) return;
+        identityKey = nextKey;
+        identityGeneration += 1;
+        controller?.abort();
+        controller = undefined;
+        personalShell(nextKey === 'signed-out' ? 'Sign in to see My Tournaments.' : 'Loading your tournaments…', {
+            signIn: nextKey === 'signed-out'
+        });
+        if (!personal.hidden && nextKey !== 'signed-out') void selectView(true);
+    }
+
     for (const button of buttons) button.addEventListener('click', () => selectView(button.dataset.chroniclesTab === 'mine', true));
+    window.addEventListener('caissa-auth-change', onIdentityChange);
     if (location.pathname === '/history' && new URLSearchParams(location.search).get('view') === 'tournaments') selectView(true);
 }
 
