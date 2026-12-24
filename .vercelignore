@@ -571,6 +571,7 @@
 !/api/_lib/scanner-beta-store.js
 !/api/_lib/scanner-feedback-review-auth.js
 !/api/_lib/scanner-feedback-review-service.js
+!/api/_lib/scanner-governance-lifecycle.js
 !/api/_lib/scanner-handoff.js
 !/api/_lib/scanner-public-export.js
 !/api/_lib/scanner-public-policy.js
@@ -732,6 +733,7 @@
 !/api/scanner/public/feedback.js
 !/api/scanner/public/handoff-qr.js
 !/api/scanner/public/handoff.js
+!/api/scanner/public/image-consent.js
 !/api/scanner/public/image.js
 !/api/scanner/public/recognize.js
 !/api/scanner/public/scan.js
@@ -1990,6 +1992,7 @@
 !/scanner/orientation/scanner-orientation-inference.js
 !/scanner/public/feedback-review.css
 !/scanner/public/feedback-review.js
+!/scanner/public/scanner-feedback-auth-handoff.js
 !/scanner/public/scanner-handoff.js
 !/scanner/public/scanner-public-client.js
 !/scanner/public/scanner-public-contract.js
