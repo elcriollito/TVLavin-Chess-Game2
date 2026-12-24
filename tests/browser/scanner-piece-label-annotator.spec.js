@@ -133,6 +133,9 @@ test('draft save, reload, human review, verified save, incomplete filter, and ed
   await expect(page.locator('#sample-select')).toHaveValue('fixture-2');
   await page.locator('#incomplete-only').uncheck();
   await page.locator('#sample-select').selectOption('fixture-1');
+  // Changing the select starts an async workspace save before the board loads.
+  await expect(page.locator('#sample-heading')).toHaveText('fixture-1');
+  await expect(page.locator('#placement-fen')).toHaveText('8/8/8/8/8/8/8/4K3');
   await page.getByRole('button', { name: 'Empty / Clear', exact: true }).click();
   await page.locator('.board-square').nth(60).click();
   await page.getByRole('button', { name: 'Save draft' }).click();
