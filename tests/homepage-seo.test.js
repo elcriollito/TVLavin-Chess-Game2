@@ -258,3 +258,65 @@ test('WebMCP resolves short questions to specific public destinations without br
   assert.deepEqual(await search('chess coach'), [canonical + 'play/coach']);
   for (const q of ['?', 'how do I', 'my account', '!!!', '私人']) assert.deepEqual(await search(q), []);
 });
+
+test('public text routes mirror the FAQ and only link to public resources', async () => {
+  const { default: middleware, config } = await import('../middleware.js');
+  const $ = load(read('home.html'));
+  assert.equal($('head link[rel="alternate"][type="text/markdown"]').attr('href'), canonical + 'index.md');
+  for (const [path, type] of [['llms.txt', 'text/plain'], ['index.md', 'text/markdown']]) {
+    assert.ok(config.matcher.includes('/' + path));
+    const response = middleware(new Request(canonical + path));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), type + '; charset=utf-8');
+    const body = await response.text();
+    assert.ok(body.startsWith('# CAISSA Chess\n'));
+    assert.doesNotMatch(body, /<script|\/lichess|\/api\/|\/account|\/beta/);
+    const links = [...body.matchAll(/\]\(([^)]+)\)/g)];
+    assert.ok(links.length >= 11);
+    for (const [, url] of links) {
+      if (url !== canonical + 'index.md') assert.ok(read('public/sitemap.xml').includes('<loc>' + url + '</loc>'), url);
+    }
+    if (path === 'index.md') {
+      $('#faq article').each((_, card) => {
+        assert.ok(body.includes('### ' + $(card).find('h3').text() + '\n\n' + $(card).find('p').text()));
+      });
+    }
+    const head = middleware(new Request(canonical + path, { method: 'HEAD' }));
+    assert.equal(head.body, null);
+    assert.equal(head.headers.get('content-type'), response.headers.get('content-type'));
+  }
+});
+
+test('Home only returns Markdown when specifically preferred and retains redirects', async () => {
+  const { default: middleware } = await import('../middleware.js');
+  const get = (accept, path = '', method = 'GET') => middleware(new Request(canonical + path, { method, headers: { accept } }));
+  const expected = await get('*/*', 'index.md').text();
+  for (const accept of ['text/markdown', 'text/markdown, */*;q=0.1', 'text/html;q=0.2, TEXT/MARKDOWN;q=0.8']) {
+    const response = get(accept);
+    assert.equal(response.headers.get('vary'), 'Accept');
+    assert.match(response.headers.get('cache-control'), /no-store/);
+    assert.equal(await response.text(), expected);
+    assert.equal(get(accept, '', 'HEAD').body, null);
+  }
+  for (const accept of ['*/*', 'text/*', 'text/html', 'text/markdown;q=0', 'text/markdown;q=bad',
+    'text/html, text/markdown', 'text/markdown;q=0.1, text/html', 'text/html,application/xhtml+xml,*/*;q=0.8']) {
+    assert.doesNotMatch(get(accept).headers.get('content-type') || '', /markdown/);
+  }
+  for (const query of ['?section=yahooClassic', '?action=help']) assert.equal(get('text/markdown', query).status, 308);
+  const root = JSON.parse(read('vercel.json')).headers.find(rule => rule.source === '/');
+  assert.ok(root.headers.some(header => header.key === 'Vary' && header.value === 'Accept'));
+});
+
+test('each practice, study and spectator card has its own heading, explanation and destination', async () => {
+  const { enabledHomeDocument } = await import('../api/_lib/lichess-presentation-documents.js');
+  for (const [html, count] of [[read('home.html'), 9], [enabledHomeDocument, 10]]) {
+    const $ = load(html);
+    const cards = $('ul.tool-grid > li > a, ul.explore-grid > li > a, ul.watch-grid > li > a');
+    assert.equal(cards.length, count);
+    cards.each((_, card) => {
+      assert.ok($(card).attr('href').startsWith('/'));
+      assert.equal($(card).find('h3').length, 1);
+      assert.ok($(card).find('p').text().trim().length > 24);
+    });
+  }
+});
