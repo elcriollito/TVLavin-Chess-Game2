@@ -122,7 +122,7 @@ test('mobile Home presents the dedicated app shell and keeps Classic desktop-onl
   await page.goto('/');
   await expect(page.locator('[data-mobile-home]')).toBeVisible();
   await expect(page.locator('.mobile-nav')).toBeHidden();
-  await expect(page.locator('[data-mobile-destination="play"]')).toHaveAttribute('href', '/play/games');
+  await expect(page.locator('[data-mobile-destination="play"]')).toHaveAttribute('href', '/play-hub');
   await expect(page.locator('[data-mobile-destination="scanner"]')).toBeVisible();
   await expect(page.getByRole('link', { name: 'CAISSA Classic', exact: true }).last()).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -500,3 +500,22 @@ test('tool routes remain reachable and their existing brand returns to Home', as
   await expect(page.getByRole('heading', { name: 'Welcome to CAISSA.' })).toBeVisible();
 });
 
+
+test('Home shares one landmark and a keyboard-accessible FAQ across viewport changes', async ({ page }) => {
+  await installAuthMock(page, { isLoaded: true, isSignedIn: false, status: 'signed-out' });
+  await page.goto('/');
+  for (const width of [1440, 720, 360, 1024]) {
+    await page.setViewportSize({ width, height: 860 });
+    await expect(page.getByRole('main')).toHaveCount(1);
+    await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.locator('.dashboard')).toBeVisible({ visible: width > 720 });
+    await expect(page.locator('[data-mobile-home]')).toBeVisible({ visible: width <= 720 });
+    const first = page.locator('#faq summary').first();
+    await first.focus();
+    await first.press('Enter');
+    await expect(page.locator('#faq a[href="/analyze"]')).toBeVisible();
+    await first.press('Enter');
+    await expect(page.locator('#faq a[href^="mailto:"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});

@@ -33,7 +33,8 @@
 
   .desktop-skip,
   .sidebar,
-  .shell,
+  .shell > .topbar,
+  .desktop-home,
   .mobile-nav,
   #home-settings {
     display: none !important;
@@ -566,4 +567,34 @@
   .mobile-card-chevron {
     transition: none;
   }
+}
+
+/* Shared guide stays readable below either Home layout, including without JS. */
+.home-guide {
+  margin: 24px auto;
+  padding: clamp(16px, 3vw, 32px);
+  background: #111620;
+  color: #edf1fa;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.home-guide :is(h2, p, summary) { color: inherit; }
+.home-guide p { max-width: 76ch; margin: 12px 0 18px; line-height: 1.65; }
+.home-guide details { border-top: 1px solid #586477; }
+.home-guide summary { cursor: pointer; padding: 14px 0; font-weight: 650; }
+.home-guide nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 14px; }
+.home-guide nav a { padding: 10px 0; }
+.home-guide a { color: #9ad1ff; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 720px) {
+  #main { padding: 0; }
+  .home-guide {
+    max-width: 508px;
+    margin: 0 auto;
+    padding-bottom: calc(24px + var(--mobile-safe-bottom));
+    background: #fff;
+    color: var(--mobile-ink);
+  }
+  .home-guide a { color: var(--mobile-blue-deep); }
+  .home-guide details { border-color: #ccd4df; }
 }

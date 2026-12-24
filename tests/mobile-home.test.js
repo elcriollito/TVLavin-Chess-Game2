@@ -50,7 +50,7 @@ test('mobile Home uses isolated primitives and the existing CAISSA knight identi
   assert.equal($('.sidebar').length, 1, 'desktop navigation remains present');
   assert.equal($('.dashboard').length, 1, 'desktop dashboard remains present');
   assert.match(read('css/home/mobile-home.css'), /@media \(max-width: 720px\)/);
-  assert.match(read('css/home/mobile-home.css'), /\.sidebar,[\s\S]*\.shell,[\s\S]*\.mobile-nav/);
+  assert.match(read('css/home/mobile-home.css'), /\.sidebar,[\s\S]*\.shell > \.topbar,[\s\S]*\.desktop-home,[\s\S]*\.mobile-nav/);
 });
 
 test('mobile Settings uses categories and only the supported locale preference', () => {
