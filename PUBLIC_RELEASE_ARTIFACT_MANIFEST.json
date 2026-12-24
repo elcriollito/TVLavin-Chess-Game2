@@ -2116,7 +2116,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "037fefb3370599e6b19dc745239ff92062a09be25cf9415770d8191b7755975a"
+      "sha256": "e767d4ff32e3784905012ae3889fa345fbd249aef5151a4f4726b7e130c58638"
     },
     {
       "path": "integrations/chessbase-pgn-replayer.html",
@@ -2280,7 +2280,7 @@
     },
     {
       "path": "js/caissa-navigation.js",
-      "sha256": "7ee645d0275908f0fa349365de4f7ae1176daa57e3a2380e67f8bcf8f87e7f0a"
+      "sha256": "c2ac1e62f152561d4d874835953eae6f97e992f4cf5fae093b30d7420b245c19"
     },
     {
       "path": "js/caissa-notifications.js",
@@ -3048,7 +3048,7 @@
     },
     {
       "path": "js/mobile2-destination-header.js",
-      "sha256": "845a4bc87c48f96098710dc56e8f0628beeecdbe602d9cb87290862b0ffde567"
+      "sha256": "62151565a9b4e122447c30e807720d9f5b2119ec5d00af8cd157d7480d520882"
     },
     {
       "path": "js/online/online-api.js",
