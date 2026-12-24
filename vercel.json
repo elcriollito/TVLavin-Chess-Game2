@@ -200,6 +200,7 @@
     {
       "source": "/",
       "headers": [
+        { "key": "Vary", "value": "Accept" },
         { "key": "Cache-Control", "value": "public, no-store, max-age=0, must-revalidate" },
         { "key": "Vercel-CDN-Cache-Control", "value": "max-age=0" }
       ]

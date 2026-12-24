@@ -50,7 +50,7 @@ test('mobile Home uses isolated primitives and the existing CAISSA knight identi
   assert.equal($('.sidebar').length, 1, 'desktop navigation remains present');
   assert.equal($('.dashboard').length, 1, 'desktop dashboard remains present');
   assert.match(read('css/home/mobile-home.css'), /@media \(max-width: 720px\)/);
-  assert.match(read('css/home/mobile-home.css'), /\.sidebar,[\s\S]*\.shell,[\s\S]*\.mobile-nav/);
+  assert.match(read('css/home/mobile-home.css'), /\.sidebar,[\s\S]*\.shell > \.topbar,[\s\S]*\.desktop-home,[\s\S]*\.mobile-nav/);
 });
 
 test('mobile Settings uses categories and only the supported locale preference', () => {
@@ -58,7 +58,7 @@ test('mobile Settings uses categories and only the supported locale preference',
   const categories = $('#mobile-settings [data-mobile-settings-view]').toArray()
     .map(button => $(button).attr('data-mobile-settings-view'));
   assert.deepEqual(categories, [
-    'account', 'board', 'appearance', 'engine-coach', 'language', 'notation', 'accessibility', 'advanced'
+    'account', 'board', 'appearance', 'engine-coach', 'language', 'notation', 'accessibility', 'advanced', 'faq'
   ]);
   assert.deepEqual($('#mobile-language option').toArray().map(option => $(option).attr('value')), ['en', 'es', 'pt']);
   assert.equal($('#mobile-language').attr('data-caissa-locale-select'), '');
@@ -76,6 +76,6 @@ test('mobile Home JavaScript contract matches the rendered routing contract', ()
   assert.equal(contract.destinations[3].route, '/play/coach');
   assert.equal(contract.destinations[7].route, '/watch/lichess-tv');
   assert.deepEqual(Array.from(contract.settingsCategories), [
-    'account', 'board', 'appearance', 'engine-coach', 'language', 'notation', 'accessibility', 'advanced'
+    'account', 'board', 'appearance', 'engine-coach', 'language', 'notation', 'accessibility', 'advanced', 'faq'
   ]);
 });
