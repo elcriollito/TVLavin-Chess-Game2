@@ -218,11 +218,10 @@ const CaissaSync = {
         };
         await pushQueue('positions', LibraryDB.STORES.POSITIONS, pendingPositions, p => ({
             localId: p.id, fen: p.fen, fenHash: p.fenHash, title: p.title || null,
-            author: p.author, source: p.source, notes: p.notes || null,
-            tags: p.tags || [], themes: p.themes, isFavorite: p.isFavorite || false,
-            isArchived: p.isArchived, collectionId: p.collectionId || null,
+            notes: p.notes || null, tags: p.tags || [], isFavorite: p.isFavorite || false,
+            collectionId: p.collectionId || null,
             engineReport: p.engineReport || null, annotations: p.annotations || null,
-            gameContext: p.gameContext, dateAdded: p.dateAdded,
+            dateAdded: p.dateAdded,
             dateModified: p.dateModified || p.lastModified || p.dateAdded
         }));
         await pushQueue('deletions', LibraryDB.STORES.DELETIONS, pendingDeletions, d => ({

@@ -62,8 +62,8 @@ wss.on('connection', (ws, req) => {
         }
     });
 
-    tcp.on('error', (error) => {
-        console.error(`[FICS Gateway] ${clientId} - FICS TCP error: ${error.message}`);
+    tcp.on('error', () => {
+        console.error(`[FICS Gateway] ${clientId} - FICS TCP error`);
         if (ws.readyState === WebSocket.OPEN) ws.send('Gateway error: FICS connection failed.');
         cleanupConnection(state, 1011, 'FICS TCP error');
     });
@@ -99,13 +99,14 @@ wss.on('connection', (ws, req) => {
         tcp.write(`${command}\n`);
     });
 
-    ws.on('close', (code, reason) => {
-        console.log(`[FICS Gateway] ${clientId} - WS client disconnected (${code} ${reason || ''})`);
-        cleanupConnection(state, code || 1000, reason?.toString() || 'WebSocket closed', false);
+    ws.on('close', code => {
+        // The optional close reason is arbitrary text supplied by the peer.
+        console.log(`[FICS Gateway] ${clientId} - WS client disconnected (${code})`);
+        cleanupConnection(state, code || 1000, 'WebSocket closed', false);
     });
 
-    ws.on('error', (error) => {
-        console.error(`[FICS Gateway] ${clientId} - WebSocket error: ${error.message}`);
+    ws.on('error', () => {
+        console.error(`[FICS Gateway] ${clientId} - WebSocket error`);
         cleanupConnection(state, 1011, 'WebSocket error');
     });
 
