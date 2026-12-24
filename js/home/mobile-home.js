@@ -13,7 +13,7 @@
     Object.freeze({ id: 'settings', route: null })
   ]);
   const settingsCategories = Object.freeze([
-    'account', 'board', 'appearance', 'engine-coach', 'language', 'notation', 'accessibility', 'advanced'
+    'account', 'board', 'appearance', 'engine-coach', 'language', 'notation', 'accessibility', 'advanced', 'faq'
   ]);
 
   global.CaissaMobileHome = Object.freeze({ destinations, settingsCategories });
@@ -48,12 +48,20 @@
 
   if (!home || !sheet || !list || !title || !back || !closeButton) return;
 
+  const faq = document.getElementById('faq');
+  const faqPanel = panels.find(panel => panel.dataset.mobileSettingsPanel === 'faq');
+  const faqNext = faq?.nextElementSibling;
+  const faqButton = list.querySelector('[data-mobile-settings-view="faq"]');
+  const card = sheet.querySelector('.mobile-sheet-card');
+  let activeButton = null;
+
   function showCategories({ focus = false } = {}) {
     list.hidden = false;
     panels.forEach(panel => { panel.hidden = true; });
     back.hidden = true;
     title.textContent = 'Settings';
-    if (focus) list.querySelector('button')?.focus();
+    if (focus) activeButton?.focus();
+    activeButton = null;
   }
 
   function showCategory(button) {
@@ -61,11 +69,14 @@
     if (!settingsCategories.includes(category)) return;
     const panel = panels.find(item => item.dataset.mobileSettingsPanel === category);
     if (!panel) return;
+    activeButton = button;
     list.hidden = true;
     panels.forEach(item => { item.hidden = item !== panel; });
     back.hidden = false;
     title.textContent = button.querySelector('strong')?.textContent || 'Settings';
-    panel.querySelector('select, a, button')?.focus?.();
+    card.scrollTop = 0;
+    if (category === 'faq') back.focus({ preventScroll: true });
+    else panel.querySelector('select, a, button')?.focus?.();
   }
 
   function openSettings(trigger) {
@@ -74,6 +85,7 @@
     global.CaissaI18n?.apply?.(sheet);
     if (typeof sheet.showModal === 'function') sheet.showModal();
     else sheet.setAttribute('open', '');
+    card.scrollTop = 0;
     closeButton.focus();
   }
 
@@ -116,7 +128,24 @@
   localeSelect?.addEventListener('input', selectLocale);
   localeSelect?.addEventListener('change', selectLocale);
 
-  global.matchMedia?.('(max-width: 720px)').addEventListener?.('change', event => {
-    if (!event.matches && sheet.open) closeSettings();
-  });
+  // Move the same node so search handlers, IDs and answers stay in sync.
+  function placeGuide() {
+    if (!mobileViewport.matches && sheet.open) closeSettings();
+    if (!faq || !faqPanel || !faqNext) return;
+    if (mobileViewport.matches) faqPanel.append(faq);
+    else faqNext.before(faq);
+  }
+
+  function openGuideLink() {
+    if (!mobileViewport?.matches || !faqButton || global.location.hash !== '#faq') return;
+    if (!sheet.open) openSettings(home.querySelector('[data-mobile-settings-open]'));
+    showCategory(faqButton);
+  }
+
+  if (mobileViewport) {
+    placeGuide();
+    mobileViewport.addEventListener('change', placeGuide);
+    global.addEventListener('hashchange', openGuideLink);
+    openGuideLink();
+  }
 })(globalThis);

@@ -58,7 +58,7 @@ test('mobile Settings uses categories and only the supported locale preference',
   const categories = $('#mobile-settings [data-mobile-settings-view]').toArray()
     .map(button => $(button).attr('data-mobile-settings-view'));
   assert.deepEqual(categories, [
-    'account', 'board', 'appearance', 'engine-coach', 'language', 'notation', 'accessibility', 'advanced'
+    'account', 'board', 'appearance', 'engine-coach', 'language', 'notation', 'accessibility', 'advanced', 'faq'
   ]);
   assert.deepEqual($('#mobile-language option').toArray().map(option => $(option).attr('value')), ['en', 'es', 'pt']);
   assert.equal($('#mobile-language').attr('data-caissa-locale-select'), '');
@@ -76,6 +76,6 @@ test('mobile Home JavaScript contract matches the rendered routing contract', ()
   assert.equal(contract.destinations[3].route, '/play/coach');
   assert.equal(contract.destinations[7].route, '/watch/lichess-tv');
   assert.deepEqual(Array.from(contract.settingsCategories), [
-    'account', 'board', 'appearance', 'engine-coach', 'language', 'notation', 'accessibility', 'advanced'
+    'account', 'board', 'appearance', 'engine-coach', 'language', 'notation', 'accessibility', 'advanced', 'faq'
   ]);
 });

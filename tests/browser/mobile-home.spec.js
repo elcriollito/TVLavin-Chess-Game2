@@ -107,7 +107,7 @@ test('mobile Settings is a focused category sheet with working navigation and lo
   const sheet = page.locator('#mobile-settings');
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
-  await expect(sheet.locator('[data-mobile-settings-view]')).toHaveCount(8);
+  await expect(sheet.locator('[data-mobile-settings-view]')).toHaveCount(9);
 
   await sheet.locator('[data-mobile-settings-view="language"]').click();
   await expect(sheet.locator('#mobile-settings-title')).toHaveText('Language');
@@ -126,7 +126,7 @@ test('mobile Settings is a focused category sheet with working navigation and lo
   }
 
   await sheet.locator('[data-mobile-settings-back]').click();
-  await expect(sheet.locator('[data-mobile-settings-view]')).toHaveCount(8);
+  await expect(sheet.locator('[data-mobile-settings-view]')).toHaveCount(9);
   await sheet.locator('[data-mobile-settings-close]').click();
   await expect(sheet).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -143,7 +143,7 @@ test('mobile Home has no serious accessibility violations and desktop remains th
   await page.setViewportSize({ width: 1440, height: 1000 });
   await expect(page.locator('[data-mobile-home]')).toBeHidden();
   await expect(page.locator('.sidebar')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Welcome to CAISSA.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Play chess online, train and analyze' })).toBeVisible();
   await expect(page.locator('.dashboard')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
     .toBeLessThanOrEqual(0);
@@ -157,4 +157,18 @@ test('every mobile destination has a refresh-safe local route owner', async ({ r
     const response = await request.get(route);
     expect(response.status(), route).toBe(200);
   }
+});
+
+test('mobile FAQ deep link opens Settings and returns focus to the last card', async ({ page }) => {
+  await installGuestAuth(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#faq');
+  const sheet = page.locator('#mobile-settings');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('#mobile-settings-title')).toHaveText('FAQ');
+  await expect(sheet.locator('#faq article:visible')).toHaveCount(6);
+  await sheet.locator('[data-mobile-settings-close]').click();
+  await expect(page.locator('[data-mobile-settings-open]')).toBeFocused();
+  await expect(page.locator('#faq')).toBeHidden();
+  await expect(page.locator('.mobile-home-signoff')).toBeVisible();
 });

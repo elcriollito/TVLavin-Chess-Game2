@@ -63,7 +63,7 @@ test('desktop Home renders approved identity, route discovery and clean console'
   const response = await page.goto('/?utm_source=home-certification');
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/?utm_source=home-certification$/);
-  await expect(page.getByRole('heading', { name: 'Welcome to CAISSA.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Play chess online, train and analyze' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'CAISSA Chess home' }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'All tools' })).toBeVisible();
   await expect(page.locator('.sidebar').getByRole('link', { name: 'CAISSA Online', exact: true })).toBeVisible();
@@ -497,7 +497,7 @@ test('tool routes remain reachable and their existing brand returns to Home', as
   await expect(home).toBeVisible();
   await home.click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Welcome to CAISSA.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Play chess online, train and analyze' })).toBeVisible();
 });
 
 
@@ -510,6 +510,16 @@ test('Home shares one landmark and a keyboard-accessible FAQ across viewport cha
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.locator('.dashboard')).toBeVisible({ visible: width > 720 });
     await expect(page.locator('[data-mobile-home]')).toBeVisible({ visible: width <= 720 });
+    await expect(page.locator('#faq')).toHaveCount(1);
+    if (width <= 720) {
+      await expect(page.locator('main #faq')).toHaveCount(0);
+      await expect(page.locator('#faq')).toBeHidden();
+      await page.locator('[data-mobile-settings-open]').click();
+      await page.locator('[data-mobile-settings-view="faq"]').click();
+      await expect(page.locator('#mobile-settings #faq')).toBeVisible();
+    } else {
+      await expect(page.locator('main #faq')).toBeVisible();
+    }
     const answers = page.locator('#faq article:visible');
     await expect(answers).toHaveCount(6);
     const query = page.getByLabel('Search the FAQ');
@@ -520,6 +530,12 @@ test('Home shares one landmark and a keyboard-accessible FAQ across viewport cha
     await page.locator('#faq-search button[type="reset"]').click();
     await expect(answers).toHaveCount(6);
     await expect(page.locator('#faq a[href^="mailto:"]')).toBeVisible();
+    if (width === 720) {
+      await page.locator('[data-mobile-settings-back]').click();
+      await expect(page.locator('[data-mobile-settings-view="faq"]')).toBeFocused();
+      await page.locator('[data-mobile-settings-close]').click();
+      await expect(page.locator('[data-mobile-settings-open]')).toBeFocused();
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });

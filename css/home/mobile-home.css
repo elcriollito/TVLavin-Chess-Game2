@@ -605,3 +605,15 @@
   .home-guide a { color: var(--mobile-blue-deep); }
   .home-guide :is(article, .guide-examples) { border-color: #ccd4df; }
 }
+
+@media (max-width: 720px) {
+  .mobile-sheet-card { scroll-padding-top: 84px; }
+  [data-mobile-settings-panel="faq"] .home-guide {
+    max-width: none;
+    border-radius: 0;
+    padding: 16px 18px 24px;
+  }
+  [data-mobile-settings-panel="faq"]:not([hidden]) + .mobile-settings-panels { display: none; }
+  #faq-query { font-size: 16px; }
+  #faq-search button { flex-grow: 1; }
+}
