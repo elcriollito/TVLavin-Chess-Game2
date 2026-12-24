@@ -7,7 +7,7 @@ const verificationToken = 'fixture-verification-token';
 const accountId = 'fixture-account';
 
 function fixture({ games = [[], []], challenges = { in: [], out: [] }, scope = 'challenge:read',
-    verifiedId = accountId, boardScope = 'board:play', failFinalize = false } = {}) {
+    verifiedId = accountId, boardScope = 'board:play', failFinalize = false, interrupt = null } = {}) {
     const tokens = new Map([
         [boardToken, { userId: accountId, scopes: boardScope }],
         [verificationToken, { userId: verifiedId, scopes: scope }]
@@ -23,8 +23,16 @@ function fixture({ games = [[], []], challenges = { in: [], out: [] }, scope = '
             if (path === '/api/challenge') return Response.json(challenges);
             if (path === '/api/account/playing') return Response.json({ nowPlaying: games.shift() });
             if (path === '/api/token') {
+                if (interrupt === 'before' && token === boardToken) {
+                    interrupt = null;
+                    throw new Error('Interrupted before provider mutation');
+                }
                 effects.push(token === boardToken ? 'revoke board' : 'revoke verification');
                 tokens.delete(token);
+                if (interrupt === 'after' && token === boardToken) {
+                    interrupt = null;
+                    throw new Error('Provider reply lost');
+                }
                 return new Response(null, { status: 204 });
             }
             assert.fail(`Unexpected request to ${path}`);
@@ -45,6 +53,19 @@ function fixture({ games = [[], []], challenges = { in: [], out: [] }, scope = '
         });
     }
     return { run, tokens, effects };
+}
+
+for (const interrupt of ['before', 'after']) {
+    test('policy rechecks activity after a lost request ' + interrupt + ' simulated Board deletion', async () => {
+        const { run, effects, tokens } = fixture({ interrupt, games: [[], [{ gameId: 'arrived' }]] });
+        await assert.rejects(run());
+        assert.equal(tokens.has(boardToken), interrupt === 'before');
+        assert.ok(tokens.has(verificationToken));
+        const held = interrupt === 'before' ? ['record intent'] : ['record intent', 'revoke board'];
+        assert.deepEqual(effects, held);
+        await assert.rejects(run(), /LICHESS_.*GAME/);
+        assert.deepEqual(effects, held);
+    });
 }
 
 test('a new scoped grant can verify an already revoked Board connection', async () => {

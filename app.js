@@ -6459,16 +6459,19 @@ function setupInsightModal() {
     });
 
     // Analyze button handler
-    analyzeBtn.addEventListener('click', () => {
-        // --- Credit check for CAISSA Insight ---
-        if (typeof CAISSA_ACCESS !== 'undefined') {
-            if (!CAISSA_ACCESS.requireSignIn('insight')) return;
-            if (!CAISSA_ACCESS.canUse('insight')) {
-                CAISSA_ACCESS.showLockedMessage('insight');
-                return;
-            }
-        }
-
+    // Only keep digests and receipts for this owner's active workspace.
+    let imports = new Map(), importOwner = null, pendingImport = null;
+    const paidProfiles = new WeakMap();
+    const invalidateLocalImport = () => {
+        imports = new Map();
+        importOwner = pendingImport = null;
+    };
+    modal.addEventListener('insight-workspace-reset', invalidateLocalImport);
+    if (typeof window !== 'undefined') window.addEventListener?.('caissa-auth-change', event => {
+        if (!event.detail?.isSignedIn || importOwner !== event.detail?.userId) invalidateLocalImport();
+    });
+    analyzeBtn.addEventListener('click', async () => {
+        if (typeof CAISSA_ACCESS === 'undefined' || !CAISSA_ACCESS.requireSignIn('insight')) return;
         const pgnText = pgnInput.value.trim();
         if (!pgnText) {
             showErrorNotification('Please paste PGN content or load a file');
@@ -6490,18 +6493,51 @@ function setupInsightModal() {
 
             parsedData.games.forEach(game => { game.source = 'local'; });
 
-            // Invalid PGN must not consume a credit. Charge only after parsing
-            // has produced at least one valid game.
-            if (typeof CAISSA_ACCESS !== 'undefined') {
-                if (!CAISSA_ACCESS.consumeCredits('insight')) {
-                    CAISSA_ACCESS.showLockedMessage('insight', 'credits');
+            const owner = window.CAISSA_AUTH?.userId;
+            if (!owner) return;
+            if (importOwner !== owner) invalidateLocalImport();
+            importOwner = owner;
+            if (pendingImport) {
+                showNotification('Waiting for credit confirmation.');
+                return;
+            }
+            const scope = imports, epoch = insightEpoch;
+            const current = () => scope === imports && window.CAISSA_AUTH?.userId === owner && insightEpoch === epoch;
+            pendingImport = scope;
+            let submitted;
+            try {
+                const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pgnText));
+                if (!current()) return;
+                const key = new Uint8Array(digest).join(',');
+                submitted = scope.get(key);
+                if (!submitted) {
+                    submitted = { id: crypto.randomUUID() };
+                    scope.set(key, submitted);
+                }
+                if (!submitted.accepted) {
+                    const accepted = await CAISSA_ACCESS.consumeInsightOperation(owner, submitted.id);
+                    if (!accepted || !current()) return;
+                    submitted.accepted = true;
+                }
+                // Reopen the same paid dataset or change player without another debit.
+                // Preserve a report when the active dataset and player are unchanged.
+                if (paidProfiles.get(insightProfile) === submitted && insightProfile.subject?.username === parsedData.subject?.username) {
+                    displayInsightResults(insightProfile);
                     return;
                 }
+            } catch {
+                if (current()) {
+                    showErrorNotification('Credit confirmation unavailable. Retry this import.');
+                }
+                return;
+            } finally {
+                if (pendingImport === scope) pendingImport = null;
             }
 
             // Save to profile
             insightProfile = parsedData;
             saveInsightProfile(parsedData);
+            paidProfiles.set(parsedData, submitted);
 
             // Display results
             displayInsightResults(parsedData);
@@ -6975,6 +7011,7 @@ function clearInsightSession(manageHistory = false) {
 
 // Reset Insight UI to empty state
 function resetInsightUI() {
+    document.getElementById('insightModal')?.dispatchEvent(new Event('insight-workspace-reset'));
     console.log('🔄 Resetting Insight UI...');
     const dashboard = document.getElementById('insightDashboard');
     if (dashboard) { dashboard.replaceChildren(); dashboard.hidden = true; }
@@ -7175,7 +7212,7 @@ function updateCoachProgress(percent, text) {
 // attributed UCI adapter. Play/Analyze callbacks and boards are never borrowed.
 async function generateCoachReport(gameCount, colorFilter) {
     if (!insightProfile?.games?.length) throw new Error('No games available for analysis');
-    insightRunController?.abort();
+    if (insightRunController && !insightRunController.signal.aborted) return false;
     const controller = new AbortController(), dataset = insightProfile, epoch = ++insightEpoch;
     insightRunController = controller;
     document.getElementById('coachGenerateBtn').disabled = true;
