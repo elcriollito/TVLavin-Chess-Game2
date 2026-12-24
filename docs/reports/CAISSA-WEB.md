@@ -1,14 +1,14 @@
 # CAISSA Web · Certificado de recuperación tras Stockfish 19
 
-**24 de diciembre de 2026 UTC.** [#174](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/174) sigue publicada en [`1e35e2e6119e87dd5e6226cb26e25e5eba29ed1f`](https://github.com/elcriollito/TVLavin-Chess-Game2/commit/1e35e2e6119e87dd5e6226cb26e25e5eba29ed1f). [Vercel principal](https://vercel.com/elcriollitos-projects/tv-lavin-chess-game2/FMAdWBt3r7DGysHjjkRUsQeBMKDa) en READY. El [registro del propietario](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/167#issuecomment-8026158820) confirma la migración de créditos anterior a la entrega. Se comprobaron cinco cierres SUPERSEDED con ramas conservadas. Por orden de inventario son #44, #168, #171, #172 y **[#173, cobros idempotentes, quinto cierre](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/173#issuecomment-8026143307)**.
+**24 de diciembre de 2026 UTC.** [#174](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/174) se publicó en [`1e35e2e6119e87dd5e6226cb26e25e5eba29ed1f`](https://github.com/elcriollito/TVLavin-Chess-Game2/commit/1e35e2e6119e87dd5e6226cb26e25e5eba29ed1f). [Vercel principal](https://vercel.com/elcriollitos-projects/tv-lavin-chess-game2/FMAdWBt3r7DGysHjjkRUsQeBMKDa) en READY. La base actual incluye [#165](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/165) en `832c3ff568f38116150e686ea24672c3233ee9f4`. El [registro del propietario](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/167#issuecomment-8026158820) confirma la migración de créditos anterior a la entrega. Se comprobaron cinco cierres SUPERSEDED con ramas conservadas. Por orden de inventario son #44, #168, #171, #172 y **[#173, cobros idempotentes, quinto cierre](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/173#issuecomment-8026143307)**.
 
 | Candidato independiente | SHA verificado | Dictamen |
 |---|---|---|
 | [#149 · Lichess HFX-003](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/149) | `68f6bd45e13946dda824b4a7bace057a3dc3ab30` | **BLOCKED — EXTERNAL**. Sin aceptación OAuth real. |
-| [#165 · Seguridad](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/165) | `f308d40cb1a4feaca2bab8f209212231a1ff561c` | **Lista para aprobación del código**. Operaciones excluidas. |
-| [#163 · Daily](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/163) | `a3293379ea82d23f53c5cfd9d984479cd6dc21fc` | **Con reservas**. Migración ensayada y cuatro fallos de escritorio previos. |
+| [#163 · Daily](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/163) | `a12772197edd452d1c4f39f2ce50ad2aea1d0284` | **BLOCKED**. SQL y compensación ensayados. 156/168 sin #175 y 168/168 con ella en local. Resolver también el contrato de Play. |
+| [#175 · Online](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/175) | `253ab445eca952b526a6b3f3c58f1aaaf4a7f4bb` | Cuatro defectos corregidos, 12/12 casos en tres motores. 165/165 sobre main. Pendiente de aprobación separada y del control de Play. |
 
-Las revisiones independientes de código y seguridad terminaron sin hallazgos comunicados en los tres SHA. Las ramas conservan su historial e incorporan #174. Preview principal y Account Control están listas para los tres SHA. Solo se mantiene la excepción del proyecto secundario `caissa-chess` por `api/scanner/beta/recognize` (334,47 MB frente a 250 MB). **Parar** ante otro fallo o cambio de SHA, base o causa. Repetir controles y revisión. No se modificó Producción.
+Daily y Online cuentan con revisiones de código y seguridad sin hallazgos comunicados para estos SHA. La única excepción de infraestructura corresponde a caissa-chess y Scanner (334,47 MB frente a 250 MB). Los restantes proyectos mantienen sus registros históricos.
 
 ## Lichess · Conservar la asociación exclusiva
 
@@ -23,7 +23,7 @@ Las revisiones independientes de código y seguridad terminaron sin hallazgos co
 
 **Parada y reversión.** Ante identidad dudosa, actividad pendiente, comprobación vencida o revocación incierta, conservar la reserva y Unlink deshabilitado. Restaurar el cliente compatible, preservar el historial y exigir autorización nueva para credenciales dudosas.
 
-## Seguridad · Entrega independiente de las correcciones
+## Seguridad · Evidencia histórica de #165 ya publicada
 
 [Preview principal](https://vercel.com/elcriollitos-projects/tv-lavin-chess-game2/FowK8z8XTiDdsfSS1kznyXwegc2f) · [Account Control](https://vercel.com/elcriollitos-projects/account-control-release-readiness/2Fptj8BrdmgAGNRk2Q3A3TjYSLSv) · [Scanner verification](https://github.com/elcriollito/TVLavin-Chess-Game2/actions/runs/51546983731/job/159309583689) · [Código](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/165#issuecomment-8026825979) · [Seguridad](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/165#issuecomment-8026889384)
 
@@ -37,16 +37,9 @@ Pasaron 97 pruebas de seguridad, 241 de FICS y 111 de navegador. Las suites se s
 
 ## Daily · Migración antes del cliente
 
-[Preview principal](https://vercel.com/elcriollitos-projects/tv-lavin-chess-game2/BrgMdgC2aF4yceeSfdAzCWTiUMnv) · [Account Control](https://vercel.com/elcriollitos-projects/account-control-release-readiness/5PvXU6HS15jwurf4pmzgU2QFPQ6a) · [Código](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/163#issuecomment-8026682621) · [Seguridad](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/163#issuecomment-8026773876)
+[Certificado Daily y plan de reversión](CAISSA_DAILY_163.md) · Node 246/246 y seguridad 18/18. Navegadores 87/87 y 51/51. PostgreSQL 17.12 y pg_cron real, una sucesora con y sin rating. En 32 cierres el p95 fue de 139 ms. Un torneo independiente completó en 67 ms. Cien vencimientos y un cierre manual tardaron 718 ms. Sin duplicados ni interbloqueos. Reinicio, compensación y reaplicación conservaron 13 relaciones. El control adicional de Play y otros módulos quedó en 120/123 por una contradicción de URL también reproducida en main. Resolver Play, aprobar #175 por separado y repetir la certificación después de sincronizar #163. Pendiente de autorización del propietario para SQL y publicación.
 
-- 244 pruebas Node y auditoría de 1.822 rutas. JS y CSS idénticos en Preview. Pasaron los 72 casos de torneos y la selección ampliada de 87 con cobertura compartida. Daily se mantuvo hasta el retorno explícito a Live. «Join» ya queda visible a 390 px.
-- En las pruebas de Online que incluyen la interfaz nativa pasaron **156 de 168**. Se reprodujeron los otros doce fallos en main. Son cuatro casos en tres navegadores. La cabecera desplaza el tablero, dos vistas desbordan 4 px y el bloque de acceso se solapa con el pie. Las aserciones se conservaron.
-- PostgreSQL 17.12 y pg_cron 1.6. Dos ciclos reales puntuaron un solo vencimiento y respetaron la partida vigente. Con y sin puntuación, los cierres simultáneos y el cruce con el programador dieron un grupo sucesor, dos partidas, ocho participaciones y cuatro puntos. Los reintentos por jugada y por cierre repararon la ronda faltante. Vencimiento y rendición sobre la misma partida dejaron un resultado en ambos órdenes.
-- El bloqueo de actualización del rating serializa torneos distintos. Retener artificialmente una transacción agotó los 5 s del ensayo. Al confirmarla, el lote controlado terminó.
-
-**Orden y parada.** Tras aprobación, verificar esquema y guardar las tres funciones y sus permisos. Aplicar `20261223235900_caissa_daily_round_serialization.sql` antes del cliente. Verificar dos ciclos, rating, sucesor y tablero. Parar ante espera persistente, duplicado, pérdida de ronda o regresión nueva.
-
-**Reversión ensayada.** Restaurar el cliente, coordinar pausa de escrituras y compensar en una transacción. Retirar el disparador, restaurar las tres funciones y retirar las dos auxiliares sin cascada. Se verificaron rollback, compensación tras confirmar y reaplicación con iguales permisos y resultados.
+La migración `20261223235900_caissa_daily_round_serialization.sql` se aplica individualmente tras autorización. Compensación separada `20261224090741_caissa_daily_compensate.sql`. [Ensayo anterior a la sincronización](https://github.com/elcriollito/TVLavin-Chess-Game2/blob/3cae0c2745d2cf6ef7021eb3e89f15dc070b14f7/docs/reports/CAISSA-WEB.md).
 
 ## Scanner y seguimiento
 
@@ -57,5 +50,5 @@ No repetir el lote sobre concesiones, consentimientos y permisos de entrenamient
 ## Decisiones del propietario
 
 1. Facilitar o autorizar dos identidades Lichess desechables para la prueba humana. Recomiendo mantener Unlink cerrado hasta obtener una garantía verificable sobre búsquedas pendientes y completar la aceptación.
-2. Decidir por separado la liberación de código de #165 y la migración y entrega de #163, considerando las reservas de escritorio. Cualquier aprobación posterior exige revalidar la base resultante.
+2. Resolver el control de Play. Decidir la entrega independiente de #175 y después revalidar el SHA resultante de #163 antes de autorizar SQL y publicación.
 3. Antes de reutilizar el puente FICS heredado, decidir el tratamiento de registros históricos y la posible rotación de credenciales.
