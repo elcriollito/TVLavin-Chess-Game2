@@ -284,4 +284,168 @@ begin
 end;
 $$;
 
+-- Use the same evidence decision for the account dialog and the deletion lock.
+create or replace function public.caissa_account_control_summary(
+  p_user_id uuid,
+  p_binding_id uuid
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_binding public.identity_bindings%rowtype;
+  v_state text;
+  v_conflict boolean;
+  v_active_entitlements integer;
+  v_puzzle_progress integer := 0;
+  v_puzzle_attempts integer := 0;
+  v_library_positions integer := 0;
+  v_library_collections integer := 0;
+  v_opening_repertoires integer := 0;
+  v_scanner_legacy_records integer := 0;
+  v_scanner_legacy_feedback integer := 0;
+  v_scanner_legacy_failures integer := 0;
+  v_scanner_legacy_corrections integer := 0;
+  v_scanner_public_scans integer := 0;
+  v_scanner_public_feedback integer := 0;
+  v_scanner_public_certifications integer := 0;
+  v_scanner_public_review_events integer := 0;
+  v_scanner_public_evidence integer := 0;
+  v_mentor_results integer := 0;
+  v_beta_activity integer := 0;
+  v_player_album_entitlements integer := 0;
+  v_identity_enrollment_decisions integer := 0;
+  v_storage_references integer := 0;
+  v_active_economic_work boolean := false;
+begin
+  select b.* into v_binding
+  from public.identity_bindings b
+  where b.id=p_binding_id and b.user_id=p_user_id
+    and b.provider='clerk' and b.status='ACTIVE';
+  if v_binding.id is null then raise exception 'CAISSA_ACCOUNT_OWNERSHIP_REQUIRED'; end if;
+
+  select s.state into v_state from public.caissa_account_states s where s.user_id=p_user_id;
+  select public.caissa_account_identity_has_blocking_state(p_user_id) or exists (
+    select 1 from public.caissa_identity_ownership_reviews r
+    where r.user_id=p_user_id and r.status in ('REVIEW_REQUIRED','QUARANTINED','REVOKED')
+  ) into v_conflict;
+
+  v_active_entitlements := public.caissa_account_active_entitlement_count(p_user_id);
+  v_storage_references := public.caissa_account_storage_reference_count(p_user_id);
+  v_active_economic_work := public.caissa_account_has_active_economic_work(p_user_id);
+
+  if pg_catalog.to_regclass('public.puzzle_training_progress') is not null then
+    execute 'select count(*)::integer from public.puzzle_training_progress where user_id=$1'
+      into v_puzzle_progress using p_user_id;
+  end if;
+  if pg_catalog.to_regclass('public.puzzle_training_attempts') is not null then
+    execute 'select count(*)::integer from public.puzzle_training_attempts where user_id=$1'
+      into v_puzzle_attempts using p_user_id;
+  end if;
+  if pg_catalog.to_regclass('public.library_positions') is not null then
+    execute 'select count(*)::integer from public.library_positions where user_id=$1'
+      into v_library_positions using p_user_id;
+  end if;
+  if pg_catalog.to_regclass('public.library_collections') is not null then
+    execute 'select count(*)::integer from public.library_collections where user_id=$1'
+      into v_library_collections using p_user_id;
+  end if;
+  if pg_catalog.to_regclass('public.opening_repertoires') is not null then
+    execute 'select count(*)::integer from public.opening_repertoires where user_id=$1'
+      into v_opening_repertoires using p_user_id;
+  end if;
+  if pg_catalog.to_regclass('public.scanner_beta_scans') is not null then
+    execute 'select count(*)::integer from public.scanner_beta_scans where user_id=$1'
+      into v_scanner_legacy_records using p_user_id;
+  end if;
+  select pg_catalog.count(*)::integer into v_scanner_legacy_feedback
+    from public.scanner_beta_feedback f where f.user_id=p_user_id;
+  select pg_catalog.count(*)::integer into v_scanner_legacy_failures
+    from public.scanner_beta_scan_failures f where f.user_id=p_user_id;
+  select pg_catalog.count(*)::integer into v_scanner_legacy_corrections
+    from public.scanner_beta_square_corrections c
+    join public.scanner_beta_feedback f on f.feedback_id=c.feedback_id
+    where f.user_id=p_user_id;
+  select pg_catalog.count(*)::integer into v_scanner_public_scans
+    from public.scanner_public_scans s where s.submitted_by=p_user_id;
+  select pg_catalog.count(*)::integer into v_scanner_public_feedback
+    from public.scanner_public_feedback_raw f where f.submitted_by=p_user_id;
+  select pg_catalog.count(*)::integer into v_scanner_public_certifications
+    from public.scanner_feedback_certifications c
+    join public.scanner_public_feedback_raw f on f.feedback_id=c.feedback_id
+    where c.certified_by=p_user_id or f.submitted_by=p_user_id;
+  select pg_catalog.count(*)::integer into v_scanner_public_review_events
+    from public.scanner_feedback_review_audit a
+    join public.scanner_public_feedback_raw f on f.feedback_id=a.feedback_id
+    where a.reviewer_id=p_user_id or f.submitted_by=p_user_id;
+  v_scanner_public_evidence := public.caissa_account_scanner_public_evidence_count(p_user_id);
+  if pg_catalog.to_regclass('public.mentor_operation_results') is not null then
+    execute 'select count(*)::integer from public.mentor_operation_results where user_id=$1'
+      into v_mentor_results using p_user_id;
+  end if;
+  if pg_catalog.to_regclass('public.beta_audit_events') is not null then
+    execute 'select count(*)::integer from public.beta_audit_events where user_id=$1'
+      into v_beta_activity using p_user_id;
+  end if;
+  if pg_catalog.to_regclass('public.player_album_entitlements') is not null then
+    execute 'select count(*)::integer from public.player_album_entitlements where user_id=$1'
+      into v_player_album_entitlements using p_user_id;
+  end if;
+  select pg_catalog.count(*)::integer into v_identity_enrollment_decisions
+    from public.identity_enrollment_decisions d
+    where d.environment='production' and d.external_subject=v_binding.external_subject;
+
+  return pg_catalog.jsonb_build_object(
+    'ownership',case when v_conflict then 'REVIEW_REQUIRED' else 'VERIFIED' end,
+    'accountState',coalesce(v_state,'ACTIVE'),
+    'counts',pg_catalog.jsonb_build_object(
+      'puzzleProgress',v_puzzle_progress,
+      'puzzleAttempts',v_puzzle_attempts,
+      'libraryPositions',v_library_positions,
+      'libraryCollections',v_library_collections,
+      'openingRepertoires',v_opening_repertoires,
+      'scannerRecords',v_scanner_legacy_records+v_scanner_legacy_feedback
+        +v_scanner_legacy_failures+v_scanner_legacy_corrections+v_scanner_public_evidence,
+      'scannerLegacyRecords',v_scanner_legacy_records,
+      'scannerLegacyFeedback',v_scanner_legacy_feedback,
+      'scannerLegacyFailures',v_scanner_legacy_failures,
+      'scannerLegacyCorrections',v_scanner_legacy_corrections,
+      'scannerPublicScans',v_scanner_public_scans,
+      'scannerPublicFeedback',v_scanner_public_feedback,
+      'scannerPublicCertifications',v_scanner_public_certifications,
+      'scannerPublicReviewEvents',v_scanner_public_review_events,
+      'scannerPublicEvidence',v_scanner_public_evidence,
+      'mentorResults',v_mentor_results,
+      'betaActivity',v_beta_activity,
+      'playerAlbumEntitlements',v_player_album_entitlements,
+      'identityEnrollmentDecisions',v_identity_enrollment_decisions,
+      'storageReferences',v_storage_references,
+      'insightDatasets',(select pg_catalog.count(*) from public.insight_datasets d where d.user_id=p_user_id),
+      'insightReports',(select pg_catalog.count(*) from public.insight_reports r where r.user_id=p_user_id),
+      'onlineGames',(select pg_catalog.count(*) from public.caissa_online_games g where g.white_user_id=p_user_id or g.black_user_id=p_user_id),
+      'creditEvents',(select pg_catalog.count(*) from public.credit_events c where c.user_id=p_user_id),
+      'activeEntitlements',v_active_entitlements,
+      'billingRecords',(select pg_catalog.count(*) from public.stripe_events s where s.user_id=p_user_id)
+    ),
+    'capabilities',pg_catalog.jsonb_build_object(
+      'export',not v_conflict and coalesce(v_state,'ACTIVE')='ACTIVE',
+      'progressReset',not v_conflict and coalesce(v_state,'ACTIVE')='ACTIVE',
+      'accountDeletion',not v_conflict and coalesce(v_state,'ACTIVE')='ACTIVE'
+        and v_active_entitlements=0 and v_storage_references=0 and not v_active_economic_work
+        and v_scanner_public_evidence=0
+    ),
+    'economicRetentionRequired',v_active_entitlements>0 or v_active_economic_work or exists (
+      select 1 from public.credit_events c where c.user_id=p_user_id
+    ) or exists (
+      select 1 from public.stripe_events s where s.user_id=p_user_id
+    ),
+    'manualReviewRequired',v_conflict or v_active_entitlements>0
+      or v_storage_references>0 or v_active_economic_work or v_scanner_public_evidence>0
+  );
+end;
+$$;
+
 commit;
