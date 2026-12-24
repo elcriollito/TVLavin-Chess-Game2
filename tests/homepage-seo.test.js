@@ -151,7 +151,7 @@ test('FAQ search works locally for visitors and returns the same public answers 
     assert.ok(read('public/sitemap.xml').includes(canonical + $(link).attr('href').slice(1) + '</loc>'));
   }
   const events = {};
-  const input = { value: 'Ruy Lopez', addEventListener(name, fn) { events[name] = fn; } };
+  const input = { value: 'What is the Ruy López?', addEventListener(name, fn) { events[name] = fn; } };
   const output = {};
   const form = {
     hidden: true, elements: { namedItem: () => input }, querySelector: () => output,
@@ -227,4 +227,34 @@ test('opening lookup uses only the public ECO catalog on demand and handles miss
   });
   context.fetch = async () => ({ ok: false });
   assert.equal((await lookup('C60')).status, 'unavailable');
+});
+
+test('Home exposes named navigation and one main in both presentations', async () => {
+  const { enabledHomeDocument } = await import('../api/_lib/lichess-presentation-documents.js');
+  for (const html of [read('home.html'), enabledHomeDocument]) {
+    const $ = load(html);
+    assert.equal($('main').length, 1);
+    assert.equal($('main h1').length, 1);
+    assert.equal($('main nav.mobile-card-list[aria-label] [data-mobile-destination]').length, 9);
+    assert.equal($('nav[aria-labelledby="all-tools-title"] > #all-tools-groups').length, 1);
+    assert.equal($('#discover-title').length, 1);
+    assert.equal($('#faq-search input[toolparamdescription]').length, 1);
+  }
+});
+
+test('WebMCP resolves short questions to specific public destinations without broad empty searches', async () => {
+  const context = {};
+  vm.runInNewContext(read('js/home/home.js'), context);
+  const tools = new Map();
+  const doc = { modelContext: { async registerTool(tool) { tools.set(tool.name, tool); } },
+    defaultView: { navigator: { modelContext: { registerTool() { throw Error('duplicate'); } } } } };
+  const api = context.CaissaHomeContract;
+  assert.deepEqual(await Promise.all([api.registerPublicSearch(doc), api.registerOpeningLookup(doc)]),
+    ['registered', 'registered']);
+  assert.equal(tools.size, 2);
+  const search = async query => JSON.parse(await tools.get('search_caissa').execute({ query })).map(x => x.url);
+  assert.deepEqual(await search('How do I analyze a PGN?'), [canonical + 'analyze']);
+  assert.deepEqual(await search('Where can I play chess with a bot?'), [canonical + 'play/bots']);
+  assert.deepEqual(await search('chess coach'), [canonical + 'play/coach']);
+  for (const q of ['?', 'how do I', 'my account', '!!!', '私人']) assert.deepEqual(await search(q), []);
 });
