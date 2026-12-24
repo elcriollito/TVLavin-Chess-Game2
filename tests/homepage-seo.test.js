@@ -97,7 +97,7 @@ test('one main contains both layouts and the visible FAQ matches its schema', ()
   assert.equal($('#faq > p').text(), org.description);
   const about = load(read('about.html'));
   for (const href of [...org.sameAs, 'mailto:' + org.email]) {
-    assert.equal($('#faq nav a[href="' + href + '"]').length, 1);
+    assert.equal($('#faq [aria-label="About and contact"] a[href="' + href + '"]').length, 1);
     assert.ok(about('a[href^="' + href + '"]').length);
   }
 });
@@ -236,7 +236,7 @@ test('Home exposes named navigation and one main in both presentations', async (
     assert.equal($('main').length, 1);
     assert.equal($('main h1').length, 1);
     assert.equal($('main nav.mobile-card-list[aria-label] [data-mobile-destination]').length, 9);
-    assert.equal($('nav[aria-labelledby="all-tools-title"] > #all-tools-groups').length, 1);
+    assert.equal($('[role="group"][aria-labelledby="all-tools-title"] > #all-tools-groups').length, 1);
     assert.equal($('#discover-title').length, 1);
     assert.equal($('#faq-search input[toolparamdescription]').length, 1);
   }
@@ -274,7 +274,7 @@ test('public text routes mirror the FAQ and only link to public resources', asyn
     const links = [...body.matchAll(/\]\(([^)]+)\)/g)];
     assert.ok(links.length >= 11);
     for (const [, url] of links) {
-      if (url !== canonical + 'index.md') assert.ok(read('public/sitemap.xml').includes('<loc>' + url + '</loc>'), url);
+      if (![canonical + 'index.md', canonical + 'llms-full.txt'].includes(url)) assert.ok(read('public/sitemap.xml').includes('<loc>' + url + '</loc>'), url);
     }
     if (path === 'index.md') {
       $('#faq article').each((_, card) => {

@@ -1021,6 +1021,181 @@
       "relatedArticleSlugs": [],
       "relatedCaissaRoute": "/about",
       "status": "published"
+    },
+    {
+      "slug": "polyglot-bin-weights-validation",
+      "title": "How to Read and Validate Polyglot BIN Weights",
+      "seoTitle": "How to Read and Validate Polyglot BIN Weights | CAISSA",
+      "description": "Check a chess opening book with a small PGN sample, interpret move weights and trace missing variations before using a BIN file in a match.",
+      "excerpt": "Check a chess opening book with a small PGN sample, interpret move weights and trace missing variations before using a BIN file in a match.",
+      "category": "CAISSA Tools",
+      "tags": [
+        "Polyglot BIN",
+        "Move weights",
+        "Opening books"
+      ],
+      "author": "CAISSA Chess Editorial",
+      "publishedDate": "2026-12-24",
+      "modifiedDate": "2026-12-24",
+      "featuredImage": "/assets/blog/caissa-book-creator-v031-carlsen.webp",
+      "featuredImageClass": "blog-article-image--uncropped",
+      "featuredImageAlt": "CAISSA Book Creator v0.3.1 generating a Polyglot BIN opening book from a Carlsen PGN collection, showing completed progress and build statistics",
+      "featuredImageWidth": 1920,
+      "featuredImageHeight": 1020,
+      "introduction": [
+        "A Polyglot weight gives a move a relative share among alternatives at the same position. A large weight alone tells you nothing about the engine evaluation. Open the [Polyglot BIN Book Reader and Validator](/tools/polyglot-reader) and start at a position you recognize."
+      ],
+      "body": [
+        {
+          "heading": "How often should each move appear?",
+          "subheading": "A worked example with three moves",
+          "paragraphs": [
+            "Suppose e4 has weight 60, d4 has 30 and Nf3 has 10. A selector that samples proportionally from all three gives e4 a 60% chance. If you remove Nf3, the chance becomes 60 divided by 90, or about 67%. A program configured to always take the highest weight may play e4 every time.",
+            "The [python-chess Polyglot reference](https://python-chess.readthedocs.io/en/latest/polyglot.html) documents separate selection methods. Check which policy your playing interface uses before treating repeated moves as evidence of a bad book."
+          ]
+        },
+        {
+          "heading": "How can I test my converter?",
+          "subheading": "Use two short games with a shared first move",
+          "paragraphs": [
+            "Make a small PGN file with two separate games. Use 1.e4 e5 2.Nf3 * for the first and 1.e4 c5 2.Nf3 * for the second. Put a blank line between games. Build a book at least three plies deep in the [PGN to BIN converter](/tools/polyglot).",
+            "At the root you should find e4. After e4 you should find e5 and c5 if both games passed the filters. Inspect each reply separately. Both resulting positions should offer Nf3. If either branch is missing, check game import messages, minimum frequency and depth before investigating the engine."
+          ]
+        },
+        {
+          "heading": "What does a clean validation prove?",
+          "subheading": "Check what the records actually contain",
+          "paragraphs": [
+            "Standard Polyglot records occupy 16 bytes each. A 33-byte file cannot contain only complete records. A 32-byte file still needs checks for ordering and meaningful moves. Test several positions against your source games, including one near the depth limit.",
+            "Two move orders can reach the same position. From there the reader can follow continuations from either game. Keep the [original PGN](/pgn-replayer) if you need names, results or the exact order played."
+          ]
+        }
+      ],
+      "relatedArticleSlugs": [
+        "stockfish-cutechess-polyglot-book",
+        "what-is-a-polyglot-opening-book"
+      ],
+      "relatedCaissaRoute": "/tools/polyglot-reader",
+      "ctaHeading": "Inspect a BIN book",
+      "ctaText": "Check a chess opening book with a small PGN sample, interpret move weights and trace missing variations before using a BIN file in a match.",
+      "ctaLabel": "Inspect a BIN book",
+      "status": "published"
+    },
+    {
+      "slug": "stockfish-cutechess-polyglot-book",
+      "title": "Using Polyglot Books with Stockfish and Cute Chess",
+      "seoTitle": "Using Polyglot Books with Stockfish and Cute Chess | CAISSA",
+      "description": "Set up a controlled opening test, distinguish GUI book selection from engine search and diagnose why a chess engine leaves your book early.",
+      "excerpt": "Set up a controlled opening test, distinguish GUI book selection from engine search and diagnose why a chess engine leaves your book early.",
+      "category": "CAISSA Tools",
+      "tags": [
+        "Stockfish",
+        "Cute Chess",
+        "Polyglot BIN"
+      ],
+      "author": "CAISSA Chess Editorial",
+      "publishedDate": "2026-12-24",
+      "modifiedDate": "2026-12-24",
+      "featuredImage": "/assets/blog/polyglot-opening-book-chess-engine.webp",
+      "featuredImageAlt": "Chess engine consulting a branching Polyglot opening book beside a chessboard",
+      "featuredImageWidth": 1440,
+      "featuredImageHeight": 960,
+      "introduction": [
+        "Give the BIN file to a chess interface that supports Polyglot. The interface can choose the opening moves and pass the resulting position to Stockfish. The [official Stockfish project](https://github.com/official-stockfish/Stockfish) distributes the engine separately from the graphical interface."
+      ],
+      "body": [
+        {
+          "heading": "What should I verify first?",
+          "subheading": "Choose a position with exactly one book move",
+          "paragraphs": [
+            "Create a short reference book using the [PGN to Polyglot converter](/tools/polyglot). Start with 1.e4 c5 2.Nf3 d6 3.d4 cxd4. Inspect each position with the [BIN reader](/tools/polyglot-reader). A single line removes the uncertainty introduced by random choice.",
+            "Save the source PGN, BIN filename, depth and engine version together. Start each trial from the normal initial position. A custom starting diagram may skip every entry in this small book."
+          ]
+        },
+        {
+          "heading": "How does Cute Chess use the book?",
+          "subheading": "Check the units before setting a limit",
+          "paragraphs": [
+            "In cutechess-cli the engine option book=sample.bin selects a Polyglot book. For a test with both sides using the same file, include -each book=sample.bin bookdepth=3 in your existing match configuration. Keep the engine definitions, time control and output PGN unchanged.",
+            "The [Cute Chess command reference](https://manpages.debian.org/testing/cutechess/cutechess-cli.6.en.html) measures bookdepth in full moves. Three full moves cover six plies. Check the help for your installed version. A PGN openings file uses a separate option."
+          ]
+        },
+        {
+          "heading": "What if Arena or another GUI ignores the file?",
+          "subheading": "Repeat the experiment with the book switched off",
+          "paragraphs": [
+            "Check whether your installed interface accepts Polyglot BIN in the selected book slot. Some dialogs expect a native format. Renaming the extension cannot convert a file. Disable competing books and confirm the chosen book applies to both players.",
+            "Compare the match log with a control game using no book. The engine can select the same moves on its own, so matching notation alone is inconclusive. Look for a book indicator or an engine search beginning after the sixth ply. Restore your regular settings when the test is complete."
+          ]
+        }
+      ],
+      "relatedArticleSlugs": [
+        "polyglot-bin-weights-validation",
+        "caissa-polyglot-book-creator-v031"
+      ],
+      "relatedCaissaRoute": "/tools/polyglot",
+      "ctaHeading": "Create your test book",
+      "ctaText": "Set up a controlled opening test, distinguish GUI book selection from engine search and diagnose why a chess engine leaves your book early.",
+      "ctaLabel": "Create your test book",
+      "status": "published"
+    },
+    {
+      "slug": "free-chess-analysis-tools-beginners",
+      "title": "Best Free Chess Analysis Tools for Beginners (2026–2027)",
+      "seoTitle": "Best Free Chess Analysis Tools for Beginners (2026–2027) | CAISSA",
+      "description": "Compare CAISSA, Lichess and Chess.com using one short game. Learn when to use a PGN reader, a position editor or a chess engine.",
+      "excerpt": "Compare CAISSA, Lichess and Chess.com using one short game. Learn when to use a PGN reader, a position editor or a chess engine.",
+      "category": "CAISSA Tools",
+      "tags": [
+        "Chess analysis",
+        "Beginners",
+        "PGN"
+      ],
+      "author": "CAISSA Chess Editorial",
+      "publishedDate": "2026-12-24",
+      "modifiedDate": "2026-12-24",
+      "featuredImage": "/assets/blog/caissa-opening-explorer-v23-ruy-lopez.webp",
+      "featuredImageAlt": "CAISSA Opening Explorer showing the C60 Ruy Lopez position, Popularity and Engine controls, and color-coded game statistics",
+      "featuredImageWidth": 1440,
+      "featuredImageHeight": 960,
+      "introduction": [
+        "Start with the tool that accepts the material you have. For a screenshot, try CAISSA Scanner. For a position you want to explore immediately, try the Lichess analysis board. If you already keep games on Chess.com, open its analysis board alongside your score. This guide is written by CAISSA Chess Editorial and covers free starting points. Account features and review limits can change."
+      ],
+      "body": [
+        {
+          "heading": "What can I do with a game file?",
+          "subheading": "CAISSA for collections and diagrams",
+          "paragraphs": [
+            "The [PGN Reader](/pgn-replayer) opens game files locally and lets you step through variations. For a screenshot, use [Scanner](/scanner) on a phone. Verify piece colors and whose turn it is before analyzing. A picture cannot reveal whether a king moved earlier and lost the right to castle.",
+            "For a private annotated game, keep the original file and check what an online service uploads before importing. Remove identifying tags from any copy you intend to share."
+          ]
+        },
+        {
+          "heading": "Which analysis board should I try?",
+          "subheading": "Lichess and Chess.com",
+          "paragraphs": [
+            "Open the [Lichess analysis board](https://lichess.org/analysis) to move pieces and explore alternative replies. Try a move, go back one turn and play a different one. This is especially useful when the question is whether a single threat works.",
+            "The [Chess.com analysis board](https://www.chess.com/analysis) also offers a PGN editor. If you want an automated review, check the allowance shown in your account. Manual exploration and automated game reports are different features."
+          ]
+        },
+        {
+          "heading": "How can I compare all three?",
+          "subheading": "Run the same five-minute exercise",
+          "paragraphs": [
+            "Play 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 on each board. Pause before White moves. The knight on d4 attacks f3 and can jump to c2 with check. Compare 4.Nxd4 and 4.Nxe5. Look for the reply 4...Qg5 after the pawn capture. Which two targets does the queen attack?",
+            "On [CAISSA Analyze](/analyze), follow the threats against e5 and g2 before reading the engine score. Choose the board on which you can most easily return to move four and explain your mistake. Save the lesson in your own words and try the position again tomorrow."
+          ]
+        }
+      ],
+      "relatedArticleSlugs": [
+        "caissa-opening-explorer-free-chess-analysis",
+        "caissa-scanner-image-to-chess-analysis"
+      ],
+      "relatedCaissaRoute": "/analyze",
+      "ctaHeading": "Analyze a position",
+      "ctaText": "Compare CAISSA, Lichess and Chess.com using one short game. Learn when to use a PGN reader, a position editor or a chess engine.",
+      "ctaLabel": "Analyze a position",
+      "status": "published"
     }
   ]
 }
