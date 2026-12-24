@@ -81,11 +81,11 @@ test('one main contains both layouts and the visible FAQ matches its schema', ()
   assert.equal($('main #mobile-main, main .dashboard').length, 2);
   const [, org, faq] = $('head script[type="application/ld+json"]').toArray()
     .map(node => JSON.parse($(node).text()));
-  const questions = $('main #faq details').toArray();
+  const questions = $('main #faq .faq-answers article').toArray();
   assert.ok(questions.length >= 6);
   assert.deepEqual(faq.mainEntity, questions.map(node => ({
     '@type': 'Question',
-    name: $(node).find('summary').text(),
+    name: $(node).find('h3').text(),
     acceptedAnswer: { '@type': 'Answer', text: $(node).find('p').text() }
   })));
   assert.equal($('#faq > p').text(), org.description);
@@ -100,10 +100,14 @@ test('optional WebMCP search only returns public canonical resources', async () 
   const context = {};
   vm.runInNewContext(read('js/home/home.js'), context);
   const run = modelContext => context.CaissaHomeContract.registerPublicSearch({ modelContext });
-  await run(undefined);
-  await run({ registerTool: async () => { throw new Error('disabled'); } });
+  assert.equal(await run(undefined), 'unavailable');
+  assert.equal(await run({ registerTool: async () => { throw new Error('disabled'); } }), 'rejected');
   let tool;
-  await run({ registerTool: async definition => { tool = definition; } });
+  assert.equal(await context.CaissaHomeContract.registerPublicSearch({
+    defaultView: { navigator: { modelContext: { registerTool(definition) { tool = definition; } } } }
+  }), 'registered');
+  assert.equal(tool.name, 'search_caissa');
+  assert.equal(await run({ registerTool: async definition => { tool = definition; } }), 'registered');
   assert.equal(tool.name, 'search_caissa');
   assert.equal(tool.annotations.readOnlyHint, true);
   const search = async query => JSON.parse(await tool.execute({ query }));
@@ -130,4 +134,41 @@ test('production Home with Lichess enabled serves the current guide and assets',
     const markup = $ => $(selector).toArray().map(node => $.html(node));
     assert.deepEqual(markup(served), markup(source), selector);
   }
+});
+
+test('FAQ search works locally for visitors and returns the same public answers to agents', async () => {
+  const $ = load(read('home.html'));
+  assert.equal($('#faq form[toolname="search_caissa_faq"][toolautosubmit]').length, 1);
+  assert.equal($('#faq article[hidden], #faq details').length, 0);
+  assert.equal($('.guide-examples a').length, 2);
+  for (const link of $('.guide-examples a').toArray()) {
+    assert.ok(read('public/sitemap.xml').includes(canonical + $(link).attr('href').slice(1) + '</loc>'));
+  }
+  const events = {};
+  const input = { value: 'Ruy Lopez', addEventListener(name, fn) { events[name] = fn; } };
+  const output = {};
+  const form = {
+    hidden: true, elements: { namedItem: () => input }, querySelector: () => output,
+    addEventListener(name, fn) { events[name] = fn; }
+  };
+  const cards = $('#faq article').toArray().map(node => ({
+    querySelector: selector => ({ textContent: $(node).find(selector).text() })
+  }));
+  const context = {};
+  vm.runInNewContext(read('js/home/home.js'), context);
+  context.CaissaHomeContract.setupFaqSearch({ getElementById: () => form, querySelectorAll: () => cards });
+  assert.equal(form.hidden, false);
+  let result;
+  let prevented = false;
+  events.submit({ preventDefault() { prevented = true; }, agentInvoked: true,
+    respondWith(promise) { assert.ok(prevented); result = promise; } });
+  const matches = await result;
+  assert.equal(matches.length, 1);
+  assert.match(matches[0].answer, /3.Bb5/);
+  assert.equal(cards.filter(card => !card.hidden).length, 1);
+  input.value = '<script>';
+  events.submit({ preventDefault() {} });
+  assert.match(output.textContent, /No matches/);
+  events.reset();
+  assert.ok(cards.every(card => !card.hidden));
 });

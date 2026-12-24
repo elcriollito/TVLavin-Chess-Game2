@@ -38,7 +38,9 @@
   // Keep the agent's index independent of accounts, recent activity and user input.
   async function registerPublicSearch(document) {
     try {
-      if (typeof document.modelContext?.registerTool !== 'function') return;
+      const context = typeof document.modelContext?.registerTool === 'function'
+        ? document.modelContext : document.defaultView?.navigator?.modelContext;
+      if (typeof context?.registerTool !== 'function') return 'unavailable';
       const resources = [
         ['/play', 'Play chess against bots or practice with a coach'],
         ['/online', 'CAISSA Online multiplayer chess'],
@@ -55,7 +57,7 @@
         ['/about', 'About CAISSA and contact information'],
         ['/help', 'Help with chess tools']
       ];
-      await document.modelContext.registerTool({
+      await context.registerTool({
         name: 'search_caissa',
         description: 'Find public CAISSA chess tools and resources by English keywords such as Polyglot or puzzles.',
         annotations: { readOnlyHint: true },
@@ -75,16 +77,50 @@
           })));
         }
       });
+      return 'registered';
     } catch {
-      // Registration may be disabled by browser policy. Home still works normally.
+      console.warn('CAISSA public search registration failed.');
+      return 'rejected';
     }
   }
 
-  global.CaissaHomeContract = Object.freeze({ classifyAuth, normalizePuzzleProgress, tools, registerPublicSearch });
+  function setupFaqSearch(document) {
+    const form = document.getElementById('faq-search');
+    if (!form) return;
+    const input = form.elements.namedItem('query');
+    const status = form.querySelector('output');
+    const entries = Array.from(document.querySelectorAll('#faq .faq-answers article'), node => ({
+      node, question: node.querySelector('h3').textContent, answer: node.querySelector('p').textContent
+    }));
+    function reset() {
+      entries.forEach(({ node }) => { node.hidden = false; });
+      status.textContent = '';
+    }
+    form.addEventListener('reset', reset);
+    input.addEventListener('input', () => { if (!input.value.trim()) reset(); });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const words = input.value.trim().toLowerCase().split(/\s+/);
+      const matches = [];
+      for (const { node, question, answer } of entries) {
+        const text = (question + ' ' + answer).toLowerCase();
+        node.hidden = !words.every(word => text.includes(word));
+        if (!node.hidden) matches.push({ question, answer });
+      }
+      status.textContent = matches.length ? 'Matching answers: ' + matches.length : 'No matches. Try another keyword or select Show all.';
+      if (event.agentInvoked && typeof event.respondWith === 'function') {
+        event.respondWith(Promise.resolve(matches));
+      }
+    });
+    form.hidden = false;
+  }
+
+  global.CaissaHomeContract = Object.freeze({ classifyAuth, normalizePuzzleProgress, tools, registerPublicSearch, setupFaqSearch });
   if (!global.document) return;
 
   const document = global.document;
   void registerPublicSearch(document);
+  setupFaqSearch(document);
   const topbarAccount = document.getElementById('topbar-account');
   const accountPanel = document.getElementById('account-panel');
   const accountContent = document.getElementById('account-content');
