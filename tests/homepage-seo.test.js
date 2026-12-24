@@ -97,7 +97,9 @@ test('one main contains both layouts and the visible FAQ matches its schema', ()
 });
 
 test('optional WebMCP search only returns public canonical resources', async () => {
-  const run = modelContext => vm.runInNewContext(read('js/home/search.js'), { document: { modelContext } });
+  const context = {};
+  vm.runInNewContext(read('js/home/home.js'), context);
+  const run = modelContext => context.CaissaHomeContract.registerPublicSearch({ modelContext });
   await run(undefined);
   await run({ registerTool: async () => { throw new Error('disabled'); } });
   let tool;
@@ -110,7 +112,7 @@ test('optional WebMCP search only returns public canonical resources', async () 
     assert.deepEqual(await search(query), []);
   }
   const sitemap = read('public/sitemap.xml');
-  for (const [, route] of read('js/home/search.js').matchAll(/\['(\/[^']+)',/g)) {
+  for (const [, route] of read('js/home/home.js').matchAll(/\['(\/[^']+)',/g)) {
     assert.ok(sitemap.includes('<loc>' + canonical + route.slice(1) + '</loc>'), route);
   }
 });
