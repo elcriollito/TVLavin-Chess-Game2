@@ -1,5 +1,7 @@
 # CAISSA Chess release and backlog review
 
+Historical snapshot. The five web candidates have since landed. See the [2027 recovery register](CAISSA_2027_UNFINISHED_PROJECTS_CLOSEOUT.md) for current status and later draft heads.
+
 Reviewed December 24, 2026 UTC against `main` at `f0111978b04dbc7e61821f2ff3ad587aecbedf55`. Vercel’s public project `tv-lavin-chess-game2` serves that revision from deployment `dpl_EFRco9fiU6BZ1g11Meed78PkosaE`.
 
 The [final release certificate](CAISSA_FINAL_RELEASE_CERTIFICATE.md) records the latest five candidate heads, their combined verification, and the hosted acceptance gate.

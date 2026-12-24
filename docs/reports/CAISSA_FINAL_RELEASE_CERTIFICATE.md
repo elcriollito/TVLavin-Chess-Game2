@@ -1,6 +1,6 @@
 # CAISSA Chess final release certificate
 
-**READY FOR OWNER MERGE APPROVAL** for the five exact heads below. Owner authorization to merge and allow Production deployment is pending.
+**COMPLETED — VERIFIED** at the later 2027 recovery checkpoint. The five listed heads have since landed and the public deployment was verified at `0c8ca2d54467e05c870d83e970250db1cbb0a1c7`. The original evidence below applies only to the listed heads. See the [current register](CAISSA_2027_UNFINISHED_PROJECTS_CLOSEOUT.md).
 
 Certification baseline `f0111978b04dbc7e61821f2ff3ad587aecbedf55`. At certification, the public site served this revision from authoritative Vercel deployment `dpl_EFRco9fiU6BZ1g11Meed78PkosaE` in `tv-lavin-chess-game2`.
 

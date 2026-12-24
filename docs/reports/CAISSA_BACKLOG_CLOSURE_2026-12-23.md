@@ -1,5 +1,7 @@
 # CAISSA backlog closure report — 2026-12-23
 
+Historical snapshot. The [2027 register](CAISSA_2027_UNFINISHED_PROJECTS_CLOSEOUT.md) tracks the newer Production baseline and replacement drafts.
+
 ## A. Executive summary
 
 - Initial and final analyzed `main`: `f0111978b04dbc7e61821f2ff3ad587aecbedf55`.
