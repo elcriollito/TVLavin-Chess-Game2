@@ -7,7 +7,7 @@ import { load } from 'cheerio';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
-const expectedTitle = 'CAISSA Chess — Play, Train, Analyze & Explore';
+const expectedTitle = 'Play Chess Online, Solve Puzzles & Analyze Games | CAISSA Chess';
 const canonical = 'https://www.caissa-chess.org/';
 const sections = [
   'play', 'fics', 'history', 'dosChess', 'insights', 'help', 'spectator',
@@ -19,6 +19,12 @@ test('homepage search and social metadata are aligned on the Home document', () 
   const $ = load(read('home.html'));
 
   assert.equal($('title').length, 1);
+  assert.equal($('h1').text(), 'Play chess online, train and analyze');
+  assert.equal($('#mobile-home-intro').text(), $('h1').text());
+  const description = $('meta[name="description"]').attr('content');
+  assert.match(description, /Stockfish/);
+  assert.equal($('meta[property="og:description"]').attr('content'), description);
+  assert.equal($('meta[name="twitter:description"]').attr('content'), description);
   assert.equal($('title').text(), expectedTitle);
   assert.ok(expectedTitle.length >= 40 && expectedTitle.length < 70);
   assert.equal($('meta[property="og:title"]').attr('content'), expectedTitle);
