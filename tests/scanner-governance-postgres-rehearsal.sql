@@ -2,9 +2,9 @@
 
 begin;
 
-insert into public.users(id) values
-  ('11111111-1111-4111-8111-111111111111'),
-  ('22222222-2222-4222-8222-222222222222');
+insert into public.users(id,clerk_id) values
+  ('11111111-1111-4111-8111-111111111111','scanner_governance_rehearsal_1'),
+  ('22222222-2222-4222-8222-222222222222','scanner_governance_rehearsal_2');
 
 do $$
 declare
