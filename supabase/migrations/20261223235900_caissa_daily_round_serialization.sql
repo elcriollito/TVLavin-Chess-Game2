@@ -140,4 +140,80 @@ grant execute on function caissa_online_private.daily_score_and_advance(uuid) to
 comment on function caissa_online_private.daily_reconcile_round(uuid,smallint) is
   'Serializes Daily round completion per tournament and idempotently creates the next round or finalizes the event.';
 
+-- Reconcile a completed game on retries without replaying moves or rating writes.
+-- Preserve the participant checks, grants and idempotent payload of both RPCs.
+create or replace function public.caissa_online_daily_commit_move(
+  p_clerk_id text,p_game_id uuid,p_event_id text,p_expected_version integer,p_from text,p_to text,p_promotion text,
+  p_san text,p_uci text,p_next_fen text,p_next_turn text,p_result text,p_termination text,p_pgn text,
+  p_white_can_mate boolean,p_black_can_mate boolean,p_next_deadline_at timestamptz
+) returns jsonb language plpgsql security invoker set search_path=''
+as $$
+declare v_game public.caissa_online_games%rowtype; v_actor uuid; v_sequence integer;
+begin
+  select * into v_game from public.caissa_online_games where id=p_game_id for update;
+  if v_game.id is null or v_game.play_category<>'daily' then raise exception 'CAISSA_ONLINE_GAME_NOT_FOUND'; end if;
+  if p_clerk_id not in(v_game.white_clerk_id,v_game.black_clerk_id) then raise exception 'CAISSA_ONLINE_NOT_PARTICIPANT'; end if;
+  if exists(select 1 from public.caissa_online_game_events where game_id=p_game_id and event_id=p_event_id)
+    then
+    if v_game.status='completed' then perform caissa_online_private.daily_score_and_advance(p_game_id); end if;
+    return caissa_online_private.daily_payload(p_clerk_id,v_game.tournament_id,p_game_id);
+  end if;
+  if v_game.status<>'active' then raise exception 'CAISSA_ONLINE_GAME_NOT_ACTIVE'; end if;
+  if v_game.move_deadline_at<=clock_timestamp() then raise exception 'CAISSA_ONLINE_TIME_EXPIRED'; end if;
+  if v_game.version<>p_expected_version then raise exception 'CAISSA_ONLINE_STALE_VERSION'; end if;
+  if (v_game.turn='white' and p_clerk_id<>v_game.white_clerk_id) or (v_game.turn='black' and p_clerk_id<>v_game.black_clerk_id)
+    then raise exception 'CAISSA_ONLINE_NOT_YOUR_TURN'; end if;
+  if p_from!~'^[a-h][1-8]$' or p_to!~'^[a-h][1-8]$' or p_next_turn not in('white','black')
+    or p_white_can_mate is null or p_black_can_mate is null or octet_length(p_pgn)>524288 or v_game.ply>=6000
+    then raise exception 'CAISSA_ONLINE_INVALID_MOVE'; end if;
+  select id into v_actor from public.users where clerk_id=p_clerk_id; v_sequence:=v_game.ply+1;
+  update public.caissa_online_games set fen=p_next_fen,moves=moves||jsonb_build_array(jsonb_build_object(
+    'ply',v_sequence,'from',p_from,'to',p_to,'promotion',p_promotion,'san',p_san,'uci',p_uci,'color',v_game.turn,'serverTimestamp',clock_timestamp())),
+    pgn=p_pgn,white_can_mate=p_white_can_mate,black_can_mate=p_black_can_mate,ply=v_sequence,turn=p_next_turn,
+    version=version+1,move_deadline_at=case when p_result is null then clock_timestamp()+days_per_move*interval '1 day' else null end,
+    draw_offer_by=null,status=case when p_result is null then status else 'completed' end,result=p_result,termination=p_termination,
+    completed_at=case when p_result is null then null else clock_timestamp() end,updated_at=clock_timestamp() where id=p_game_id;
+  insert into public.caissa_online_game_events(game_id,sequence,event_id,event_type,actor_user_id,payload)
+    values(p_game_id,v_sequence,p_event_id,case when p_result is null then 'game.moveAccepted' else 'game.result' end,v_actor,
+      jsonb_build_object('from',p_from,'to',p_to,'san',p_san));
+  if p_result is not null then perform caissa_online_private.apply_rating(p_game_id); perform caissa_online_private.daily_score_and_advance(p_game_id); end if;
+  return caissa_online_private.daily_payload(p_clerk_id,v_game.tournament_id,p_game_id);
+end;
+$$;
+
+create or replace function public.caissa_online_daily_finish_game(p_clerk_id text,p_game_id uuid,p_event_id text,p_reason text)
+returns jsonb language plpgsql security invoker set search_path=''
+as $$
+declare v_game public.caissa_online_games%rowtype; v_actor uuid; v_result text; v_termination text;
+begin
+  select * into v_game from public.caissa_online_games where id=p_game_id for update;
+  if v_game.id is null or v_game.play_category<>'daily' then raise exception 'CAISSA_ONLINE_GAME_NOT_FOUND'; end if;
+  if p_clerk_id not in(v_game.white_clerk_id,v_game.black_clerk_id) then raise exception 'CAISSA_ONLINE_NOT_PARTICIPANT'; end if;
+  if exists(select 1 from public.caissa_online_game_events where game_id=p_game_id and event_id=p_event_id)
+    then
+    if v_game.status='completed' then perform caissa_online_private.daily_score_and_advance(p_game_id); end if;
+    return caissa_online_private.daily_payload(p_clerk_id,v_game.tournament_id,p_game_id);
+  end if;
+  if v_game.status<>'active' then
+    if v_game.status='completed' then perform caissa_online_private.daily_score_and_advance(p_game_id); end if;
+    return caissa_online_private.daily_payload(p_clerk_id,v_game.tournament_id,p_game_id);
+  end if;
+  if p_reason='timeout' and v_game.move_deadline_at<=clock_timestamp() then
+    v_result:=caissa_online_private.timeout_result(v_game.turn,v_game.white_can_mate,v_game.black_can_mate); v_termination:='timeout';
+  elsif p_reason='agreement' then
+    if v_game.draw_offer_by is null or v_game.draw_offer_by=p_clerk_id then raise exception 'CAISSA_ONLINE_DRAW_OFFER_REQUIRED'; end if;
+    v_result:='1/2-1/2';v_termination:='agreement';
+  elsif p_reason='resignation' then v_result:=case when p_clerk_id=v_game.white_clerk_id then '0-1' else '1-0' end;v_termination:='resignation';
+  else raise exception 'CAISSA_ONLINE_INVALID_TERMINATION'; end if;
+  select id into v_actor from public.users where clerk_id=p_clerk_id;
+  update public.caissa_online_games set status='completed',result=v_result,termination=v_termination,completed_at=clock_timestamp(),
+    move_deadline_at=null,deadline_processed_at=case when v_termination='timeout' then clock_timestamp() else null end,
+    version=version+1,updated_at=clock_timestamp() where id=p_game_id;
+  insert into public.caissa_online_game_events(game_id,sequence,event_id,event_type,actor_user_id,payload)
+    values(p_game_id,v_game.ply+1,p_event_id,'game.result',v_actor,jsonb_build_object('result',v_result,'termination',v_termination));
+  perform caissa_online_private.apply_rating(p_game_id); perform caissa_online_private.daily_score_and_advance(p_game_id);
+  return caissa_online_private.daily_payload(p_clerk_id,v_game.tournament_id,p_game_id);
+end;
+$$;
+
 commit;

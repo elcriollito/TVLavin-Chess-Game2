@@ -79,6 +79,32 @@ try {
     }
     await Promise.all([finish(first, games[2], retry), finish(second, games[3])]);
     assert.deepEqual(await snapshot(), completed);
+    // Reproduce a scored legacy round whose successor is missing, solely in
+    // this disposable tournament and transaction. Restore it after each probe.
+    for (const method of ['finish', 'move']) {
+        const lab = await pool.connect();
+        try {
+            await lab.query('begin');
+            await lab.query('delete from public.caissa_online_tournament_games where tournament_id=$1 and round=2', [id]);
+            await lab.query('delete from public.caissa_online_daily_groups where tournament_id=$1 and round_number=2', [id]);
+            const successor = async () => (await lab.query(
+                'select id from public.caissa_online_daily_groups where tournament_id=$1 and round_number=2', [id])).rowCount;
+            assert.equal(await successor(), 0);
+            await lab.query('set local role service_role');
+            if (method === 'finish') {
+                await finish(lab, games[2], retry);
+            } else {
+                await lab.query(`select public.caissa_online_daily_commit_move(
+                    $1,$2,$3,0,null,null,null,null,null,null,null,null,null,null,null,null,null)`,
+                [games[2].white_clerk_id, games[2].id, retry]);
+            }
+            assert.equal(await successor(), 1, method + ' must reconcile a missing round');
+        } finally {
+            await lab.query('rollback');
+            lab.release();
+        }
+    }
+    assert.deepEqual(await snapshot(), completed);
     const { rows: [totals] } = await pool.query(`select
         (select count(*)::int from public.caissa_online_daily_groups
             where tournament_id=$1 and round_number=2) next_groups,

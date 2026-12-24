@@ -367,7 +367,7 @@ function bindControls() {
     ui.challengeAccept.addEventListener('click', () => respondVisibleChallenge('challenge.accept'));
     ui.challengeDecline.addEventListener('click', () => respondVisibleChallenge('challenge.decline'));
     ui.signInDialog.addEventListener('close', handleSignInDialogClose);
-    ui.returnToGame.addEventListener('click', () => selectTab('new'));
+    ui.returnToGame.addEventListener('click', returnToGame);
     ui.setupOpen.addEventListener('click', event => openSetup(event.currentTarget));
     ui.setupDialog.addEventListener('close', closeSetup);
     ui.muteInvitationPopups.addEventListener('change', () => void updateInvitationPreference());
@@ -1667,7 +1667,7 @@ function renderArenaGames(tournament) {
         title.textContent = `Playing ${pairing.opponentDisplayName}`;
         copy.textContent = `${titleCase(pairing.color)} · ${arenaControl(tournament)} · You will take a break after this game.`;
         const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Return to game';
-        button.addEventListener('click', () => selectTab('new'));
+        button.addEventListener('click', returnToGame);
         ui.arenaPairingState.append(mark, title, copy, button);
     } else if (tournament.status === 'active' && tournament.myState === 'resting') {
         ui.arenaPairingState.classList.add('arena-pairing-state--resting');
@@ -1925,7 +1925,7 @@ async function findGame() {
     setBusy(ui.find, true, 'Joining queue…');
     try {
         const envelope = await api.command('queue.join', selectedQueuePayload());
-        applyState(envelope.data?.state);
+        applyState(envelope.data?.state, { preferLive: true });
     } catch (error) { handleError(error, 'Could not join matchmaking.'); }
     finally { setBusy(ui.find, false, 'Start Game'); }
 }
@@ -1968,6 +1968,13 @@ async function fetchCanonicalState(reason) {
     }
 }
 
+function returnToGame() {
+    if (model.state?.game?.status === 'active' && model.state.game.pool !== 'daily') {
+        applyState(model.state, { preferLive: true });
+    }
+    selectTab('new');
+}
+
 function applyState(state, options = {}) {
     if (!state) return;
     const openedDaily = state.daily?.game;
@@ -1992,7 +1999,8 @@ function applyState(state, options = {}) {
         : null;
     // An explicitly opened Daily board remains the user's selection across ordinary
     // Live-state polls. Fall back to Live only when that Daily game disappears.
-    let nextGame = openedDaily || retainedDaily || liveGame || retainedCompleted || null;
+    const requestedLive = (options.preferLive || model.state?.ticket) && liveGame?.status === 'active';
+    let nextGame = requestedLive ? liveGame : openedDaily || retainedDaily || liveGame || retainedCompleted || null;
     let preservePendingPresentation = false;
     let resolvedPendingMove = false;
 
@@ -2592,7 +2600,8 @@ async function respondChallenge(challengeId, eventType) {
     renderChallengeNotice(model.state?.challenges || []);
     try {
         const envelope = await api.command(eventType, { challengeId });
-        applyState(envelope.data?.state); if (envelope.data?.state?.game) selectTab('new');
+        applyState(envelope.data?.state, { preferLive: eventType === 'challenge.accept' });
+        if (envelope.data?.state?.game) selectTab('new');
     } catch (error) {
         handleError(error, 'The challenge is no longer available.');
         await syncState('challenge-response');

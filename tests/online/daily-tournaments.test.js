@@ -112,3 +112,23 @@ test('Daily selection and round advancement retain explicit serialization invari
     assert.match(migration, /if v_link\.scored_at is not null then[\s\S]*daily_reconcile_round/);
     assert.match(migration, /not exists\([\s\S]*select 1 from public\.caissa_online_daily_groups[\s\S]*round_number=p_round\+1/);
 });
+
+test('an explicit Live action overrides Daily, a background poll preserves the selected game', async () => {
+    const page = await readFile(new URL('../../js/online/online-page.js', import.meta.url), 'utf8');
+    const start = page.indexOf('function applyState(state, options = {})');
+    const end = page.indexOf('let preservePendingPresentation', start);
+    assert.ok(start > 0 && end > start);
+    const select = Function('model', 'gameVersion', 'return ' + page.slice(start, end) + 'return nextGame; }');
+    const game = { id: 'live', pool: 'blitz', status: 'active' };
+    const daily = { id: 'selected', pool: 'daily', status: 'active' };
+    const model = { game: daily, state: {} };
+    const selectGame = select(model, () => 1);
+    const state = { game, daily: { games: [daily] } };
+    assert.equal(selectGame(state), daily);
+    assert.equal(selectGame(state, { preferLive: true }), game);
+    assert.equal(selectGame({ daily: state.daily }, { preferLive: true }), daily);
+    model.state.ticket = { id: 'queue' };
+    assert.equal(selectGame(state), game);
+    assert.match(page, /preferLive: eventType === 'challenge.accept'/);
+    assert.match(page, /ui.returnToGame.addEventListener\('click', returnToGame\)/);
+});
