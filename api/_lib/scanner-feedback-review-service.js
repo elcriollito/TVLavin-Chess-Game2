@@ -173,7 +173,7 @@ export function createScannerFeedbackReviewService({ store = null, authorize = n
         if (!record?.imageStorageReference || record.payload?.consent?.shareImageForImprovement !== true) {
           throw new Error('IMAGE_NOT_AVAILABLE');
         }
-        return reply(res, 200, await data().signedImage(record.imageStorageReference, 60));
+        return reply(res, 200, await data().signedImage(record.imageStorageReference, 60, feedbackId));
       } catch (error) {
         return reply(res, 404, { error: String(error?.message || 'IMAGE_NOT_AVAILABLE') });
       }
