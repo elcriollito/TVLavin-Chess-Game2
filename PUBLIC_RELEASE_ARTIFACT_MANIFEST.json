@@ -144,11 +144,11 @@
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
-      "sha256": "b4a7e741b5918c8b4bd79842016ac8552b40015407028615ca0fdeacdf239afe"
+      "sha256": "978f97d0e8989dfe4a1633f3ac2b59405121c1802f4ebceb8dc3d3bed4d633c6"
     },
     {
       "path": "api/_lib/lichess-presentation.js",
-      "sha256": "b6c552df41415a46b660ca2a4d04d83d81ab7cba4332d9c6a6ae5ca03e64477e"
+      "sha256": "3e6204d0fb6bdceeaf64ccf9e19e0609c43707ac524d158e275a1f4f6faae404"
     },
     {
       "path": "api/_lib/lichess-store.js",
@@ -268,7 +268,7 @@
     },
     {
       "path": "api/_lib/play-v2-public-beta-document.js",
-      "sha256": "76024c72cf042b12520091ca3dd9e879b323a797a58e2556235ea4b8d4e12c1c"
+      "sha256": "d1424f055c9641b2c6523909224e68845633a1a462f89bc188783cd9bcf61fe7"
     },
     {
       "path": "api/_lib/polyglot-builder.js",
@@ -1768,11 +1768,11 @@
     },
     {
       "path": "css/home/home.css",
-      "sha256": "dfc39420f8baf105957e8ec7c9ac9a9525c1264c4a8b14341a9e9cb5d25682ae"
+      "sha256": "29379d6cc31f8381291cfc98f6a2c63935c77ca956b7b5d42a14d6ad4610079b"
     },
     {
       "path": "css/home/mobile-home.css",
-      "sha256": "56d6a9523583929f96da750df62de0e2d1b208b5fa03c44bd9457121bee92d38"
+      "sha256": "d217b7226c74d036bc5e98d8c3a81f4ae6ac649195cdaadbe83a5fa03653c896"
     },
     {
       "path": "css/insights-account.css",
@@ -1812,7 +1812,7 @@
     },
     {
       "path": "css/online.css",
-      "sha256": "9531195e472029e14137f11d05913f553e5ced8cafd4445ba113d0437b20d0d4"
+      "sha256": "cbb7e68cb65f0d94bf22b9f72870ecf9ac0640fd739edcc0e6588cc960aac8dc"
     },
     {
       "path": "css/opening-book.css",
@@ -1844,7 +1844,7 @@
     },
     {
       "path": "css/play-simplified-shell.css",
-      "sha256": "e27afe4ddb0ef0ec020b81ab8b74bebdf82208b6fb148d1d4fb3b0a25102884e"
+      "sha256": "ba1c5b5c0615f0d4adf0de3ab31215164278154d399fb265ba3ab539f148e62c"
     },
     {
       "path": "css/play-v2-invite.css",
@@ -2048,7 +2048,7 @@
     },
     {
       "path": "home.html",
-      "sha256": "99136a8dab01888fadebb88ed12bf7d5feda5f00794126a5e7d19d227854094b"
+      "sha256": "c91adb635d2f33184c57c79308be547f44efe533706dc97bd3b683e4de465d51"
     },
     {
       "path": "icon-192.png",
@@ -2116,7 +2116,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "aada0d799c450a17629658f8fea638d2e74f69df16d3d4418b1e280b507d9922"
+      "sha256": "2372a093e3190419e885a0841ca04d28fdc01c1929065d52ffd44e9f15b01c97"
     },
     {
       "path": "integrations/chessbase-pgn-replayer.html",
@@ -2736,11 +2736,11 @@
     },
     {
       "path": "js/home/home.js",
-      "sha256": "f4913e7f792176045e23c5e939684728e7b9bbb2bc3bc256aa375c845653579a"
+      "sha256": "d3ce0e596556b65aee975da6225f52bc0e1acc580b41dea27397644587190984"
     },
     {
       "path": "js/home/mobile-home.js",
-      "sha256": "14671b41b9c08acfdb4b5e5333b448963777d5390d049d104a23690de1c929f5"
+      "sha256": "09e095300e1cb59f474a66029737c2acccdcdc916567c951b224a6385ab7c2b0"
     },
     {
       "path": "js/identity-recovery-channel.js",
@@ -4292,11 +4292,11 @@
     },
     {
       "path": "middleware.js",
-      "sha256": "1cfe3ce0ee88f2b898e73884022b9281da7eb1052ae65647618b5f8e98dd8050"
+      "sha256": "e7211f9ffe60f74b804f9d2858f1b304a2b22fd1a28b4a364c97883a7ef4d78d"
     },
     {
       "path": "online.html",
-      "sha256": "a46a8b8b9c4617ace2f479cedcd5f336d883238e10b0ca0e73a145dfb2dfbeca"
+      "sha256": "cee6f5838bb8f47f6b6d260bb9234ad2d293854bf98fcc7392bd604f83fef912"
     },
     {
       "path": "opening-database.html",
@@ -4444,11 +4444,11 @@
     },
     {
       "path": "play-v2-promotion-qa.html",
-      "sha256": "d85fadaaa33fd7e8c9bd3ea256a4f390dc4267bca73df1a7cc69c4bd399e0d6b"
+      "sha256": "55de8e2adf8a6335d76a9cad190ccb9b250e6a593d7e6ced99f8eaa73ca5ad22"
     },
     {
       "path": "play-v2-public-beta.html",
-      "sha256": "96b7de18e828cf139c485ee557d845ce98f142b1f32eae9b2835615363277c29"
+      "sha256": "129a462a8049323ac2914e77b41ca5e8d26a4de4835cefafeeefadad54b88ed5"
     },
     {
       "path": "play-v2-unavailable.html",
@@ -4456,7 +4456,7 @@
     },
     {
       "path": "play-v2.html",
-      "sha256": "d041d35efa2b197aecc8ea6d7fc66fcabe7d84d6f79cec5dbf930e67a008eb0b"
+      "sha256": "87823cad15ac108fd8c23ef4805a8c056f0efae8b70d9bb2bfd0ac461c09b303"
     },
     {
       "path": "playchess.html",
@@ -7248,7 +7248,7 @@
     },
     {
       "path": "server.js",
-      "sha256": "09a6e729a2aa66ad4baac1c237cb1ea7b5129d2155894ae2fca936582d588326"
+      "sha256": "37a156f33901377771b348f7aa53af79766c6fa018ee79e24d421238796bba9c"
     },
     {
       "path": "signin.html",
@@ -7276,7 +7276,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "a9b6fab02f53660ac5f9cfa0d3fef115331cc8d867c96d6368737434590d906a"
+      "sha256": "d89dc6ca515fd2c6c250b7216d37b39694b52039566587091711fc20db354fe9"
     },
     {
       "path": "worker/stats-worker.js",

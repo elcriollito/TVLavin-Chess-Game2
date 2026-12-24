@@ -5,7 +5,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const root = process.cwd();
-const productionBaseline = '1ec19ae9abcb3d5afee9c446e6eaaf871c895ab1';
+// Published Home SEO #183. Compare the current release against its actual parent.
+const productionBaseline = '0dccf5b6c447dbf0968ee0fc37b98a51cc5294f5';
 const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
     entry.isDirectory() && !['node_modules', '.git', '.vercel'].includes(entry.name)
         ? walk(path.join(dir, entry.name)) : entry.isFile() ? [path.join(dir, entry.name)] : []);
@@ -15,7 +16,8 @@ test('protected architecture, dependencies, and lockfile remain outside this reg
     for (const file of [
         'docs/architecture/PLAY_CURRENT_STATE_AUDIT.md',
         'docs/architecture/CAISSA_SIMPLIFIED_PLAY_ARCHITECTURE.md',
-        'docs/architecture/PLAY_MIGRATION_AND_COMPATIBILITY_PLAN.md', 'package-lock.json'
+        'docs/architecture/PLAY_MIGRATION_AND_COMPATIBILITY_PLAN.md', 'package-lock.json',
+        'server.js', 'vercel.json', 'yahoo-classic.html'
     ]) assert(!changed.includes(file), file);
     const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
     const baseline = JSON.parse(execFileSync('git', ['show', `${productionBaseline}:package.json`], { encoding: 'utf8' }));
