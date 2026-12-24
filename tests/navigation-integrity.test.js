@@ -23,11 +23,11 @@ test('canonical primary navigation inventory is unique and stable', () => {
       'play', 'online', 'yahooClassic', 'fics', 'lichess', 'playchess', 'fritz',
       'puzzles', 'chess-gym', 'opening-trainer', 'academy', 'mentor', 'endgame-trainer', 'endgame-library', 'endgame-tablebase',
       'insights', 'analyze', 'pgn-replayer', 'spectator', 'lichess-tv', 'live-blitz', 'live-tournaments', 'arena',
-      'scanner', 'cheater-insight', 'polyglot', 'gif-studio', 'opening-database', 'eco', 'world-champions',
+      'scanner', 'cheater-insight', 'polyglot', 'polyglot-reader', 'gif-studio', 'opening-database', 'eco', 'world-champions',
       'history', 'dosChess', 'vault'
     ]
   );
-  assert.equal(inventory.primary.length, 33);
+  assert.equal(inventory.primary.length, 34);
   assert.deepEqual(Array.from(inventory.more, ({ id }) => id), ['blog', 'help', 'about', 'feedback']);
   assert.deepEqual(Array.from(inventory.social, ({ id }) => id), ['facebook', 'youtube', 'discord']);
   for (const label of ['CAISSA Online', 'Puzzles', 'Chess Gym', 'Endgame Library', 'Endgame Tablebase', 'Analyze', 'Scanner', 'Help', 'About']) {
@@ -52,6 +52,8 @@ test('canonical primary navigation inventory is unique and stable', () => {
   assert.equal(inventory.groups[1][2]?.id, 'opening-trainer');
   assert.equal(inventory.primary.find(({ id }) => id === 'gif-studio')?.route, '/gif-maker');
   assert.equal(inventory.groups[3].filter(({ id }) => id === 'gif-studio').length, 1);
+  assert.equal(inventory.groups[3].filter(({ id }) => id === 'polyglot-reader').length, 1);
+  assert.equal(inventory.primary.find(({ id }) => id === 'polyglot-reader')?.route, '/tools/polyglot-reader');
   assert.equal(inventory.groups[3][0]?.id, 'scanner');
   assert.equal(inventory.primary.find(({ id }) => id === 'scanner')?.route, '/scanner');
 });

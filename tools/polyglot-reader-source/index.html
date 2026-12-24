@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1119">
+  <title>CAISSA Polyglot Book Reader & Validator — Local Prototype</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <a class="skip-link" href="#workspace-body">Skip to book explorer</a>
+  <header class="site-head">
+    <div><span class="brand-mark">♞</span><strong>CAISSA Chess</strong></div>
+    <span class="prototype-badge">Local Prototype · Stage 2</span>
+  </header>
+  <main class="page-shell">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Private Browser Tool</p>
+      <h1 id="page-title">Polyglot Book Reader &amp; Validator</h1>
+      <p>Open a BIN book, validate its structure, and explore its variations. The file stays on this device.</p>
+    </section>
+
+    <section class="import-bar" aria-label="Open a Polyglot book">
+      <label class="file-button" for="book-file">Select BIN</label>
+      <input id="book-file" type="file" accept=".bin,application/octet-stream">
+      <div class="file-summary"><strong id="file-name">No book selected</strong><span id="file-size">Polyglot format · 16-byte records</span></div>
+      <div class="header-indicator" id="turn-indicator"><span>Turn</span><strong id="turn-label">White to move</strong></div>
+      <div class="header-indicator" id="position-indicator"><span>Variation</span><strong id="history-label" aria-live="polite">Position 0 / 0</strong></div>
+      <button id="cancel-scan" class="secondary" type="button" hidden>Cancel validation</button>
+      <output id="global-status" class="status status--idle" aria-live="polite">Waiting</output>
+    </section>
+    <div class="progress-wrap" id="progress-wrap" hidden><progress id="scan-progress" max="100" value="0"></progress><span id="progress-label">0%</span></div>
+
+    <section class="product-layout" aria-label="Book explorer">
+      <div class="board-column">
+        <div id="board-host" class="board-host" aria-label="Interactive chessboard"></div>
+        <div class="board-toolbar" aria-label="Variation navigation">
+          <div class="transport-controls" role="group" aria-label="Playback controls">
+            <button id="first-move" type="button" title="Go to the first position" aria-label="First position" disabled><span aria-hidden="true">⏮</span><span class="control-label">First</span></button>
+            <button id="previous-move" type="button" title="Go back one move" aria-label="Previous move" disabled><span aria-hidden="true">◀</span><span class="control-label">Previous</span></button>
+            <button id="play-pause" class="play-control" type="button" title="Play variation" aria-label="Play variation" aria-pressed="false" disabled><span id="play-icon" aria-hidden="true">▶</span><span id="play-label" class="control-label">Play</span></button>
+            <button id="next-move" type="button" title="Advance one move" aria-label="Next move" disabled><span aria-hidden="true">▶</span><span class="control-label">Next</span></button>
+            <button id="last-move" type="button" title="Go to the end of this variation" aria-label="Last position in variation" disabled><span aria-hidden="true">⏭</span><span class="control-label">Last</span></button>
+          </div>
+          <div class="board-tools">
+            <details class="advanced-settings">
+              <summary title="Playback settings" aria-label="Playback settings">⚙</summary>
+              <div class="advanced-settings__panel">
+                <label>Playback speed <select id="playback-speed" aria-label="Playback speed"><option value="400">Fast · 400 ms</option><option value="800" selected>Standard · 800 ms</option><option value="1200">Slow · 1200 ms</option></select></label>
+                <label>Maximum depth <input id="max-depth" type="number" min="1" max="512" value="128" aria-label="Maximum playback depth"></label>
+              </div>
+            </details>
+            <button id="flip-board" class="icon-button" type="button" title="Flip Board" aria-label="Flip Board">↻ Flip Board</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="workspace" aria-label="Book workspace">
+        <header class="workspace__head">
+          <div><p class="workspace-kicker">Current Book</p><h2 id="workspace-title">Explorer</h2></div>
+          <div class="tabs" role="tablist" aria-label="Views">
+            <button id="tab-explorer" role="tab" aria-selected="true" aria-controls="panel-explorer">Moves</button>
+            <button id="tab-validator" role="tab" aria-selected="false" aria-controls="panel-validator">Validation <span id="issue-count" class="count">0</span></button>
+          </div>
+        </header>
+
+        <div id="workspace-body" class="workspace__body">
+          <section id="panel-explorer" role="tabpanel" aria-labelledby="tab-explorer">
+            <form id="fen-form" class="fen-form">
+              <label for="fen-input">FEN Position</label>
+              <div><input id="fen-input" spellcheck="false" autocomplete="off"><button type="submit">Load</button></div>
+              <p id="fen-error" class="field-error" role="alert"></p>
+            </form>
+            <section id="book-lines" class="book-lines" aria-labelledby="book-lines-title">
+              <div class="book-lines__heading"><div><h3 id="book-lines-title">Book Lines</h3><p>Reconstructed variants from BIN positions and moves, not original PGN games.</p></div><span id="book-lines-count">0 loaded</span></div>
+              <div class="book-lines__controls" role="group" aria-label="Book line navigation">
+                <button id="previous-line" class="secondary" type="button" disabled>Previous Line</button>
+                <output id="book-line-position" aria-live="polite">No line selected</output>
+                <button id="next-line" class="secondary" type="button" disabled>Next Line</button>
+              </div>
+              <ol id="book-line-list" class="book-line-list" aria-label="Reconstructed book lines"></ol>
+              <button id="load-more-lines" class="secondary load-more-lines" type="button" hidden>Load more lines</button>
+              <p id="book-lines-status" class="book-lines__status" aria-live="polite">Select a sorted BIN book to reconstruct its first lines.</p>
+            </section>
+            <h3 class="current-position-heading">Moves at current position</h3>
+            <div class="position-summary"><span id="position-key">Key —</span><span id="alternative-count">0 alternatives</span></div>
+            <p id="selection-note" class="selection-note" aria-live="polite">Select a book to explore variations.</p>
+            <div id="empty-state" class="empty-state"><span aria-hidden="true">♟</span><h3>Select a BIN book</h3><p>Local validation runs before position queries are enabled.</p></div>
+            <ol id="move-list" class="move-list" aria-label="Book moves"></ol>
+          </section>
+
+          <section id="panel-validator" role="tabpanel" aria-labelledby="tab-validator" hidden>
+            <div class="validation-overview">
+              <div><span>Structural status</span><strong id="structure-status">Not verified</strong></div>
+              <div><span>Ordering</span><strong id="ordering-status">Not verified</strong></div>
+              <div><span>Records</span><strong id="record-count">—</strong></div>
+              <div><span>SHA-256</span><strong id="sha-status">Optional</strong></div>
+            </div>
+            <label class="check"><input id="full-sha" type="checkbox"> Calculate full SHA-256 during the next validation</label>
+            <div class="validator-actions"><button id="run-validation" type="button" disabled>Validate again</button><button id="download-report" class="secondary" type="button" disabled>Download JSON report</button></div>
+            <h3>Structural findings</h3><ul id="issue-list" class="issue-list"><li>Select a file to begin.</li></ul>
+            <h3>Contextual validation</h3><div id="context-status" class="context-box">Load a FEN to verify the key and contextual move legality.</div>
+          </section>
+        </div>
+
+        <footer class="workspace__foot"><span>Weights rank alternatives; they do not represent win probability or evaluation.</span></footer>
+      </section>
+    </section>
+  </main>
+  <dialog id="promotion-dialog"><form method="dialog"><h2>Choose promotion</h2><div><button value="q">♛ Queen</button><button value="r">♜ Rook</button><button value="b">♝ Bishop</button><button value="n">♞ Knight</button></div><button value="cancel" class="secondary">Cancel</button></form></dialog>
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>

@@ -37,7 +37,7 @@ test('CaissaPublicRouteInventory@1.4.0 is complete, unique, and ordered', () => 
   assert.equal(inventory.primaryNavigation[23].group, 'tools');
   assert.equal(inventory.primaryNavigation.find(item => item.id === 'gif-studio')?.canonicalPath, '/gif-maker');
   assert.equal(inventory.primaryNavigation.find(item => item.id === 'gif-studio')?.group, 'tools');
-  assert.equal(inventory.primaryNavigation[33].group, 'more');
+  assert.equal(inventory.primaryNavigation[34].group, 'more');
   assert.equal(inventory.primaryNavigation[38].group, 'social-footer');
   assert.equal(inventory.primaryNavigation.some(item => item.id === 'library'), false);
   assert.equal(inventory.primaryNavigation.find(item => item.id === 'world-champions')?.canonicalPath, '/game-library/champions');

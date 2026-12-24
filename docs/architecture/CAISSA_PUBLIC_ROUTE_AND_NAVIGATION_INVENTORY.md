@@ -16,13 +16,13 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 
 ## Calculated summary
 
-- Primary navigation entries: 40
-- Internal primary pages: 36
-- Public canonical routes not in primary navigation: 19
+- Primary navigation entries: 41
+- Internal primary pages: 37
+- Public canonical routes not in primary navigation: 22
 - External destinations: 4
 - Redirects: 34
 - Protected route families: 5
-- Total inventoried records: 98
+- Total inventoried records: 102
 
 ## Primary navigation
 
@@ -54,30 +54,34 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 | 24 | tools | Scanner | /scanner | internal-page | CaissaPrimaryNavigation |
 | 25 | tools | Cheater Insight | /cheater-insight | internal-page | CaissaPrimaryNavigation |
 | 26 | tools | Polyglot Tool | /tools/polyglot | internal-page | CaissaPrimaryNavigation |
-| 27 | tools | GIF Studio | /gif-maker | internal-page | CaissaPrimaryNavigation |
-| 28 | tools | Opening Database | /opening-database | internal-page | CaissaPrimaryNavigation |
-| 29 | tools | ECO Codes | /eco | internal-page | CaissaPrimaryNavigation |
-| 30 | tools | World Champions | /game-library/champions | internal-page | CaissaPrimaryNavigation |
-| 31 | tools | History | /history | internal-page | CaissaPrimaryNavigation |
-| 32 | tools | DOS Chess | /dos-chess | internal-page | CaissaPrimaryNavigation |
-| 33 | tools | Downloads | /downloads | internal-page | CaissaPrimaryNavigation |
-| 34 | more | Blog | /blog | internal-page | CaissaPrimaryNavigation |
-| 35 | more | Help | /help | internal-page | CaissaPrimaryNavigation |
-| 36 | more | About | /about | internal-page | CaissaPrimaryNavigation |
-| 37 | more | Share an Idea / Contact & Feedback | mailto:tvlavin1978@gmail.com?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%5B%20%5D%20Feature%20Request%0A%5B%20%5D%20Improvement%20Suggestion%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A | external-destination | CaissaPrimaryNavigation |
-| 38 | social-footer | Facebook | https://www.facebook.com/CaissaChessOrg/ | external-destination | CaissaPrimaryNavigation |
-| 39 | social-footer | CAISSA Chess YouTube | https://www.youtube.com/@CaissaChessOrg | external-destination | CaissaPrimaryNavigation |
-| 40 | social-footer | CAISSA Discord | https://discord.gg/TM7GJPUVfr | external-destination | CaissaPrimaryNavigation |
+| 27 | tools | Polyglot Reader | /tools/polyglot-reader | internal-page | CaissaPrimaryNavigation |
+| 28 | tools | GIF Studio | /gif-maker | internal-page | CaissaPrimaryNavigation |
+| 29 | tools | Opening Database | /opening-database | internal-page | CaissaPrimaryNavigation |
+| 30 | tools | ECO Codes | /eco | internal-page | CaissaPrimaryNavigation |
+| 31 | tools | World Champions | /game-library/champions | internal-page | CaissaPrimaryNavigation |
+| 32 | tools | History | /history | internal-page | CaissaPrimaryNavigation |
+| 33 | tools | DOS Chess | /dos-chess | internal-page | CaissaPrimaryNavigation |
+| 34 | tools | Downloads | /downloads | internal-page | CaissaPrimaryNavigation |
+| 35 | more | Blog | /blog | internal-page | CaissaPrimaryNavigation |
+| 36 | more | Help | /help | internal-page | CaissaPrimaryNavigation |
+| 37 | more | About | /about | internal-page | CaissaPrimaryNavigation |
+| 38 | more | Share an Idea / Contact & Feedback | mailto:tvlavin1978@gmail.com?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%5B%20%5D%20Feature%20Request%0A%5B%20%5D%20Improvement%20Suggestion%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A | external-destination | CaissaPrimaryNavigation |
+| 39 | social-footer | Facebook | https://www.facebook.com/CaissaChessOrg/ | external-destination | CaissaPrimaryNavigation |
+| 40 | social-footer | CAISSA Chess YouTube | https://www.youtube.com/@CaissaChessOrg | external-destination | CaissaPrimaryNavigation |
+| 41 | social-footer | CAISSA Discord | https://discord.gg/TM7GJPUVfr | external-destination | CaissaPrimaryNavigation |
 
 ## Public canonical routes outside primary navigation
 
 | Label | Canonical path | Owner | Status |
 | --- | --- | --- | --- |
 | CAISSA Home | / | home.html, vercel.json and server.js | public |
+| Ajedrez Rapido Vs Blitz | /blog/ajedrez-rapido-vs-blitz | public/sitemap.xml | public |
+| Alphazero Deepmind Stockfish Leela Chess Zero | /blog/alphazero-deepmind-stockfish-leela-chess-zero | public/sitemap.xml | public |
 | Caissa Chess Online Community | /blog/caissa-chess-online-community | public/sitemap.xml | public |
 | Caissa Opening Explorer Free Chess Analysis | /blog/caissa-opening-explorer-free-chess-analysis | public/sitemap.xml | public |
 | Caissa Polyglot Book Creator V031 | /blog/caissa-polyglot-book-creator-v031 | public/sitemap.xml | public |
 | Caissa Scanner Image To Chess Analysis | /blog/caissa-scanner-image-to-chess-analysis | public/sitemap.xml | public |
+| El Peso De La Corona Ajedrez | /blog/el-peso-de-la-corona-ajedrez | public/sitemap.xml | public |
 | What Is A Polyglot Opening Book | /blog/what-is-a-polyglot-opening-book | public/sitemap.xml | public |
 | Who Is Caissa Goddess Of Chess | /blog/who-is-caissa-goddess-of-chess | public/sitemap.xml | public |
 | Yahoo Chess Spirit Caissa Classic | /blog/yahoo-chess-spirit-caissa-classic | public/sitemap.xml | public |

@@ -11,6 +11,8 @@ export const DEFAULT_POLYGLOT_OPTIONS = Object.freeze({
 export const MAX_GAME_TEXT_BYTES = 8 * 1024 * 1024;
 const MAX_WEIGHT = 65535;
 const ESTIMATED_RECORD_BYTES = 112;
+// Polyglot hashes the EP file for a pseudo-legal capture, even if the pawn is pinned.
+const POLYGLOT_FEN_OPTIONS = Object.freeze({ forceEnpassantSquare: true });
 const PROMOTION_MAP = Object.freeze({ n: 1, b: 2, r: 3, q: 4 });
 const PIECE_INDEX = Object.freeze({
     p: 0, P: 1,
@@ -82,13 +84,15 @@ export function polyglotKeyFromFen(fen) {
 }
 
 export function encodePolyglotMove(move) {
-    let from = move.from;
+    const from = move.from;
     let to = move.to;
 
-    if (from === 'e1' && to === 'g1') to = 'h1';
-    if (from === 'e1' && to === 'c1') to = 'a1';
-    if (from === 'e8' && to === 'g8') to = 'h8';
-    if (from === 'e8' && to === 'c8') to = 'a8';
+    // Polyglot stores castling as king-to-rook. Coordinates alone also match ordinary moves.
+    if (move.isKingsideCastle?.()) {
+        to = 'h' + from[1];
+    } else if (move.isQueensideCastle?.()) {
+        to = 'a' + from[1];
+    }
 
     const promotion = PROMOTION_MAP[move.promotion] || 0;
     return squareToIndex(to) | (squareToIndex(from) << 6) | (promotion << 12);
@@ -136,7 +140,7 @@ export class PolyglotBookBuilder {
             while (parsed.undo()) {
                 // Rewind to the actual PGN starting position, including valid FEN starts.
             }
-            const replay = new Chess(parsed.fen());
+            const replay = new Chess(parsed.fen(POLYGLOT_FEN_OPTIONS));
             const limit = Math.min(this.options.maxPly, moves.length);
             this.summary.gamesParsed += 1;
             countedAsParsed = true;
@@ -147,7 +151,7 @@ export class PolyglotBookBuilder {
                 const move = moves[index];
                 const turn = replay.turn();
                 if (shouldIncludeSide(turn, this.options.side)) {
-                    this.addRecord(polyglotKeyFromFen(replay.fen()), encodePolyglotMove(move));
+                    this.addRecord(polyglotKeyFromFen(replay.fen(POLYGLOT_FEN_OPTIONS)), encodePolyglotMove(move));
                     this.summary.movesUsed += 1;
                 }
 

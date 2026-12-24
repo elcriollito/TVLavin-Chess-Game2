@@ -51,6 +51,7 @@
             { id: 'scanner', label: 'Scanner', allToolsLabel: 'CAISSA Scanner', icon: 'fas fa-camera', route: '/scanner', statusLabel: 'Public Beta', description: 'Scan chess positions from screenshots, websites, broadcasts, and photos of 2D boards.' },
             { id: 'cheater-insight', label: 'Cheater Insight', icon: 'fas fa-user-shield', section: 'cheater-insight', route: '/cheater-insight', canonicalNavigation: true },
             { id: 'polyglot', label: 'Polyglot Tool', icon: 'fas fa-book-open', route: '/tools/polyglot', externalIndicator: true },
+            { id: 'polyglot-reader', label: 'Polyglot Reader', icon: 'fas fa-book-open-reader', route: '/tools/polyglot-reader', externalIndicator: true },
             { id: 'gif-studio', label: 'GIF Studio', icon: 'fas fa-film', route: '/gif-maker' },
             { id: 'opening-database', label: 'Opening Database', icon: 'fas fa-chess-board', route: '/opening-database' },
             { id: 'eco', label: 'ECO Codes', icon: 'fas fa-book', route: '/eco' },

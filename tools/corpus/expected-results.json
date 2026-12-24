@@ -1,0 +1,270 @@
+{
+  "schema": "caissa-polyglot-independent-corpus/v1",
+  "generator": "python-chess plus direct big-endian struct fixtures",
+  "record_layout": ">QHHI",
+  "record_bytes": 16,
+  "independence": "No CAISSA Creator modules imported.",
+  "files": [
+    {
+      "file": "valid_special_moves.bin",
+      "bytes": 64,
+      "records_floor": 4,
+      "sha256": "4e856a658d487496ca19cee97be6bdb60208b4103a8ce6aa7008fd71de6a68f5",
+      "classification": "valid",
+      "expected": {
+        "structural": "PASS",
+        "position_validation": "PASS",
+        "positions": [
+          {
+            "fen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+            "uci": "e1g1",
+            "key_hex": "fda239cc692a6053",
+            "raw_move": 263,
+            "weight": 1,
+            "learn": 0,
+            "is_castling": true,
+            "is_en_passant": false,
+            "promotion": null,
+            "label": "real_castling"
+          },
+          {
+            "fen": "7k/8/8/8/8/8/8/K3R3 w - - 0 1",
+            "uci": "e1g1",
+            "key_hex": "e44b7f60167a2a65",
+            "raw_move": 262,
+            "weight": 1,
+            "learn": 0,
+            "is_castling": false,
+            "is_en_passant": false,
+            "promotion": null,
+            "label": "ordinary_castling_coordinates"
+          },
+          {
+            "fen": "k7/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+            "uci": "e5d6",
+            "key_hex": "83ef67d5a176aa0b",
+            "raw_move": 2347,
+            "weight": 1,
+            "learn": 0,
+            "is_castling": false,
+            "is_en_passant": true,
+            "promotion": null,
+            "label": "en_passant"
+          },
+          {
+            "fen": "7k/P7/8/8/8/8/8/4K3 w - - 0 1",
+            "uci": "a7a8q",
+            "key_hex": "0b81def5b86b29e8",
+            "raw_move": 19512,
+            "weight": 1,
+            "learn": 0,
+            "is_castling": false,
+            "is_en_passant": false,
+            "promotion": "queen",
+            "label": "promotion"
+          }
+        ]
+      }
+    },
+    {
+      "file": "valid_initial_alternatives.bin",
+      "bytes": 48,
+      "records_floor": 3,
+      "sha256": "de715dcb161a0431f5c7e6dc666acea269f184e1dbd2ea4e5420138f73246f99",
+      "classification": "valid",
+      "expected": {
+        "structural": "PASS",
+        "position_validation": "PASS",
+        "positions": [
+          {
+            "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "uci": "e2e4",
+            "key_hex": "463b96181691fc9c",
+            "raw_move": 796,
+            "weight": 100,
+            "learn": 0,
+            "is_castling": false,
+            "is_en_passant": false,
+            "promotion": null
+          },
+          {
+            "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "uci": "d2d4",
+            "key_hex": "463b96181691fc9c",
+            "raw_move": 731,
+            "weight": 50,
+            "learn": 0,
+            "is_castling": false,
+            "is_en_passant": false,
+            "promotion": null
+          },
+          {
+            "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "uci": "c2c4",
+            "key_hex": "463b96181691fc9c",
+            "raw_move": 666,
+            "weight": 25,
+            "learn": 0,
+            "is_castling": false,
+            "is_en_passant": false,
+            "promotion": null
+          }
+        ]
+      }
+    },
+    {
+      "file": "valid_opaque_key.bin",
+      "bytes": 16,
+      "records_floor": 1,
+      "sha256": "aec68fb5d29c69c70419a28d87af064172db3004f625907ab444b970d16503e6",
+      "classification": "valid_with_external_context_required",
+      "expected": {
+        "structural": "PASS",
+        "position_validation": "UNKNOWN",
+        "reason": "A 64-bit key is not reversible to a board position."
+      }
+    },
+    {
+      "file": "duplicate_exact.bin",
+      "bytes": 32,
+      "records_floor": 2,
+      "sha256": "3aefc392ccc75984b745280f38b9b996d50a360c045a86685db4a4ae445217cd",
+      "classification": "invalid_or_warning_by_policy",
+      "expected": {
+        "structural": "WARNING",
+        "issues": [
+          "DUPLICATE_EXACT"
+        ],
+        "duplicate_count": 1
+      }
+    },
+    {
+      "file": "duplicate_conflicting.bin",
+      "bytes": 32,
+      "records_floor": 2,
+      "sha256": "7bd932bea944d78b6367dee379c84febb5aed9a0216d8caf802f8290d7a309e8",
+      "classification": "invalid_or_warning_by_policy",
+      "expected": {
+        "structural": "WARNING",
+        "issues": [
+          "DUPLICATE_KEY_MOVE_CONFLICT"
+        ],
+        "duplicate_count": 1
+      }
+    },
+    {
+      "file": "truncated_15_bytes.bin",
+      "bytes": 15,
+      "records_floor": 0,
+      "sha256": "74243d6bc06e3f1ce31eac3c9338141c6314931c34447051e02077254cc25e37",
+      "classification": "invalid",
+      "expected": {
+        "structural": "FAIL",
+        "issues": [
+          "FILE_SIZE_NOT_MULTIPLE_OF_16"
+        ],
+        "trailing_bytes": 15
+      }
+    },
+    {
+      "file": "truncated_tail.bin",
+      "bytes": 39,
+      "records_floor": 2,
+      "sha256": "25b242cd69ff7937f38ef5675906e8a419f4bec54840579bade1001f2f82994d",
+      "classification": "invalid",
+      "expected": {
+        "structural": "FAIL",
+        "issues": [
+          "FILE_SIZE_NOT_MULTIPLE_OF_16"
+        ],
+        "trailing_bytes": 7
+      }
+    },
+    {
+      "file": "unsorted_keys.bin",
+      "bytes": 32,
+      "records_floor": 2,
+      "sha256": "e97e8ad0a78adf74a3c44ce0bde9d0c7341df581dd0985c7434d600c71e38372",
+      "classification": "invalid",
+      "expected": {
+        "structural": "FAIL",
+        "issues": [
+          "KEY_ORDER_DESCENT"
+        ],
+        "first_bad_record": 1
+      }
+    },
+    {
+      "file": "weight_and_learn_extremes.bin",
+      "bytes": 32,
+      "records_floor": 2,
+      "sha256": "4838451251353afb6520193b1bced2b600f9c31f376ec20d9ccf4f20daa264d9",
+      "classification": "valid_with_warnings",
+      "expected": {
+        "structural": "PASS",
+        "issues": [
+          "ZERO_WEIGHT_ENTRY"
+        ],
+        "notes": [
+          "weight 65535 and learn 0xffffffff are representable; learn semantics are producer-defined"
+        ]
+      }
+    },
+    {
+      "file": "reserved_move_bit.bin",
+      "bytes": 16,
+      "records_floor": 1,
+      "sha256": "ec3bd38e936dc5014833798fa48e0155fb30b57fcbbdbd1cee86bdb2a414ec58",
+      "classification": "invalid",
+      "expected": {
+        "structural": "FAIL",
+        "issues": [
+          "MOVE_RESERVED_BIT_15_SET"
+        ]
+      }
+    },
+    {
+      "file": "invalid_promotion_code.bin",
+      "bytes": 16,
+      "records_floor": 1,
+      "sha256": "507c20a45f92b4add481c30b8cf370e201dac14059c0604cb124cae38c2ffd60",
+      "classification": "invalid",
+      "expected": {
+        "structural": "FAIL",
+        "issues": [
+          "INVALID_PROMOTION_CODE"
+        ],
+        "promotion_code": 7
+      }
+    },
+    {
+      "file": "null_move.bin",
+      "bytes": 16,
+      "records_floor": 1,
+      "sha256": "802d76f9a9fceb55ce1fe87dd2fcb944eca39e38fff31161d599ca6e99ccabe9",
+      "classification": "valid_with_warnings",
+      "expected": {
+        "structural": "PASS",
+        "issues": [
+          "NULL_MOVE_SHOULD_BE_IGNORED"
+        ]
+      }
+    },
+    {
+      "file": "large_sorted_16m.bin",
+      "bytes": 16777216,
+      "records_floor": 1048576,
+      "sha256": "62b45035505934ffa55853145c7592a49270c9e279a0d165956a13e5d408dd01",
+      "classification": "structural_performance_only",
+      "expected": {
+        "structural": "PASS",
+        "position_validation": "NOT_APPLICABLE",
+        "query": {
+          "key_hex": "00000000000f4240",
+          "record_index": 1000000
+        },
+        "memory_contract": "scan and query without retaining the full payload in RAM"
+      }
+    }
+  ]
+}

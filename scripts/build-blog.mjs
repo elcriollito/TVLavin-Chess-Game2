@@ -28,7 +28,7 @@ const renderInline = value => {
   return output + escape(source.slice(cursor));
 };
 const isoDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
-const displayDate = value => new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+const displayDate = (value, language = 'en') => new Intl.DateTimeFormat(language === 'es' ? 'es' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
 
 function validate() {
   const slugs = new Set();
@@ -38,6 +38,7 @@ function validate() {
     }
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(article.slug)) throw new Error(`Invalid slug: ${article.slug}`);
     if (slugs.has(article.slug)) throw new Error(`Duplicate slug: ${article.slug}`);
+    if (Object.hasOwn(article, 'language') && !['en', 'es'].includes(article.language)) throw new Error(`Invalid language: ${article.slug}`);
     if (article.author !== 'CAISSA Chess Editorial') throw new Error(`Invalid author: ${article.slug}`);
     if (!isoDate(article.publishedDate) || article.modifiedDate && !isoDate(article.modifiedDate)) throw new Error(`Invalid date: ${article.slug}`);
     if (!Array.isArray(article.body) || article.body.length < 3) throw new Error(`Article body is too thin: ${article.slug}`);
@@ -48,10 +49,10 @@ function validate() {
 }
 
 function articleCard(article, featured = false) {
-  return `<article class="blog-card${featured ? ' blog-card-featured' : ''}">
+  return `<article class="blog-card${featured ? ' blog-card-featured' : ''}"${article.language ? ` lang="${escape(article.language)}"` : ''}>
     <img src="${escape(article.featuredImage)}" alt="${escape(article.featuredImageAlt)}" width="${article.featuredImageWidth}" height="${article.featuredImageHeight}" loading="${featured ? 'eager' : 'lazy'}" decoding="async">
     <div class="blog-card-copy">
-      <p class="blog-card-meta"><span>${escape(article.category)}</span> · <time datetime="${article.publishedDate}">${displayDate(article.publishedDate)}</time></p>
+      <p class="blog-card-meta"><span>${escape(article.category)}</span> · <time datetime="${article.publishedDate}">${displayDate(article.publishedDate, article.language)}</time></p>
       <h3><a href="/blog/${article.slug}">${escape(article.title)}</a></h3>
       <p>${escape(article.excerpt)}</p>
     </div>
@@ -73,6 +74,8 @@ function renderIndex() {
 }
 
 function renderArticle(article, { preview = false } = {}) {
+  const language = article.language || 'en';
+  const es = language === 'es';
   const canonical = `${origin}/blog/${article.slug}`;
   const related = article.relatedArticleSlugs.map(slug => published.find(candidate => candidate.slug === slug)).filter(Boolean);
   const introduction = (article.introduction || []).map(paragraph => `<p>${renderInline(paragraph)}</p>`).join('');
@@ -83,12 +86,13 @@ function renderArticle(article, { preview = false } = {}) {
     return `<section><h2>${escape(section.heading)}</h2>${section.subheading ? `<h3>${escape(section.subheading)}</h3>` : ''}${section.paragraphs.map(paragraph => `<p>${renderInline(paragraph)}</p>`).join('')}${orderedList}</section>`;
   }).join('');
   const modified = article.modifiedDate
-    ? `<span>Last updated <time datetime="${article.modifiedDate}">${displayDate(article.modifiedDate)}</time></span>` : '';
+    ? `<span>${es ? 'Última actualización' : 'Last updated'} <time datetime="${article.modifiedDate}">${displayDate(article.modifiedDate, language)}</time></span>` : '';
   const relatedHtml = related.length ? `<section class="blog-related"><h2>Related articles</h2><ul>${related.map(item => `<li><a href="/blog/${item.slug}">${escape(item.title)}</a></li>`).join('')}</ul></section>` : '';
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'BlogPosting', headline: article.title,
     description: article.description, image: `${origin}${article.featuredImage}`, datePublished: article.publishedDate,
     dateModified: article.modifiedDate || article.publishedDate, mainEntityOfPage: canonical,
+    ...(article.language ? { inLanguage: language } : {}),
     articleSection: article.category, keywords: article.tags.join(', '),
     author: { '@type': 'Organization', name: article.author },
     publisher: { '@type': 'Organization', name: 'CAISSA Chess', url: `${origin}/` }
@@ -104,18 +108,18 @@ function renderArticle(article, { preview = false } = {}) {
     ? `<aside class="blog-cta"><h2>${escape(article.ctaHeading)}</h2><p>${renderInline(article.ctaText)}</p><a class="blog-cta-button" href="${escape(article.relatedCaissaRoute)}">${escape(article.ctaLabel)}</a></aside>`
     : `<aside class="blog-cta"><h2>Continue with CAISSA Chess</h2><p>Learn more <a href="${escape(article.relatedCaissaRoute)}">about CAISSA Chess</a>, or put your own ideas into practice over the board.</p><a class="blog-cta-button" href="${origin}/">Explore CAISSA Chess</a></aside>`;
   const featuredImageClass = article.featuredImageClass ? ` class="${escape(article.featuredImageClass)}"` : '';
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  const html = `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${preview ? '[DRAFT] ' : ''}${escape(article.seoTitle)}</title><meta name="description" content="${escape(article.description)}"><meta name="author" content="${escape(article.author)}"><meta name="robots" content="${preview ? 'noindex, nofollow, noarchive' : 'index, follow'}"><link rel="canonical" href="${canonical}">
-  <meta property="og:type" content="article"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${escape(article.title)}"><meta property="og:description" content="${escape(article.description)}"><meta property="og:image" content="${origin}${escape(article.featuredImage)}"><meta property="og:image:alt" content="${escape(article.featuredImageAlt)}">
+  ${es ? '<meta property="og:locale" content="es_US">' : ''}<meta property="og:type" content="article"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${escape(article.title)}"><meta property="og:description" content="${escape(article.description)}"><meta property="og:image" content="${origin}${escape(article.featuredImage)}"><meta property="og:image:alt" content="${escape(article.featuredImageAlt)}">
   <meta property="article:published_time" content="${article.publishedDate}"><meta property="article:modified_time" content="${article.modifiedDate || article.publishedDate}"><meta property="article:section" content="${escape(article.category)}">${article.tags.map(tag => `<meta property="article:tag" content="${escape(tag)}">`).join('')}
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(article.title)}"><meta name="twitter:description" content="${escape(article.description)}"><meta name="twitter:image" content="${origin}${escape(article.featuredImage)}">
   <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/styles.css?v=2.0.16"><link rel="stylesheet" href="/css/caissa-standalone-sidebar.css?v=1.0.1"><link rel="stylesheet" href="/css/blog.css?v=1.0.0"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
   <script type="application/ld+json">${JSON.stringify(jsonLd)}</script><script type="application/ld+json">${JSON.stringify(breadcrumbs)}</script><script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script></head>
   <body>${preview ? '<div style="position:sticky;top:0;z-index:1000;padding:.65rem 1rem;background:#8a4b08;color:#fff;text-align:center;font:700 .85rem/1.2 system-ui,sans-serif;letter-spacing:.08em">EDITORIAL DRAFT — NOT PUBLISHED</div>' : ''}<div class="caissa-standalone-layout"><div data-caissa-standalone-sidebar data-active="blog"></div><main class="blog-shell blog-article-shell">
-  <nav class="blog-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">CAISSA Chess</a></li><li><a href="/blog">Blog</a></li><li aria-current="page">${escape(article.title)}</li></ol></nav>
-  <article><header class="blog-article-header"><p class="blog-kicker">${escape(article.category)}</p><h1>${escape(article.title)}</h1><p class="blog-deck">${escape(article.excerpt)}</p><div class="blog-byline"><span>By ${escape(article.author)}</span><span>Published <time datetime="${article.publishedDate}">${displayDate(article.publishedDate)}</time></span>${modified}</div><img${featuredImageClass} src="${escape(article.featuredImage)}" alt="${escape(article.featuredImageAlt)}" width="${article.featuredImageWidth}" height="${article.featuredImageHeight}" decoding="async"></header>
+  <nav class="blog-breadcrumbs" aria-label="${es ? 'Ruta de navegación' : 'Breadcrumb'}"><ol><li><a href="/">CAISSA Chess</a></li><li><a href="/blog">Blog</a></li><li aria-current="page">${escape(article.title)}</li></ol></nav>
+  <article${article.language ? ` lang="${language}"` : ''}><header class="blog-article-header"><p class="blog-kicker">${escape(article.category)}</p><h1>${escape(article.title)}</h1><p class="blog-deck">${escape(article.excerpt)}</p><div class="blog-byline"><span>${es ? 'Por' : 'By'} ${escape(article.author)}</span><span>${es ? 'Publicado el' : 'Published'} <time datetime="${article.publishedDate}">${displayDate(article.publishedDate, language)}</time></span>${modified}</div><img${featuredImageClass} src="${escape(article.featuredImage)}" alt="${escape(article.featuredImageAlt)}" width="${article.featuredImageWidth}" height="${article.featuredImageHeight}" decoding="async"></header>
   <div class="blog-prose">${introduction}${sections}${cta}${relatedHtml}</div></article>
-  <footer class="blog-footer"><p>&copy; 2026 CAISSA Chess.</p><p><a href="/blog">Back to the blog</a></p></footer></main></div><script src="/js/caissa-i18n.js?v=1.0.0"></script><script src="/js/caissa-primary-navigation.js?v=1.22.0"></script><script src="/js/caissa-standalone-sidebar.js?v=1.1.0"></script></body></html>`;
+  <footer class="blog-footer"><p>&copy; 2026 CAISSA Chess.</p><p><a href="/blog">${es ? 'Volver al blog' : 'Back to the blog'}</a></p></footer></main></div><script src="/js/caissa-i18n.js?v=1.0.0"></script><script src="/js/caissa-primary-navigation.js?v=1.22.0"></script><script src="/js/caissa-standalone-sidebar.js?v=1.1.0"></script></body></html>`;
   const directory = preview
     ? path.join(root, 'docs', 'editorial-previews', article.slug)
     : path.join(root, 'blog', article.slug);
@@ -124,9 +128,11 @@ function renderArticle(article, { preview = false } = {}) {
 }
 
 function updateSitemap() {
-  let xml = read('public/sitemap.xml').replace(/\n?\s*<!-- BLOG_ARTICLES_START -->[\s\S]*?<!-- BLOG_ARTICLES_END -->/g, '');
+  const source = read('public/sitemap.xml');
+  const blockPattern = /  <!-- BLOG_ARTICLES_START -->[\s\S]*?<!-- BLOG_ARTICLES_END -->/;
   const entries = published.map(article => `  <url><loc>${origin}/blog/${article.slug}</loc><lastmod>${article.modifiedDate || article.publishedDate}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`).join('\n');
-  xml = xml.replace('</urlset>', `  <!-- BLOG_ARTICLES_START -->\n${entries}\n  <!-- BLOG_ARTICLES_END -->\n</urlset>`);
+  const block = `  <!-- BLOG_ARTICLES_START -->\n${entries}\n  <!-- BLOG_ARTICLES_END -->`;
+  const xml = blockPattern.test(source) ? source.replace(blockPattern, block) : source.replace('</urlset>', `${block}\n</urlset>`);
   write('public/sitemap.xml', xml);
 }
 
