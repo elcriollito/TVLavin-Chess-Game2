@@ -6459,11 +6459,16 @@ function setupInsightModal() {
     });
 
     // Analyze button handler
-    let recentLocalImport = null;
-    const invalidateLocalImport = () => { recentLocalImport = null; };
+    // Only keep digests and receipts for this owner's active workspace.
+    let imports = new Map(), importOwner = null, pendingImport = null;
+    const paidProfiles = new WeakMap();
+    const invalidateLocalImport = () => {
+        imports = new Map();
+        importOwner = pendingImport = null;
+    };
     modal.addEventListener('insight-workspace-reset', invalidateLocalImport);
     if (typeof window !== 'undefined') window.addEventListener?.('caissa-auth-change', event => {
-        if (!event.detail?.isSignedIn || recentLocalImport?.owner !== event.detail?.userId) invalidateLocalImport();
+        if (!event.detail?.isSignedIn || importOwner !== event.detail?.userId) invalidateLocalImport();
     });
     analyzeBtn.addEventListener('click', async () => {
         if (typeof CAISSA_ACCESS === 'undefined' || !CAISSA_ACCESS.requireSignIn('insight')) return;
@@ -6490,29 +6495,49 @@ function setupInsightModal() {
 
             const owner = window.CAISSA_AUTH?.userId;
             if (!owner) return;
-            // Retain the same ID after a lost response. Never persist PGN text in storage.
-            if (recentLocalImport?.owner !== owner || recentLocalImport.text !== pgnText) {
-                recentLocalImport = { owner, text: pgnText, id: crypto.randomUUID() };
+            if (importOwner !== owner) invalidateLocalImport();
+            importOwner = owner;
+            if (pendingImport) {
+                showNotification('Waiting for credit confirmation.');
+                return;
             }
-            const submitted = recentLocalImport;
-            if (submitted.pending || submitted.accepted) return;
-            submitted.pending = true;
+            const scope = imports, epoch = insightEpoch;
+            const current = () => scope === imports && window.CAISSA_AUTH?.userId === owner && insightEpoch === epoch;
+            pendingImport = scope;
+            let submitted;
             try {
-                const accepted = await CAISSA_ACCESS.consumeInsightOperation(owner, submitted.id);
-                if (!accepted || recentLocalImport !== submitted || window.CAISSA_AUTH?.userId !== owner) return;
-                submitted.accepted = true;
+                const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pgnText));
+                if (!current()) return;
+                const key = new Uint8Array(digest).join(',');
+                submitted = scope.get(key);
+                if (!submitted) {
+                    submitted = { id: crypto.randomUUID() };
+                    scope.set(key, submitted);
+                }
+                if (!submitted.accepted) {
+                    const accepted = await CAISSA_ACCESS.consumeInsightOperation(owner, submitted.id);
+                    if (!accepted || !current()) return;
+                    submitted.accepted = true;
+                }
+                // Reopen the same paid dataset or change player without another debit.
+                // Preserve a report when the active dataset and player are unchanged.
+                if (paidProfiles.get(insightProfile) === submitted && insightProfile.subject?.username === parsedData.subject?.username) {
+                    displayInsightResults(insightProfile);
+                    return;
+                }
             } catch {
-                if (recentLocalImport === submitted && window.CAISSA_AUTH?.userId === owner) {
+                if (current()) {
                     showErrorNotification('Credit confirmation unavailable. Retry this import.');
                 }
                 return;
             } finally {
-                submitted.pending = false;
+                if (pendingImport === scope) pendingImport = null;
             }
 
             // Save to profile
             insightProfile = parsedData;
             saveInsightProfile(parsedData);
+            paidProfiles.set(parsedData, submitted);
 
             // Display results
             displayInsightResults(parsedData);

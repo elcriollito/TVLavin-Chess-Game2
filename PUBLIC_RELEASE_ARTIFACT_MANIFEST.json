@@ -752,7 +752,7 @@
     },
     {
       "path": "api/credits/consume.js",
-      "sha256": "9ef12c20ee77cc9ad00d3207a8dc9b7488af6068fc94a69ccc222270bfad04a7"
+      "sha256": "3d41e35ba12733368986e530ed2a8eb509461cd6cf09d79f31e6db8f8f5c04da"
     },
     {
       "path": "api/cron/chronicles-s003.js",
@@ -1032,7 +1032,7 @@
     },
     {
       "path": "app.js",
-      "sha256": "39bad8231624e9b86a7cf4266d89b869260ab39b5e6a99ba045132b64f23316d"
+      "sha256": "f71f2fec16d19a3298450c0fc51c80d6fe36a3d1128bed6e0d55fb3586dd2bac"
     },
     {
       "path": "apple-touch-icon.png",
@@ -2116,7 +2116,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "68cfb4b0b02e4e353ce5b051492e106bba96a1a1217430b65fd27c774c99ad16"
+      "sha256": "aada0d799c450a17629658f8fea638d2e74f69df16d3d4418b1e280b507d9922"
     },
     {
       "path": "integrations/chessbase-pgn-replayer.html",
@@ -2232,7 +2232,7 @@
     },
     {
       "path": "js/caissa-access.js",
-      "sha256": "3e291174b153f0cf27216b8cd3d3870b6ab1d739b0c49f72348727a2c8d57097"
+      "sha256": "82f1bbc0cbf89bc2712197d17a479df8a9c9a1f30ee61bfd3af7e77b5ef9414e"
     },
     {
       "path": "js/caissa-arena.js",

@@ -44,6 +44,7 @@
     let _lastSyncUserId = null;
     let _lastSyncFailedAt = 0;
     let _syncWarningShown = false;
+    let walletRevision = 0;
 
     // ========================================
     // BACKEND API HELPERS
@@ -119,9 +120,12 @@
     async function _fetchWallet() {
         const auth = window.CAISSA_AUTH || {};
         if (!auth.isSignedIn || !auth.userId) return;
+        const owner = auth.userId, revision = walletRevision;
+        const current = () => revision === walletRevision &&
+            window.CAISSA_AUTH?.isSignedIn && window.CAISSA_AUTH.userId === owner;
 
         const headers = await _getAuthHeaders();
-        if (!headers) return;
+        if (!headers || !current()) return;
 
         try {
             const resp = await fetch('/api/wallet', {
@@ -131,6 +135,7 @@
 
             if (resp.ok) {
                 const data = await resp.json();
+                if (!current()) return;
                 _backendAvailable = true;
 
                 // Update local cache
@@ -379,7 +384,7 @@
         },
 
         /**
-         * Force refresh wallet from backend
+         * Wait for the owner-bound receipt before notifying the wallet UI.
          */
         async consumeInsightOperation(owner, operationId) {
             const current = () => owner && window.CAISSA_AUTH?.isSignedIn &&
@@ -389,7 +394,8 @@
             if (!headers || !current()) return false;
             const response = await fetch('/api/credits/consume', {
                 method: 'POST', headers,
-                body: JSON.stringify({ feature: 'insight', operationId })
+                // A rolled-back handler must reject this request before charging.
+                body: JSON.stringify({ feature: 'insight_v2', operationId })
             });
             if (!current()) return false;
             if (response.status === 402) {
@@ -403,7 +409,8 @@
                 !Number.isSafeInteger(result.credits) || result.credits < 0) {
                 throw new Error('INSIGHT_DEBIT_UNCONFIRMED');
             }
-            _updateWalletSilent({ credits: result.credits });
+            walletRevision++;
+            _updateWallet({ credits: result.credits });
             return true;
         },
 
@@ -613,6 +620,7 @@
     // ========================================
 
     window.addEventListener('caissa-auth-change', async function(e) {
+        walletRevision++;
         if (e.detail && e.detail.isSignedIn && e.detail.userId) {
             // Ensure local wallet exists
             getWallet();

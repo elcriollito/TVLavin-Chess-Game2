@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { randomUUID } from 'node:crypto';
+import { webcrypto } from 'node:crypto';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 const source = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const setup = source.slice(source.indexOf('function setupInsightModal() {'), source.indexOf('// ===== PERFORMANCE MONITORING ====='));
 const clearSetup = source.slice(source.indexOf('function setupClearInsightHandlers() {'), source.indexOf('// Start Fresh only clears'));
@@ -20,7 +21,8 @@ function harness() {
     const tabs = ['online', 'local'].map(name => { const tab = node(name); tab.dataset.tab = name; return tab; });
     node('insightModal').querySelectorAll = () => [node('close')];
     let fetches = 0; const errors = [], dismissed = [];
-    const context = vm.createContext({crypto: {randomUUID}, document: {getElementById: node, querySelectorAll: () => tabs}, console: {log(){},warn(){},error(){}},
+    const context = vm.createContext({crypto: webcrypto, TextEncoder, insightEpoch: 0, insightProfile: null,
+        document: {getElementById: node, querySelectorAll: () => tabs}, console: {log(){},warn(){},error(){}},
         showErrorNotification: message => errors.push(message), hideModal: id => dismissed.push(id),
         GameSourceService: {async fetchFromLichess() {fetches++;return [];}}});
     vm.runInContext(setup, context);
@@ -140,13 +142,19 @@ test('Insight retries reuse the unresolved operation and never render across res
     const input = h.node('insightPgnInput');
     input.value = '1. d4 *';
     const run = () => h.node('insightAnalyzeBtn').fire('click');
+    async function waitForRequest(count) {
+        for (let i = 0; i < 1000 && received.length < count; i++) await nextTurn();
+        assert.equal(received.length, count);
+    }
     const first = run();
     await run();
+    await waitForRequest(1);
     assert.equal(received.length, 1);
     resolvers[0].reject(new Error('lost response'));
     await first;
     assert.equal(saved.length, 0);
     const second = run();
+    await waitForRequest(2);
     assert.equal(received[1].id, received[0].id);
     resolvers[1].resolve(true);
     await second;
@@ -156,15 +164,109 @@ test('Insight retries reuse the unresolved operation and never render across res
 
     input.value = '1. e4 *';
     const third = run();
+    await waitForRequest(3);
     assert.notEqual(received[2].id, received[0].id);
     await h.node('insightModal').fire('insight-workspace-reset');
     resolvers[2].resolve(true);
     await third;
     assert.equal(saved.length, 1);
     const fourth = run();
+    await waitForRequest(4);
     h.context.window.CAISSA_AUTH.userId = 'fixture_b';
     resolvers[3].resolve(true);
     await fourth;
     assert.equal(saved.length, 1);
     assert.equal(h.errors.length, 1);
+});
+
+test('a later workspace wins, then the same PGN reopens under either player without extra charges', async () => {
+    const h = harness(), requests = [], saved = [];
+    let notify, confirm;
+    const started = new Promise(resolve => { notify = resolve; });
+    h.context.setupInsightModal();
+    const input = h.node('insightPgnInput'), player = h.node('insightTargetPlayer');
+    Object.assign(h.context, {
+        window: { CAISSA_AUTH: { userId: 'fixture_a' } },
+        CAISSA_ACCESS: { requireSignIn: () => true, consumeInsightOperation: async (_, id) => {
+            requests.push(id);
+            if (requests.length === 1) {
+                notify();
+                await new Promise(resolve => { confirm = resolve; });
+            }
+            return true;
+        } },
+        parseMultiGamePGN: () => ({ games: [{}], subject: { username: player.value }, stats: { total: 1, identified: true } }),
+        saveInsightProfile(data) { saved.push(data.subject.username); h.context.insightEpoch++; },
+        displayInsightResults() {}, showNotification() {}
+    });
+    const run = () => h.node('insightAnalyzeBtn').fire('click');
+    input.value = '1. e4 *'; player.value = 'White';
+    const local = run();
+    await started;
+    const savedReport = { report: 'newer' };
+    h.context.insightProfile = savedReport;
+    h.context.insightEpoch++;
+    confirm();
+    await local;
+    assert.equal(h.context.insightProfile, savedReport);
+    assert.deepEqual(saved, []);
+    await run();
+    assert.equal(requests[0], requests[1]);
+    player.value = 'Black';
+    await run();
+    h.context.insightProfile = { source: 'lichess' };
+    h.context.insightEpoch++;
+    await run();
+    await run();
+    assert.deepEqual(saved, ['White', 'Black', 'Black']);
+    assert.equal(requests.length, 2);
+    input.value = '1. d4 *';
+    await run();
+    assert.notEqual(requests[2], requests[0]);
+    input.value = '1. e4 *';
+    await run();
+    assert.equal(requests.length, 3);
+    assert.equal(saved.length, 5);
+    assert.deepEqual(h.errors, []);
+});
+
+test('a confirmed receipt notifies the badge and supersedes older wallet reads', async () => {
+    const events = [], storage = new Map();
+    const auth = { isSignedIn: true, userId: 'A', getToken: async () => 'unit' };
+    let resolveRead, resolveReceipt, notify;
+    const reading = new Promise(resolve => { notify = resolve; });
+    const window = { CAISSA_AUTH: auth, addEventListener() {}, dispatchEvent: e => events.push(e) };
+    const context = vm.createContext({
+        window, console, CustomEvent,
+        localStorage: { getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v) },
+        async fetch(path, init) {
+            if (path === '/api/wallet') {
+                notify();
+                return new Promise(resolve => { resolveRead = resolve; });
+            }
+            const { feature, operationId } = JSON.parse(init.body);
+            assert.equal(path, '/api/credits/consume');
+            assert.equal(feature, 'insight_v2');
+            return { ok: true, status: 200, json: async () => {
+                if (operationId === 'late') await new Promise(resolve => { resolveReceipt = resolve; });
+                return { success: true, credits: 0, operationId };
+            } };
+        }
+    });
+    vm.runInContext(fs.readFileSync(new URL('../js/caissa-access.js', import.meta.url), 'utf8'), context);
+    const access = window.CAISSA_ACCESS;
+    const stale = access.refreshWallet();
+    await reading;
+    assert.equal(await access.consumeInsightOperation('A', 'first'), true);
+    resolveRead({ ok: true, json: async () => ({ credits: 2 }) });
+    await stale;
+    assert.equal(access.getCredits(), 0);
+    assert.deepEqual(events.map(e => [e.type,e.detail.credits]), [['caissa-credits-changed',0]]);
+    const late = access.consumeInsightOperation('A', 'late');
+    await nextTurn();
+    auth.userId = 'B';
+    resolveReceipt();
+    assert.equal(await late, false);
+    assert.equal(events.length, 1);
+    assert.equal(storage.has('caissa_wallet_B'), false);
 });

@@ -34,9 +34,11 @@ export default async function handler(req, res) {
         return res.status(429).json({ error: 'Too many requests. Please try again later.', retryAfter: rl.retryAfter });
     }
 
-    const { feature, operationId } = req.body || {};
+    const { feature: requestedFeature, operationId } = req.body || {};
+    // Old servers reject insight_v2. Keep the #173 UUID contract on new servers.
+    const feature = requestedFeature === 'insight_v2' ? 'insight' : requestedFeature;
 
-    if (!feature || !FEATURE_COSTS[feature]) {
+    if (typeof feature !== 'string' || !Object.hasOwn(FEATURE_COSTS, feature)) {
         return res.status(400).json({ error: 'Invalid or missing feature name' });
     }
 
