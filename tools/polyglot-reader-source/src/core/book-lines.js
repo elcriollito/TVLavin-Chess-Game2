@@ -150,6 +150,7 @@ export async function enumerateBookLines(book, rootFen, options = {}) {
     ...line,
     rank: offset + index + 1,
   }));
+  const hasMore = discovered.length > offset + limit;
   return Object.freeze({
     schema: 'caissa-polyglot-book-lines/v1',
     rootFen: normalizedRootFen,
@@ -160,7 +161,8 @@ export async function enumerateBookLines(book, rootFen, options = {}) {
     nodesVisited,
     cachedPositions: queryCache.size,
     lines: Object.freeze(page),
-    hasMore: pageBoundaryReached || nodeLimitReached || discovered.length > offset + limit,
+    hasMore,
+    truncated: nodeLimitReached,
     nodeLimitReached,
     note: 'Book Lines are reconstructed variants from BIN positions and moves; they are not original PGN games.',
   });
