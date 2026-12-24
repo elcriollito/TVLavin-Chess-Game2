@@ -334,6 +334,18 @@ begin
     'recognition-results', 'scanner-recognition-improvement-review',
     p_results_consent_version, true, p_consent_source
   ) on conflict do nothing;
+  -- Fail atomically if a different feedback consumed this scan's consent.
+  -- A genuine retry must resolve to the same immutable withdrawal binding.
+  if not found and not exists (
+    select 1 from public.scanner_public_consent_records c
+    where c.feedback_id = v_feedback_id and c.submitted_by = p_user_id
+      and c.scan_id is not distinct from v_scan_id
+      and c.permission = 'recognition-results'
+      and c.consent_version = p_results_consent_version
+      and c.consent_source = p_consent_source
+  ) then
+    raise exception 'RESULTS_CONSENT_BINDING_CONFLICT';
+  end if;
   if p_image_upload_id is not null and v_grant.status = 'uploaded' then
     update public.scanner_public_image_upload_grants set status = 'bound', bound_at = now()
       where upload_id = p_image_upload_id;

@@ -474,6 +474,51 @@ begin
   perform public.withdraw_scanner_consent(who,consent,'account-request-verified');
   if exists(select 1 from public.scanner_reviewable_feedback
     where feedback_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') then raise exception 'FAILURE_HOLD_MISSING'; end if;
+  -- Distinct failure IDs cannot share one withdrawal binding, even when the
+  -- legacy RPC persists a null scan_id. Only an exact retry is idempotent.
+  scan:=gen_random_uuid();
+  for attempt in 1..3 loop
+    if attempt <> 2 then feedback:=gen_random_uuid(); end if;
+    begin
+      select * into submission from public.submit_scanner_public_feedback_v03(
+        who,
+        jsonb_build_object(
+          'feedbackId', feedback, 'scanId', scan,
+          'feedbackType', 'SCAN_FAILURE',
+          'createdAt', '2026-10-26T12:00:00Z',
+          'schemaVersion', 'caissa-scanner-public-scan-failure/1',
+          'corpusVersion', 'caissa-scanner-public-feedback-v0.1',
+          'sourceTrust', 'public_user',
+          'certificationStatus', 'raw-unverified',
+          'modelVersion', 'caissa-piece-classifier-v0.5-occupancy-recovery',
+          'imageHash', repeat('A', 64),
+          'localizationValid', false,
+          'consent', jsonb_build_object(
+            'shareImageForImprovement', false,
+            'shareCorrectionForImprovement', true
+          ),
+          'clientMetadata', jsonb_build_object(
+            'localizationVersion', 'caissa-scanner-board-localizer/4'
+          )
+        ),
+        upper(md5(feedback::text) || md5(feedback::text)),
+        null,
+        upper(md5(feedback::text) || md5(feedback::text)), 'caissa-scanner-results-consent/1','scanner-review-consent-panel'
+      );
+      if attempt=3 then raise exception 'UNBOUND_FAILURE_ACCEPTED'; end if;
+      if attempt=2 and not submission.duplicate then raise exception 'EXACT_RETRY_LOST'; end if;
+      select consent_id into strict consent from public.scanner_public_consent_records c
+        where c.feedback_id=feedback and c.scan_id=scan and c.submitted_by=who;
+    exception when others then
+      if attempt<>3 or sqlerrm<>'RESULTS_CONSENT_BINDING_CONFLICT' then raise; end if;
+      if exists(select 1 from public.scanner_public_feedback_raw f where f.feedback_id=feedback)
+        then raise exception 'UNBOUND_FAILURE_PERSISTED'; end if;
+    end;
+  end loop;
+  perform public.withdraw_scanner_consent(who,consent,'account-request-verified');
+  if exists(select 1 from public.scanner_reviewable_feedback f
+    join public.scanner_public_consent_records c on c.feedback_id=f.feedback_id
+    where c.consent_id=consent) then raise exception 'REUSED_SCAN_WITHDRAWAL_FAILED'; end if;
   -- The original scan-failure RPC persists a null scan_id even with a photo.
   first_id:=gen_random_uuid();
   scan:=gen_random_uuid();
