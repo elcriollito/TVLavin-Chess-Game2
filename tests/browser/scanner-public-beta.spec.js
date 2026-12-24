@@ -49,7 +49,7 @@ test.describe('CAISSA Scanner controlled public beta', () => {
     await page.goto('/scanner');
     await expect(page.locator('#scannerDesktopLanding')).toBeVisible();
     await expect(page.locator('#scannerApp')).toBeHidden();
-    await expect(page.getByRole('heading', { name: 'Scan a chess position from your phone.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Scan a chess position from a screenshot' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-scanner-handoff-ready', 'true');
     await expect(page.locator('#scannerHandoffQr')).toHaveAttribute('src', '/api/scanner/public/handoff-qr');
     await expect(page.locator('#scannerCanonicalUrl')).toHaveValue('https://www.caissa-chess.org/scanner');

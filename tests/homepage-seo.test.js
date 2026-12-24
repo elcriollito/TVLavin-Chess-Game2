@@ -235,6 +235,8 @@ test('Home exposes named navigation and one main in both presentations', async (
     const $ = load(html);
     assert.equal($('main').length, 1);
     assert.equal($('main h1').length, 1);
+    assert.equal($('nav[aria-label]').length, 2);
+    assert.equal($('footer').length, 1);
     assert.equal($('main nav.mobile-card-list[aria-label] [data-mobile-destination]').length, 9);
     assert.equal($('[role="group"][aria-labelledby="all-tools-title"] > #all-tools-groups').length, 1);
     assert.equal($('#discover-title').length, 1);
@@ -336,6 +338,6 @@ test('live game answers, dashboard links and public search agree on the two broa
   assert.deepEqual(await search('Where can I watch live chess games?'), routes);
   assert.deepEqual(await search('FICS TV'), [routes[0]]);
   assert.deepEqual(await search('Lichess TV'), [routes[1]]);
-  assert.equal($('nav.feature-strip a').length, 4);
-  assert.equal($('.tool-card > header > h3').length, 4);
+  assert.equal($('[role="group"].feature-strip a').length, 4);
+  assert.equal($('.tool-card > .tool-heading > h3').length, 4);
 });
