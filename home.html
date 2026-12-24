@@ -97,6 +97,22 @@
             "@type": "Answer",
             "text": "PGN records games in move order. A Polyglot BIN book stores weighted moves by position, so different games can lead to the same entry. Build a book with Polyglot Creator or inspect its moves with Polyglot Reader. The original game scores cannot reliably be recovered from the book."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Where can I watch live chess games on CAISSA?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open Chess TV to choose a live game from the Free Internet Chess Server (FICS). On mobile, Watch Games opens the top-rated game selected by Lichess TV. To practice while you watch, pick a candidate move before the player moves. If they choose something else, look for a threat you missed."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How can I improve at chess after losing a game?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Replay the position just before the mistake and find one better move before checking Stockfish in CAISSA Analyze. For example, if you lost to back-rank mate, check whether moving a pawn would have given your king a safe escape square. Then try defending the back rank with a rook. Compare both moves against your opponent’s strongest reply."
+          }
         }
       ]
     }
@@ -109,7 +125,7 @@
   <script src="/js/caissa-auth.js?v=1.0.6" defer></script>
   <script src="/js/caissa-i18n.js?v=1.1.0" defer></script>
   <script src="/js/caissa-primary-navigation.js?v=1.22.0" defer></script>
-  <script src="/js/home/home.js?v=home-013" defer></script>
+  <script src="/js/home/home.js?v=home-014" defer></script>
 <script src="/js/home/mobile-home.js?v=mobile-home-faq-3" defer></script>
   <script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script>
 </head>
@@ -263,12 +279,12 @@
             </figure>
           </section>
 
-          <section class="feature-strip" aria-label="Explore CAISSA highlights">
+          <nav class="feature-strip" aria-label="Chess training shortcuts">
             <a data-tool="puzzles" href="/puzzles"><strong>6M+</strong><span>Chess puzzles</span></a>
             <a data-tool="endgames" href="/endgame-tablebase"><strong>Perfect play</strong><span>Syzygy endgames</span></a>
             <a data-tool="analyze" href="/analyze"><strong>Game analysis</strong><span>Review with Stockfish</span></a>
             <a data-tool="arena" href="/arena"><strong>Engine Arena</strong><span>Compare chess engines</span></a>
-          </section>
+          </nav>
 
           <a class="scanner-home-card" data-tool="scanner" href="/scanner" aria-label="Open CAISSA Scanner Public Beta">
             <span class="scanner-home-icon" aria-hidden="true"><i class="fa-solid fa-camera"></i></span>
@@ -290,7 +306,7 @@
 
           <section aria-labelledby="journey-title">
             <div class="section-heading">
-              <h2 id="journey-title">How do you want to practice?</h2>
+              <h2 id="journey-title">How can I practice chess?</h2>
               <span>Play, train or review a game</span>
             </div>
             <article class="online-callout" aria-labelledby="home-online-title">
@@ -303,22 +319,22 @@
             </article>
             <ul class="tool-grid">
               <li><a class="tool-card" data-tool="play" href="/play">
-                <div class="tool-heading"><i class="fa-solid fa-chess-knight" aria-hidden="true"></i><h3>Play</h3></div>
+                <header class="tool-heading"><i class="fa-solid fa-chess-knight" aria-hidden="true"></i><h3>Play</h3></header>
                 <div class="mini-board" data-fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR" aria-hidden="true"></div>
                 <p>Practice against a bot or play with a coach.</p><span class="card-action">Play chess</span>
               </a></li>
               <li><a class="tool-card" data-tool="puzzles" href="/puzzles">
-                <div class="tool-heading"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i><h3>Puzzles</h3></div>
+                <header class="tool-heading"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i><h3>Puzzles</h3></header>
                 <div class="mini-board" data-fen="6k1/5ppp/8/8/8/8/5PPP/4R1K1" aria-hidden="true"></div>
                 <p>Train tactics by finding a forcing move and checking the reply.</p><span class="card-action">Train tactics</span>
               </a></li>
               <li><a class="tool-card" data-tool="analyze" href="/analyze">
-                <div class="tool-heading"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><h3>Analyze</h3></div>
+                <header class="tool-heading"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><h3>Analyze</h3></header>
                 <div class="mini-board" data-fen="r1bqk2r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1" aria-hidden="true"></div>
                 <p>Review a PGN game with Stockfish and compare moves.</p><span class="card-action">Open analysis</span>
               </a></li>
               <li><a class="tool-card" data-tool="endgames" href="/endgame-tablebase">
-                <div class="tool-heading"><i class="fa-solid fa-chess-king" aria-hidden="true"></i><h3>Endgames</h3></div>
+                <header class="tool-heading"><i class="fa-solid fa-chess-king" aria-hidden="true"></i><h3>Endgames</h3></header>
                 <div class="mini-board" data-fen="8/4k3/8/4K3/4P3/8/8/8" aria-hidden="true"></div>
                 <p>Use Syzygy to check for a win, draw or loss.</p><span class="card-action">Explore endings</span>
               </a></li>
@@ -336,9 +352,9 @@
           <section id="watch" aria-labelledby="watch-title">
             <div class="section-heading"><h2 id="watch-title">Where can I watch live chess games?</h2></div>
             <ul class="watch-grid">
-              <li><a data-tool="tv" class="watch-card" href="/spectator-tv"><i class="fa-solid fa-tv" aria-hidden="true"></i><h3>Chess TV</h3><p>Follow a live chess game on the board, move by move.</p><span>Open Chess TV</span></a></li>
+              <li><a data-tool="tv" class="watch-card" href="/spectator-tv"><i class="fa-solid fa-tv" aria-hidden="true"></i><h3>Chess TV</h3><p>Choose a live FICS game and follow each move on the board.</p><span>Open Chess TV</span></a></li>
               <li><a data-tool="arena" class="watch-card" href="/arena"><i class="fa-solid fa-trophy" aria-hidden="true"></i><h3>Engine Arena</h3><p>Watch two chess engines play each other.</p><span>Enter the arena</span></a></li>
-              <li><a class="watch-card" href="/fics"><i class="fa-solid fa-globe" aria-hidden="true"></i><h3>FICS</h3><p>Play other people on the Free Internet Chess Server.</p><span>Explore FICS</span></a></li>
+              <li><a class="watch-card" href="/fics"><i class="fa-solid fa-globe" aria-hidden="true"></i><h3>FICS</h3><p>Find an opponent on the Free Internet Chess Server as a guest or registered player.</p><span>Explore FICS</span></a></li>
               <template data-lichess-entry>
                 <li><a class="watch-card" href="/lichess"><i class="fa-solid fa-globe" aria-hidden="true"></i><h3>Lichess Connect</h3><p>Play on the Lichess network.</p><span>Explore Lichess</span></a></li>
               </template>
@@ -367,16 +383,16 @@
           <section class="panel chat-panel" aria-labelledby="chat-title">
             <div class="panel-title"><h2 id="chat-title">CAISSA Chat</h2><span class="pill muted">Coming next</span></div>
             <span class="chat-queen" aria-hidden="true">♛</span>
-            <h3>A companion<br>for your chess.</h3>
-            <p>A place to ask questions, explore ideas and decide what to study next.</p>
+            <h3>What will CAISSA Chat do?</h3>
+            <p>CAISSA Chat is planned to help you choose what to study and ask about positions from your games.</p>
             <div class="chat-starters" aria-hidden="true"><span>What should I train?</span><span>Explain the London System</span><span>Help me understand my game</span></div>
-            <p class="chat-note">Your next chapter in CAISSA.</p>
+            <p class="chat-note">Chat is still in development.</p>
           </section>
 
           <section class="panel" aria-labelledby="discover-title">
             <div class="panel-title"><h2 id="discover-title">Discover CAISSA</h2></div>
-            <a class="news-item" data-tool="puzzles" href="/puzzles"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i><div><h3>A world of tactics</h3><p>The full Lichess puzzle catalog, ready to explore.</p></div></a>
-            <a class="news-item" data-tool="endgames" href="/endgame-tablebase"><i class="fa-solid fa-chess-king" aria-hidden="true"></i><div><h3>Every move matters</h3><p>Discover the truth of a position with Syzygy.</p></div></a>
+            <a class="news-item" data-tool="puzzles" href="/puzzles"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i><div><h3>How do I train tactics?</h3><p>Solve a chess puzzle, then explain why the best defense fails.</p></div></a>
+            <a class="news-item" data-tool="endgames" href="/endgame-tablebase"><i class="fa-solid fa-chess-king" aria-hidden="true"></i><div><h3>Can this pawn promote?</h3><p>Check the pawn ending in Syzygy. Switch the side to move and compare the result.</p></div></a>
             <a class="subtle-link" href="/blog">Read the CAISSA journal</a>
           </section>
         </aside>
@@ -418,6 +434,14 @@
           <article>
             <h3>What is the difference between PGN and a Polyglot BIN book?</h3>
             <p>PGN records games in move order. A Polyglot BIN book stores weighted moves by position, so different games can lead to the same entry. Build a book with <a href="/tools/polyglot">Polyglot Creator</a> or inspect its moves with <a href="/tools/polyglot-reader">Polyglot Reader</a>. The original game scores cannot reliably be recovered from the book.</p>
+          </article>
+          <article>
+            <h3>Where can I watch live chess games on CAISSA?</h3>
+            <p>Open <a href="/spectator-tv">Chess TV</a> to choose a live game from the Free Internet Chess Server (FICS). On mobile, <a href="/watch/lichess-tv">Watch Games</a> opens the top-rated game selected by Lichess TV. To practice while you watch, pick a candidate move before the player moves. If they choose something else, look for a threat you missed.</p>
+          </article>
+          <article>
+            <h3>How can I improve at chess after losing a game?</h3>
+            <p>Replay the position just before the mistake and find one better move before checking Stockfish in <a href="/analyze">CAISSA Analyze</a>. For example, if you lost to back-rank mate, check whether moving a pawn would have given your king a safe escape square. Then try defending the back rank with a rook. Compare both moves against your opponent’s strongest reply.</p>
           </article>
         </div>
         <section class="guide-examples" aria-labelledby="examples-title">

@@ -528,14 +528,19 @@ test('Home shares one landmark and a keyboard-accessible FAQ across viewport cha
       await expect(page.locator('main #faq')).toBeVisible();
     }
     const answers = page.locator('#faq article:visible');
-    await expect(answers).toHaveCount(6);
+    await expect(answers).toHaveCount(8);
     const query = page.getByLabel('Search the FAQ');
     await query.fill('Ruy Lopez');
     await query.press('Enter');
     await expect(answers).toHaveCount(1);
     await expect(answers).toContainText('3.Bb5');
+    await query.fill('Where can I watch live chess games?');
+    await query.press('Enter');
+    await expect(answers).toHaveCount(1);
+    await expect(answers.getByRole('link', { name: 'Watch Games' })).toHaveAttribute('href', '/watch/lichess-tv');
+    await expect(answers.getByRole('link', { name: 'Chess TV' })).toHaveAttribute('href', '/spectator-tv');
     await page.locator('#faq-search button[type="reset"]').click();
-    await expect(answers).toHaveCount(6);
+    await expect(answers).toHaveCount(8);
     await expect(page.locator('#faq a[href^="mailto:"]')).toBeVisible();
     if (width === 720) {
       await page.locator('[data-mobile-settings-back]').click();

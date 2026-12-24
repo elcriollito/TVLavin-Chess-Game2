@@ -166,7 +166,7 @@ test('mobile FAQ deep link opens Settings and returns focus to the last card', a
   const sheet = page.locator('#mobile-settings');
   await expect(sheet).toBeVisible();
   await expect(sheet.locator('#mobile-settings-title')).toHaveText('FAQ');
-  await expect(sheet.locator('#faq article:visible')).toHaveCount(6);
+  await expect(sheet.locator('#faq article:visible')).toHaveCount(8);
   await sheet.locator('[data-mobile-settings-close]').click();
   await expect(page.locator('[data-mobile-settings-open]')).toBeFocused();
   await expect(page.locator('#faq')).toBeHidden();
