@@ -108,7 +108,7 @@
   <script src="/js/caissa-auth.js?v=1.0.6" defer></script>
   <script src="/js/caissa-i18n.js?v=1.1.0" defer></script>
   <script src="/js/caissa-primary-navigation.js?v=1.22.0" defer></script>
-  <script src="/js/home/home.js?v=home-012" defer></script>
+  <script src="/js/home/home.js?v=home-013" defer></script>
 <script src="/js/home/mobile-home.js?v=mobile-home-faq-3" defer></script>
   <script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script>
 </head>
@@ -172,7 +172,7 @@
 
         <div id="mobile-main" class="mobile-home-main" tabindex="-1">
           <p id="mobile-home-intro" class="mobile-visually-hidden">Play chess online, solve puzzles and analyze games</p>
-          <div class="mobile-card-list" aria-label="Chess destinations">
+          <nav class="mobile-card-list" aria-label="Chess destinations">
             <a class="mobile-card" data-mobile-destination="play" href="/play-hub">
               <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-circle-play"></i></span>
               <span class="mobile-card-copy"><strong>Play</strong><small>Choose how you want to play.</small></span>
@@ -226,7 +226,7 @@
               <span class="mobile-card-copy"><strong>Settings</strong><small>Board, app preferences and FAQ.</small></span>
               <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
             </button>
-          </div>
+          </nav>
           <p class="mobile-home-signoff"><i class="fa-solid fa-chess-knight" aria-hidden="true"></i> CAISSA Chess</p>
         </div>
       </section>
@@ -349,7 +349,7 @@
               <h2 id="all-tools-title">All tools</h2>
               <span>Play, study, watch and analyze</span>
             </div>
-            <div class="all-tools-groups" id="all-tools-groups"></div>
+            <nav aria-labelledby="all-tools-title"><div class="all-tools-groups" id="all-tools-groups"></div></nav>
           </section>
         </div>
 
@@ -372,8 +372,8 @@
             <p class="chat-note">Your next chapter in CAISSA.</p>
           </section>
 
-          <section class="panel">
-            <div class="panel-title"><h2>Discover CAISSA</h2></div>
+          <section class="panel" aria-labelledby="discover-title">
+            <div class="panel-title"><h2 id="discover-title">Discover CAISSA</h2></div>
             <a class="news-item" data-tool="puzzles" href="/puzzles"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i><div><h3>A world of tactics</h3><p>The full Lichess puzzle catalog, ready to explore.</p></div></a>
             <a class="news-item" data-tool="endgames" href="/endgame-tablebase"><i class="fa-solid fa-chess-king" aria-hidden="true"></i><div><h3>Every move matters</h3><p>Discover the truth of a position with Syzygy.</p></div></a>
             <a class="subtle-link" href="/blog">Read the CAISSA journal</a>
@@ -388,7 +388,7 @@
               toolname="search_caissa_faq" toolautosubmit
               tooldescription="Search public CAISSA chess questions and answers by English keywords such as Ruy Lopez or PGN.">
           <label for="faq-query">Search the FAQ</label>
-          <input id="faq-query" name="query" type="search" maxlength="100" placeholder="Try PGN or Ruy Lopez" required>
+          <input id="faq-query" name="query" toolparamdescription="Chess topic or question, such as Ruy Lopez or How do I analyze a PGN?" type="search" maxlength="100" placeholder="Try PGN or Ruy Lopez" required>
           <button type="submit">Search</button>
           <button type="reset">Show all</button>
           <output for="faq-query" aria-live="polite"></output>

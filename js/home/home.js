@@ -35,6 +35,14 @@
     return Object.freeze({ state: 'ready', rating: Math.round(rating), solved, failed, attempts });
   }
 
+  // Use the same matching rules for agent requests and the visible FAQ.
+  const filler = new Set('a an the do does i my how can where what is to with in on for'.split(' '));
+  function searchTerms(query) {
+    if (typeof query !== 'string' || query.length > 100) return [];
+    const words = query.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]+/gu) || [];
+    return words.filter(word => !filler.has(word));
+  }
+
   function modelContextFor(document) {
     return typeof document.modelContext?.registerTool === 'function'
       ? document.modelContext : document.defaultView?.navigator?.modelContext;
@@ -46,7 +54,9 @@
       const context = modelContextFor(document);
       if (typeof context?.registerTool !== 'function') return 'unavailable';
       const resources = [
-        ['/play', 'Play chess against bots or practice with a coach'],
+        ['/play', 'Play chess'],
+        ['/play/bots', 'Play chess against a bot or practice against computer bots'],
+        ['/play/coach', 'Practice chess with a coach'],
         ['/online', 'CAISSA Online multiplayer chess'],
         ['/puzzles', 'Chess puzzles and tactics training'],
         ['/analyze', 'Analyze games and positions with Stockfish engine analysis, PGN and FEN'],
@@ -68,17 +78,17 @@
       ];
       await context.registerTool({
         name: 'search_caissa',
-        description: 'Find public CAISSA chess tools and resources by English keywords such as Polyglot or puzzles.',
+        description: 'Find public CAISSA chess tools and resources by keyword or short English question. For opening codes like C60 use lookup_caissa_eco.',
         annotations: { readOnlyHint: true },
         inputSchema: {
           type: 'object',
-          properties: { query: { type: 'string', minLength: 1, maxLength: 100 } },
+          properties: { query: { type: 'string', description: 'For example: How do I analyze a PGN?', minLength: 1, maxLength: 100 } },
           required: ['query'],
           additionalProperties: false
         },
         async execute({ query } = {}) {
-          if (typeof query !== 'string' || !query.trim() || query.length > 100) return '[]';
-          const words = query.toLowerCase().trim().split(/\s+/);
+          const words = searchTerms(query);
+          if (!words.length) return '[]';
           const matches = resources.filter(([path, title]) =>
             words.every(word => (title.toLowerCase() + ' ' + path).includes(word)));
           return JSON.stringify(matches.map(([path, title]) => ({
@@ -148,11 +158,11 @@
     input.addEventListener('input', () => { if (!input.value.trim()) reset(); });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      const words = input.value.trim().toLowerCase().split(/\s+/);
+      const words = searchTerms(input.value);
       const matches = [];
       for (const { node, question, answer } of entries) {
         const text = (question + ' ' + answer).toLowerCase();
-        node.hidden = !words.every(word => text.includes(word));
+        node.hidden = !words.length || !words.every(word => text.includes(word));
         if (!node.hidden) matches.push({ question, answer });
       }
       status.textContent = matches.length ? 'Matching answers: ' + matches.length : 'No matches. Try another keyword or select Show all.';
