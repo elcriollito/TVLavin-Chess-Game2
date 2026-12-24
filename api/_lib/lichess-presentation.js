@@ -1,6 +1,6 @@
 import { lichessConnectConfig } from './lichess-connect-config.js';
 import {
-    lichessDocument, enabledHomeDocument, enabledPlayHubDocument, sitemapDocument, shippingHeaders
+    homeGuide, homeMarkdown, lichessDocument, enabledHomeDocument, enabledPlayHubDocument, sitemapDocument, shippingHeaders
 } from './lichess-presentation-documents.js';
 
 const canonicalOrigin = 'https://www.caissa-chess.org';
@@ -36,4 +36,33 @@ export function lichessPresentationResponse(method, url, env = process.env) {
     }
 
     return new Response(method === 'HEAD' ? null : html, { headers });
+}
+
+// Only an explicit Markdown preference can replace normal browser navigation.
+function wantsMarkdown(accept) {
+    const weights = new Map();
+    for (const range of accept.toLowerCase().split(',')) {
+        const [type, ...params] = range.trim().split(/\s*;\s*/);
+        const q = params.find(param => /^q\s*=/.test(param));
+        const weight = q ? Number(q.split('=')[1]) : 1;
+        weights.set(type, weight >= 0 && weight <= 1 ? weight : 0);
+    }
+    const html = weights.get('text/html') ?? weights.get('text/*') ?? weights.get('*/*') ?? 0;
+    return (weights.get('text/markdown') ?? 0) > html;
+}
+
+export function homeTextResponse(method, url, accept = '') {
+    if (method !== 'GET' && method !== 'HEAD') return;
+    const guide = url.pathname === '/llms.txt';
+    const root = url.pathname === '/';
+    if (!guide && url.pathname !== '/index.md' && !(root && wantsMarkdown(accept))) return;
+    const headers = {
+        'Content-Type': (guide ? 'text/plain' : 'text/markdown') + '; charset=utf-8',
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff'
+    };
+    if (root) headers.Vary = 'Accept';
+    else headers['X-Robots-Tag'] = 'noindex, follow';
+    if (!guide) headers.Link = '<' + canonicalOrigin + '/>; rel="canonical"';
+    return new Response(method === 'HEAD' ? null : (guide ? homeGuide : homeMarkdown), { headers });
 }
