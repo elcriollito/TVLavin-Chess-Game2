@@ -1552,7 +1552,7 @@
     },
     {
       "path": "blog/free-chess-analysis-tools-beginners/index.html",
-      "sha256": "1a1faebe1666781e9ee9cf2dc1dcdd457a2c765f471a8d803a766b648e766540"
+      "sha256": "d0e1b3f421a6cc75b54f5acbf0b193586725340a6a1eaa4516d17b1b00fe2ae5"
     },
     {
       "path": "blog/index.html",
@@ -1560,11 +1560,11 @@
     },
     {
       "path": "blog/polyglot-bin-weights-validation/index.html",
-      "sha256": "c24233add00f731180afb22655371b5f48f0d31fde88ea45d04a9af63844743e"
+      "sha256": "0d5c8f8a765479f8bb3e0a124a037b296baa8ac52648aafcfd4348f70bb2f1c6"
     },
     {
       "path": "blog/stockfish-cutechess-polyglot-book/index.html",
-      "sha256": "3469a0d4b17f4ca2074f389a9412403c8a35b300ad06a7ec7f0b51a9c16e3fd1"
+      "sha256": "8a6512f7c7485d422a68c01673f8bcade7119d3eca1fd48a0ce3c76df2c25498"
     },
     {
       "path": "blog/what-is-a-polyglot-opening-book/index.html",
@@ -1920,7 +1920,7 @@
     },
     {
       "path": "data/blog-articles.json",
-      "sha256": "8807fb7e9bcf40e4cc3aa0b5c8cccfd0c2b3f3f672efaaaec43d4a7d3627aa61"
+      "sha256": "e53a20882b424b2d240af2c359f48575ee62f7a1de23647e276070fb481f40b4"
     },
     {
       "path": "data/blogPosts.json",

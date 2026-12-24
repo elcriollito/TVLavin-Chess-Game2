@@ -1025,7 +1025,7 @@
     {
       "slug": "polyglot-bin-weights-validation",
       "title": "How to Read and Validate Polyglot BIN Weights",
-      "seoTitle": "How to Read and Validate Polyglot BIN Weights | CAISSA",
+      "seoTitle": "How to Validate Polyglot BIN Move Weights | CAISSA",
       "description": "Check a chess opening book with a small PGN sample, interpret move weights and trace missing variations before using a BIN file in a match.",
       "excerpt": "Check a chess opening book with a small PGN sample, interpret move weights and trace missing variations before using a BIN file in a match.",
       "category": "CAISSA Tools",
@@ -1084,7 +1084,7 @@
     {
       "slug": "stockfish-cutechess-polyglot-book",
       "title": "Using Polyglot Books with Stockfish and Cute Chess",
-      "seoTitle": "Using Polyglot Books with Stockfish and Cute Chess | CAISSA",
+      "seoTitle": "Stockfish Opening Books with Cute Chess | CAISSA",
       "description": "Set up a controlled opening test, distinguish GUI book selection from engine search and diagnose why a chess engine leaves your book early.",
       "excerpt": "Set up a controlled opening test, distinguish GUI book selection from engine search and diagnose why a chess engine leaves your book early.",
       "category": "CAISSA Tools",
@@ -1142,7 +1142,7 @@
     {
       "slug": "free-chess-analysis-tools-beginners",
       "title": "Best Free Chess Analysis Tools for Beginners (2026–2027)",
-      "seoTitle": "Best Free Chess Analysis Tools for Beginners (2026–2027) | CAISSA",
+      "seoTitle": "Free Chess Analysis Tools for Beginners | CAISSA",
       "description": "Compare CAISSA, Lichess and Chess.com using one short game. Learn when to use a PGN reader, a position editor or a chess engine.",
       "excerpt": "Compare CAISSA, Lichess and Chess.com using one short game. Learn when to use a PGN reader, a position editor or a chess engine.",
       "category": "CAISSA Tools",
