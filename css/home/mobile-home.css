@@ -580,8 +580,15 @@
 }
 .home-guide :is(h2, p, summary) { color: inherit; }
 .home-guide p { max-width: 76ch; margin: 12px 0 18px; line-height: 1.65; }
-.home-guide details { border-top: 1px solid #586477; }
-.home-guide summary { cursor: pointer; padding: 14px 0; font-weight: 650; }
+.faq-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 0 32px; }
+.home-guide :is(article, .guide-examples) { border-top: 1px solid #586477; padding-top: 18px; }
+.home-guide h3 { font-size: 1.08rem; line-height: 1.4; margin: 0; color: inherit; }
+#faq-search:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+#faq-search :is(label, output) { flex-basis: 100%; }
+#faq-search input { flex: 1 1 15rem; min-width: 0; }
+#faq-search :is(input, button) { font: inherit; border-radius: 8px; padding: 9px 12px; border: 1px solid #75839b; min-height: 44px; }
+#faq-search button { background: #15539b; color: white; cursor: pointer; }
+#faq-search button[type="reset"] { background: transparent; color: inherit; }
 .home-guide nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 14px; }
 .home-guide nav a { padding: 10px 0; }
 .home-guide a { color: #9ad1ff; text-decoration: underline; text-underline-offset: 3px; }
@@ -596,5 +603,5 @@
     color: var(--mobile-ink);
   }
   .home-guide a { color: var(--mobile-blue-deep); }
-  .home-guide details { border-color: #ccd4df; }
+  .home-guide :is(article, .guide-examples) { border-color: #ccd4df; }
 }

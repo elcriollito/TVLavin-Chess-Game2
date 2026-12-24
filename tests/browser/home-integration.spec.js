@@ -510,11 +510,15 @@ test('Home shares one landmark and a keyboard-accessible FAQ across viewport cha
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.locator('.dashboard')).toBeVisible({ visible: width > 720 });
     await expect(page.locator('[data-mobile-home]')).toBeVisible({ visible: width <= 720 });
-    const first = page.locator('#faq summary').first();
-    await first.focus();
-    await first.press('Enter');
-    await expect(page.locator('#faq a[href="/analyze"]')).toBeVisible();
-    await first.press('Enter');
+    const answers = page.locator('#faq article:visible');
+    await expect(answers).toHaveCount(6);
+    const query = page.getByLabel('Search the FAQ');
+    await query.fill('Ruy Lopez');
+    await query.press('Enter');
+    await expect(answers).toHaveCount(1);
+    await expect(answers).toContainText('3.Bb5');
+    await page.locator('#faq-search button[type="reset"]').click();
+    await expect(answers).toHaveCount(6);
     await expect(page.locator('#faq a[href^="mailto:"]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }

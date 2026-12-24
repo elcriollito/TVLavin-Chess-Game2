@@ -103,12 +103,12 @@
   <link rel="icon" href="/favicon.ico?v=4">
   <link rel="stylesheet" href="/assets/vendor/font-awesome/css/all-6.4.0.min.css">
   <link rel="stylesheet" href="/css/home/home.css?v=home-006">
-  <link rel="stylesheet" href="/css/home/mobile-home.css?v=mobile-home-guide-1">
+  <link rel="stylesheet" href="/css/home/mobile-home.css?v=mobile-home-guide-2">
   <script src="/js/auth-config.js?v=1.0.7" defer></script>
   <script src="/js/caissa-auth.js?v=1.0.6" defer></script>
   <script src="/js/caissa-i18n.js?v=1.1.0" defer></script>
   <script src="/js/caissa-primary-navigation.js?v=1.22.0" defer></script>
-  <script src="/js/home/home.js?v=home-010" defer></script>
+  <script src="/js/home/home.js?v=home-011" defer></script>
 <script src="/js/home/mobile-home.js?v=mobile-home-s001-webmaster" defer></script>
   <script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script>
 </head>
@@ -377,32 +377,48 @@
       </div>
 
       <section class="home-guide" id="faq" aria-labelledby="faq-title">
-        <h2 id="faq-title">Frequently asked questions</h2>
+        <h2 id="faq-title">Frequently asked questions (FAQ)</h2>
         <p>CAISSA Chess is a browser-based chess platform for playing games, solving puzzles, analyzing positions and studying openings and endgames.</p>
-        <details>
-          <summary>How can I review a game move by move?</summary>
-          <p>Open <a href="/analyze">CAISSA Analyze</a> and load the game in Portable Game Notation (PGN). Stop just before a mistake, choose a different move and compare the engine’s reply with what happened in the game.</p>
-        </details>
-        <details>
-          <summary>How do I identify the Ruy Lopez opening?</summary>
-          <p>Look for 1.e4 e5 2.Nf3 Nc6 3.Bb5 in the <a href="/opening-database">Opening Database</a>. The bishop attacks the knight defending e5. Compare 3.Bc4, the Italian Game, where the bishop points at f7 instead.</p>
-        </details>
-        <details>
-          <summary>Can I analyze a chess position from a screenshot?</summary>
-          <p>Yes. Open a screenshot of a 2D board in <a href="/scanner">CAISSA Scanner</a>. Check the pieces, board orientation and side to move before starting analysis. A picture alone may leave castling rights unclear.</p>
-        </details>
-        <details>
-          <summary>How can I practice spotting tactics?</summary>
-          <p>Try <a href="/puzzles">chess puzzles</a> and calculate the opponent’s best reply before moving. For example, if a knight can fork the king and queen, check whether the knight can be captured first.</p>
-        </details>
-        <details>
-          <summary>How do I tell if a pawn ending is won or drawn?</summary>
-          <p>Check the position in the <a href="/endgame-tablebase">Syzygy endgame tablebase</a>. Place White’s king on e5 and pawn on e4 against Black’s king on e7. Try each side to move and compare the results to see how opposition affects the outcome.</p>
-        </details>
-        <details>
-          <summary>What is the difference between PGN and a Polyglot BIN book?</summary>
-          <p>PGN records games in move order. A Polyglot BIN book stores weighted moves by position, so different games can lead to the same entry. Build a book with <a href="/tools/polyglot">Polyglot Creator</a> or inspect its moves with <a href="/tools/polyglot-reader">Polyglot Reader</a>. The original game scores cannot reliably be recovered from the book.</p>
-        </details>
+        <form id="faq-search" role="search" aria-label="Chess questions" hidden
+              toolname="search_caissa_faq" toolautosubmit
+              tooldescription="Search public CAISSA chess questions and answers by English keywords such as Ruy Lopez or PGN.">
+          <label for="faq-query">Search the FAQ</label>
+          <input id="faq-query" name="query" type="search" maxlength="100" placeholder="Try PGN or Ruy Lopez" required>
+          <button type="submit">Search</button>
+          <button type="reset">Show all</button>
+          <output for="faq-query" aria-live="polite"></output>
+        </form>
+        <div class="faq-answers">
+          <article>
+            <h3>How can I review a game move by move?</h3>
+            <p>Open <a href="/analyze">CAISSA Analyze</a> and load the game in Portable Game Notation (PGN). Stop just before a mistake, choose a different move and compare the engine’s reply with what happened in the game.</p>
+          </article>
+          <article>
+            <h3>How do I identify the Ruy Lopez opening?</h3>
+            <p>Look for 1.e4 e5 2.Nf3 Nc6 3.Bb5 in the <a href="/opening-database">Opening Database</a>. The bishop attacks the knight defending e5. Compare 3.Bc4, the Italian Game, where the bishop points at f7 instead.</p>
+          </article>
+          <article>
+            <h3>Can I analyze a chess position from a screenshot?</h3>
+            <p>Yes. Open a screenshot of a 2D board in <a href="/scanner">CAISSA Scanner</a>. Check the pieces, board orientation and side to move before starting analysis. A picture alone may leave castling rights unclear.</p>
+          </article>
+          <article>
+            <h3>How can I practice spotting tactics?</h3>
+            <p>Try <a href="/puzzles">chess puzzles</a> and calculate the opponent’s best reply before moving. For example, if a knight can fork the king and queen, check whether the knight can be captured first.</p>
+          </article>
+          <article>
+            <h3>How do I tell if a pawn ending is won or drawn?</h3>
+            <p>Check the position in the <a href="/endgame-tablebase">Syzygy endgame tablebase</a>. Place White’s king on e5 and pawn on e4 against Black’s king on e7. Try each side to move and compare the results to see how opposition affects the outcome.</p>
+          </article>
+          <article>
+            <h3>What is the difference between PGN and a Polyglot BIN book?</h3>
+            <p>PGN records games in move order. A Polyglot BIN book stores weighted moves by position, so different games can lead to the same entry. Build a book with <a href="/tools/polyglot">Polyglot Creator</a> or inspect its moves with <a href="/tools/polyglot-reader">Polyglot Reader</a>. The original game scores cannot reliably be recovered from the book.</p>
+          </article>
+        </div>
+        <section class="guide-examples" aria-labelledby="examples-title">
+          <h2 id="examples-title">CAISSA tools in practice</h2>
+          <p><a href="/blog/caissa-scanner-image-to-chess-analysis">From a board image to chess analysis</a> shows how to turn a diagram into an editable position. Try it with a puzzle screenshot and check the side to move before asking the engine for a line.</p>
+          <p><a href="/blog/caissa-polyglot-book-creator-v031">Building an opening book with Polyglot Creator v0.3.1</a> explains how to use games in PGN format. Try two games that start with 1.e4 and compare Black’s replies in the resulting book.</p>
+        </section>
         <nav aria-label="About and contact">
           <a href="/about">About CAISSA Chess</a>
           <a href="/help">Chess tools help</a>
