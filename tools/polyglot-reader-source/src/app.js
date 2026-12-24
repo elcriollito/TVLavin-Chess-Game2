@@ -149,7 +149,10 @@ async function enumerateLines({ append = false } = {}) {
     bookLinesHasMore = response.result.hasMore;
     activeBookLineIndex = append ? activeBookLineIndex : -1;
     renderBookLines();
-    if (!bookLines.length) els.book_lines_status.textContent = 'No complete Book Lines can be reconstructed from this root position.';
+    if (!bookLines.length) els.book_lines_status.textContent = response.result.truncated
+      ? 'No complete Book Lines were found before the bounded traversal limit. Load more is disabled.'
+      : 'No complete Book Lines can be reconstructed from this root position.';
+    else if (response.result.truncated) els.book_lines_status.textContent = `${bookLines.length} reconstructed Book Line${bookLines.length === 1 ? '' : 's'} loaded. The bounded traversal limit was reached${bookLinesHasMore ? '; more discovered lines can still be loaded.' : '; results are truncated and Load more is disabled.'}`;
     else els.book_lines_status.textContent = `${bookLines.length} reconstructed Book Line${bookLines.length === 1 ? '' : 's'} loaded${bookLinesHasMore ? '; more are available.' : '.'}`;
     return true;
   } catch (error) {

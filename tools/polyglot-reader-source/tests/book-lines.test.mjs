@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { BlobBook, enumerateBookLines } from '../src/core/index.js';
+import { Chess } from 'chess.js';
+import { polyglotKeyFromFen } from '../src/core/fen-zobrist.js';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -15,6 +17,34 @@ async function fixtureBook(name, options = {}) {
 async function relativeFixtureBook(relativePath, options = {}) {
   const bytes = await readFile(new URL(relativePath, import.meta.url));
   const book = new BlobBook(new Blob([bytes]), { pageBytes: options.pageBytes ?? 64, maxPages: 4 });
+  book.setOrdering('sorted');
+  return book;
+}
+
+function branchingBook(branches = 4, depth = 3) {
+  const square = value => (Number(value[1]) - 1) * 8 + value.charCodeAt(0) - 97;
+  const rows = [];
+  const visit = (chess, ply) => {
+    if (ply >= depth) return;
+    for (const move of chess.moves({ verbose: true }).slice(0, branches)) {
+      rows.push({ key: polyglotKeyFromFen(chess.fen()), rawMove: square(move.to) | (square(move.from) << 6) });
+      const next = new Chess(chess.fen());
+      next.move(move);
+      visit(next, ply + 1);
+    }
+  };
+  visit(new Chess(START_FEN), 0);
+  rows.sort((left, right) => left.key < right.key ? -1 : left.key > right.key ? 1 : left.rawMove - right.rawMove);
+  const bytes = new ArrayBuffer(rows.length * 16);
+  const view = new DataView(bytes);
+  rows.forEach((row, index) => {
+    const offset = index * 16;
+    view.setBigUint64(offset, row.key, false);
+    view.setUint16(offset + 8, row.rawMove, false);
+    view.setUint16(offset + 10, 100, false);
+    view.setUint32(offset + 12, 0, false);
+  });
+  const book = new BlobBook(new Blob([bytes]));
   book.setOrdering('sorted');
   return book;
 }
@@ -59,6 +89,20 @@ test('supports demand pagination without loading the full BIN into memory', asyn
   assert.equal(page2.lines[0].rank, 2);
   assert.equal(page2.hasMore, false);
   assert.ok(book.metrics().maxSliceBytes <= 32);
+});
+
+test('node-budget truncation never advertises an empty next page', async () => {
+  const book = branchingBook();
+  const first = await enumerateBookLines(book, START_FEN, { limit: 50, maxNodes: 64 });
+  assert.ok(first.lines.length > 0 && first.lines.length <= 50);
+  assert.equal(first.nodeLimitReached, true);
+  assert.equal(first.truncated, true);
+  assert.equal(first.hasMore, false);
+
+  const exhausted = await enumerateBookLines(book, START_FEN, { limit: 50, offset: first.lines.length, maxNodes: 64 });
+  assert.equal(exhausted.lines.length, 0);
+  assert.equal(exhausted.truncated, true);
+  assert.equal(exhausted.hasMore, false);
 });
 
 test('enforces the configured depth bound independently of playback', async () => {

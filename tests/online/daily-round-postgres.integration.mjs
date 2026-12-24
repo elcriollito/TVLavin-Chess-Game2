@@ -58,7 +58,15 @@ try {
     // Hold the first transaction open while the second finalizes its group.
     await first.query('begin');
     await finish(first, games[2], retry);
-    const concurrent = finish(second, games[3]);
+    const scheduler = process.env.CAISSA_DAILY_ROUND_LAB_SCHEDULER === '1';
+    if (scheduler) {
+        // Only this scheduler transaction can see the synthetic expiry.
+        await second.query('begin');
+        await second.query("update public.caissa_online_games set move_deadline_at=clock_timestamp()-interval '1 second' where id=$1",
+            [games[3].id]);
+    }
+    const tick = () => second.query('select caissa_online_private.daily_process(clock_timestamp(),100)');
+    const concurrent = scheduler ? tick() : finish(second, games[3]);
     const secondBlocked = async () => {
         for (let attempt = 0; attempt < 40; attempt++) {
             const { rows: [{ blocked }] } = await pool.query(
@@ -71,6 +79,16 @@ try {
     const waited = await secondBlocked();
     await first.query('commit');
     await concurrent;
+    if (scheduler) {
+        await second.query('commit');
+        await tick();
+        const { rows: [expired] } = await pool.query(`select termination,deadline_processed_at,
+            (select count(*)::int from public.caissa_online_game_events where game_id=g.id and event_type='game.result') results
+            from public.caissa_online_games g where id=$1`, [games[3].id]);
+        assert.equal(expired.termination, 'timeout');
+        assert.ok(expired.deadline_processed_at);
+        assert.equal(expired.results, 1);
+    }
     assert.equal(waited, true, 'second completion must serialize on the first transaction');
     const completed = await snapshot();
     assert.ok(completed.every(game => game.status === 'completed' && game.result === '0-1' && game.scored_at));
@@ -118,7 +136,7 @@ try {
             where g.tournament_id=$1 and g.round_number=1) score
         `, [id]);
     assert.deepEqual(totals, { next_groups: 1, next_games: 2, scored_seats: 8, score: 4 });
-    console.log('Daily concurrent group completion, rollback, retries and score preservation passed');
+    console.log('Daily concurrent group completion, rollback, retries and score preservation passed', { rated, scheduler, totals });
 } finally {
     for (const connection of connections) connection.release();
     await pool.end();

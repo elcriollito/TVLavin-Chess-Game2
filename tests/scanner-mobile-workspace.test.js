@@ -198,6 +198,10 @@ test('FEN draft helpers preserve fields while supporting incomplete edit boards'
   assert.equal(tools.validate(cleared).ok, false);
   assert.equal(tools.validateDraft(cleared).ok, true);
   assert.equal(tools.setSideToMove(fen, 'b'), 'r3k2r/8/8/8/8/8/8/R3K2R b KQkq e3 4 10');
+  const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
+  const whiteToMove = tools.setSideToMove(afterE4, 'w');
+  assert.equal(whiteToMove, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1');
+  assert.equal(new Chess(whiteToMove).fen(), whiteToMove);
   assert.equal(tools.setCastling(fen, 'qK'), 'r3k2r/8/8/8/8/8/8/R3K2R w Kq e3 4 10');
   const repeated = tools.mutateSquare(tools.mutateSquare(fen, 3, 7, 'p'), 2, 6, 'p');
   assert.equal(tools.validateDraft(repeated).board[3][7], 'p');

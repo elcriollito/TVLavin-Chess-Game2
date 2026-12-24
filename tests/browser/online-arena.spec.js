@@ -223,7 +223,7 @@ test('canonical deep link opens authoritative Info and Share without leaking ses
         await page.screenshot({ path: 'artifacts/hfx-005/tournament-information-desktop.png', fullPage: true });
     }
     await page.locator('#arena-detail-share').click();
-    const expected = `http://127.0.0.1:8017/online/tournaments?directory=1&tournament=${tournamentId}`;
+    const expected = `${new URL(page.url()).origin}/online/tournaments?directory=1&tournament=${tournamentId}`;
     await expect(page.locator('#tournament-share-url')).toHaveValue(expected);
     await expect(page.locator('#tournament-share-url')).not.toHaveValue(/token|session|clerk/iu);
     await page.locator('#tournament-copy-link').click();
