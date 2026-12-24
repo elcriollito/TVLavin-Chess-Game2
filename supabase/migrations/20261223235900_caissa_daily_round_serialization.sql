@@ -1,25 +1,35 @@
 begin;
 set local lock_timeout = '5s';
 
--- A scheduler transaction may adjudicate several rated Daily games before
--- committing. Use one lease before rating writes so another finisher cannot
--- hold a Daily rating row while waiting for that scheduler's tournament lease.
-create function caissa_online_private.daily_lock_rated_completion()
-returns trigger language plpgsql security invoker set search_path=''
-as $$
+-- Reject catalog drift, including changed effective grants or a missing barrier.
+do $guard$
+declare matched integer;
 begin
-  perform pg_advisory_xact_lock(hashtextextended('caissa-daily-rated-completion',701306));
-  return new;
+  select count(*) into matched
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  join (values
+    ('caissa_online_private','apply_rating','531b9e1ec45917b3aa7faca22f8320f6'),
+    ('caissa_online_private','daily_create_round','fc90d6eaa6783eaaf49e82822a5fa125'),
+    ('caissa_online_private','daily_process','4f0e2ec76fd661ffd7d80fc64d6b0240'),
+    ('caissa_online_private','daily_score_and_advance','41e5db2f1159b84352a097a45859a17e'),
+    ('public','caissa_online_daily_commit_move','0c3462349fc9599f7689eb0c3cd36521'),
+    ('public','caissa_online_daily_finish_game','7d1c581f7e7c3f302c811cf975cf958c'),
+    ('public','caissa_online_tournament_scheduler_tick','ceac703bb9e58cbf79f582491011abe9')
+  ) expected(ns,fn,body) on n.nspname=expected.ns and p.proname=expected.fn
+  where md5(pg_get_functiondef(p.oid))=expected.body
+    and not p.prosecdef
+    and not has_function_privilege('anon',p.oid,'execute')
+    and not has_function_privilege('authenticated',p.oid,'execute')
+    and has_function_privilege('service_role',p.oid,'execute');
+  if matched<>7 or to_regprocedure('caissa_online_private.daily_reconcile_round(uuid,smallint)') is not null
+    or not exists(select 1 from pg_trigger t join pg_proc p on p.oid=t.tgfoid
+      where t.tgrelid='public.caissa_online_games'::regclass and t.tgname='caissa_account_write_barrier'
+        and t.tgenabled='O' and md5(pg_get_functiondef(p.oid))='93fade16ce12f0f6a647adb2ac0a8c2e')
+    or md5(pg_get_functiondef('public.caissa_account_assert_writable(uuid)'::regprocedure))<>'72c6d0f1be4d588b9933def5218171bf' then
+    raise exception 'Unexpected Daily function or permission baseline';
+  end if;
 end;
-$$;
-
-revoke all on function caissa_online_private.daily_lock_rated_completion() from public,anon,authenticated;
-grant execute on function caissa_online_private.daily_lock_rated_completion() to service_role;
-
-create trigger caissa_daily_lock_rated_completion
-before update of status on public.caissa_online_games
-for each row when (old.status='active' and new.status='completed' and new.play_category='daily' and new.rated)
-execute function caissa_online_private.daily_lock_rated_completion();
+$guard$;
 
 create or replace function caissa_online_private.daily_reconcile_round(
   p_tournament_id uuid,
@@ -35,7 +45,9 @@ begin
   -- final game instead of returning before round creation.
   perform pg_advisory_xact_lock(hashtextextended(p_tournament_id::text,701305));
 
-  if not exists(
+  if not exists(select 1 from public.caissa_online_tournaments
+    where id=p_tournament_id and play_category='daily' and status='active'
+  ) or not exists(
     select 1 from public.caissa_online_daily_groups
     where tournament_id=p_tournament_id and round_number=p_round
   ) or exists(
@@ -152,7 +164,7 @@ declare v_game public.caissa_online_games%rowtype; v_actor uuid; v_sequence inte
 begin
   select * into v_game from public.caissa_online_games where id=p_game_id for update;
   if v_game.id is null or v_game.play_category<>'daily' then raise exception 'CAISSA_ONLINE_GAME_NOT_FOUND'; end if;
-  if p_clerk_id not in(v_game.white_clerk_id,v_game.black_clerk_id) then raise exception 'CAISSA_ONLINE_NOT_PARTICIPANT'; end if;
+  if p_clerk_id is null or p_clerk_id not in(v_game.white_clerk_id,v_game.black_clerk_id) then raise exception 'CAISSA_ONLINE_NOT_PARTICIPANT'; end if;
   if exists(select 1 from public.caissa_online_game_events where game_id=p_game_id and event_id=p_event_id)
     then
     if v_game.status='completed' then perform caissa_online_private.daily_score_and_advance(p_game_id); end if;
@@ -167,6 +179,12 @@ begin
     or p_white_can_mate is null or p_black_can_mate is null or octet_length(p_pgn)>524288 or v_game.ply>=6000
     then raise exception 'CAISSA_ONLINE_INVALID_MOVE'; end if;
   select id into v_actor from public.users where clerk_id=p_clerk_id; v_sequence:=v_game.ply+1;
+  -- Lock before the account-write triggers and the rating upserts. Account
+  -- Control rejects concurrent writers of the same player without waiting.
+  -- Unrelated tournaments can finish independently.
+  if p_result is not null and v_game.tournament_id is not null then
+    perform pg_advisory_xact_lock(hashtextextended(v_game.tournament_id::text,701305));
+  end if;
   update public.caissa_online_games set fen=p_next_fen,moves=moves||jsonb_build_array(jsonb_build_object(
     'ply',v_sequence,'from',p_from,'to',p_to,'promotion',p_promotion,'san',p_san,'uci',p_uci,'color',v_game.turn,'serverTimestamp',clock_timestamp())),
     pgn=p_pgn,white_can_mate=p_white_can_mate,black_can_mate=p_black_can_mate,ply=v_sequence,turn=p_next_turn,
@@ -188,7 +206,7 @@ declare v_game public.caissa_online_games%rowtype; v_actor uuid; v_result text; 
 begin
   select * into v_game from public.caissa_online_games where id=p_game_id for update;
   if v_game.id is null or v_game.play_category<>'daily' then raise exception 'CAISSA_ONLINE_GAME_NOT_FOUND'; end if;
-  if p_clerk_id not in(v_game.white_clerk_id,v_game.black_clerk_id) then raise exception 'CAISSA_ONLINE_NOT_PARTICIPANT'; end if;
+  if p_clerk_id is null or p_clerk_id not in(v_game.white_clerk_id,v_game.black_clerk_id) then raise exception 'CAISSA_ONLINE_NOT_PARTICIPANT'; end if;
   if exists(select 1 from public.caissa_online_game_events where game_id=p_game_id and event_id=p_event_id)
     then
     if v_game.status='completed' then perform caissa_online_private.daily_score_and_advance(p_game_id); end if;
@@ -198,7 +216,7 @@ begin
     if v_game.status='completed' then perform caissa_online_private.daily_score_and_advance(p_game_id); end if;
     return caissa_online_private.daily_payload(p_clerk_id,v_game.tournament_id,p_game_id);
   end if;
-  if p_reason='timeout' and v_game.move_deadline_at<=clock_timestamp() then
+  if p_reason in ('timeout','resignation','agreement') and v_game.move_deadline_at<=clock_timestamp() then
     v_result:=caissa_online_private.timeout_result(v_game.turn,v_game.white_can_mate,v_game.black_can_mate); v_termination:='timeout';
   elsif p_reason='agreement' then
     if v_game.draw_offer_by is null or v_game.draw_offer_by=p_clerk_id then raise exception 'CAISSA_ONLINE_DRAW_OFFER_REQUIRED'; end if;
@@ -206,6 +224,12 @@ begin
   elsif p_reason='resignation' then v_result:=case when p_clerk_id=v_game.white_clerk_id then '0-1' else '1-0' end;v_termination:='resignation';
   else raise exception 'CAISSA_ONLINE_INVALID_TERMINATION'; end if;
   select id into v_actor from public.users where clerk_id=p_clerk_id;
+  -- Lock before the account-write triggers and the rating upserts. Account
+  -- Control rejects concurrent writers of the same player without waiting.
+  -- Unrelated tournaments can finish independently.
+  if v_game.tournament_id is not null then
+    perform pg_advisory_xact_lock(hashtextextended(v_game.tournament_id::text,701305));
+  end if;
   update public.caissa_online_games set status='completed',result=v_result,termination=v_termination,completed_at=clock_timestamp(),
     move_deadline_at=null,deadline_processed_at=case when v_termination='timeout' then clock_timestamp() else null end,
     version=version+1,updated_at=clock_timestamp() where id=p_game_id;
@@ -215,5 +239,66 @@ begin
   return caissa_online_private.daily_payload(p_clerk_id,v_game.tournament_id,p_game_id);
 end;
 $$;
+
+CREATE OR REPLACE FUNCTION caissa_online_private.daily_process(p_now timestamp with time zone, p_limit integer DEFAULT 100)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare v_t record; v_game record; v_players uuid[]; v_count integer:=0; v_result text;
+  v_timeout text:=current_setting('lock_timeout');
+  v_busy uuid[]:='{}';
+begin
+  -- Same reentrant mutex as the public tick. A direct worker must not take
+  -- tournament locks in the opposite order to another deadline batch.
+  perform pg_advisory_xact_lock(hashtextextended('caissa-tournament-scheduler-s001',701401));
+  update public.caissa_online_tournaments set status='registration_open',version=version+1,updated_at=p_now
+    where play_category='daily' and status='scheduled' and registration_opens_at<=p_now;
+  for v_t in select t.id,t.min_players from public.caissa_online_tournaments t
+    where t.play_category='daily' and t.status in('scheduled','registration_open') and t.starts_at<=p_now
+    order by t.starts_at for update skip locked loop
+    select array_agg(p.user_id order by p.rating_at_join desc,p.joined_at,p.user_id),count(*) into v_players,v_count
+      from public.caissa_online_tournament_participants p where p.tournament_id=v_t.id and p.state<>'withdrawn';
+    if v_count<v_t.min_players then
+      update public.caissa_online_tournaments set status='cancelled',cancelled_at=p_now,version=version+1,updated_at=p_now where id=v_t.id;
+    else perform caissa_online_private.daily_create_round(v_t.id,1,v_players); end if;
+  end loop;
+  v_count:=0;
+  for v_game in select g.* from public.caissa_online_games g where g.play_category='daily' and g.status='active'
+    and g.move_deadline_at<=p_now order by g.move_deadline_at,g.id limit least(greatest(p_limit,1),500) for update skip locked loop
+    if v_game.tournament_id=any(v_busy) then continue; end if;
+    begin
+      if v_game.tournament_id is not null then
+        -- Keep an open finisher from starving other tournaments in this tick.
+        -- Never lengthen a caller's shorter timeout. Subtransaction rollback
+        -- also restores the setting when acquisition fails.
+        if v_timeout::interval=interval '0' or v_timeout::interval>interval '250 milliseconds' then
+          perform set_config('lock_timeout','250ms',true);
+        end if;
+        perform pg_advisory_xact_lock(hashtextextended(v_game.tournament_id::text,701305));
+        perform set_config('lock_timeout',v_timeout,true);
+      end if;
+      v_result:=caissa_online_private.timeout_result(v_game.turn,v_game.white_can_mate,v_game.black_can_mate);
+      update public.caissa_online_games set status='completed',result=v_result,termination='timeout',completed_at=p_now,
+        move_deadline_at=null,deadline_processed_at=p_now,version=version+1,updated_at=p_now where id=v_game.id and status='active';
+      insert into public.caissa_online_game_events(game_id,sequence,event_id,event_type,payload)
+        values(v_game.id,v_game.ply+1,'daily-timeout:'||v_game.id::text||':'||v_game.version::text,'game.result',
+          jsonb_build_object('result',v_result,'termination','timeout')) on conflict(game_id,event_id) do nothing;
+      perform caissa_online_private.apply_rating(v_game.id); perform caissa_online_private.daily_score_and_advance(v_game.id); v_count:=v_count+1;
+    exception
+      when lock_not_available then
+        if v_game.tournament_id is not null then
+          v_busy:=array_append(v_busy,v_game.tournament_id);
+        end if;
+        raise warning 'Daily deadline deferred: lock contention';
+      when sqlstate '55000' then
+        if sqlerrm<>'CAISSA_ACCOUNT_WRITE_BLOCKED' then raise; end if;
+        -- Never bypass an account hold. Leave this game active for a later tick.
+        raise warning 'Daily deadline deferred: account write blocked';
+    end;
+  end loop;
+  return v_count;
+end;
+$function$;
 
 commit;

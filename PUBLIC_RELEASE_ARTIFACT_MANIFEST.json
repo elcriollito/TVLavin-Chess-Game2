@@ -228,7 +228,7 @@
     },
     {
       "path": "api/_lib/online-service.js",
-      "sha256": "1d971f0de1f84e59f43ce94860935a88c11d64716457556acf3e7d8ec152f344"
+      "sha256": "3d3f0a1b58bc7ba672f62001d040c7b52303e2e99103b3e0c2fe6ab1947bd8d2"
     },
     {
       "path": "api/_lib/online-tournament-chronicles-projection.js",
@@ -844,7 +844,7 @@
     },
     {
       "path": "api/online.js",
-      "sha256": "4621a9d630e6708d7d4cfee5ae188f086b192e5ce78e74abde56e33877fb93ee"
+      "sha256": "b6908e8b373d564aa1eebe4e475bda80da4a45e245b0963dbd1e401014edf482"
     },
     {
       "path": "api/opening-trainer/repertoires.js",
