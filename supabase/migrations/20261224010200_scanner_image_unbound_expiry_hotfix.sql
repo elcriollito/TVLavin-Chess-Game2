@@ -5,6 +5,23 @@ begin;
 -- object remain intact for an idempotent feedback retry and still count toward
 -- byte quotas until lifecycle cleanup removes them.
 
+-- A withdrawal is a visibility hold. Only the verified storage cleanup
+-- process may later record deletion. No public API can release these bytes.
+alter table public.scanner_public_image_upload_grants
+  add column storage_deleted_at timestamptz,
+  add constraint scanner_deletion_requires_revocation
+    check (storage_deleted_at is null or status = 'revoked');
+
+-- Reject new evidence while an account is locked. Do not block withdrawal
+-- or expiration when the account is under erasure review.
+create trigger caissa_account_write_barrier before insert
+  on public.scanner_public_consent_records
+  for each row execute function public.caissa_account_write_barrier('submitted_by');
+create trigger caissa_account_write_barrier before insert or update
+  on public.scanner_public_image_upload_grants
+  for each row when (new.status in ('reserved','uploading','uploaded','bound'))
+  execute function public.caissa_account_write_barrier('submitted_by');
+
 create or replace function public.reserve_scanner_public_image_upload_v04(
   p_user_id uuid,
   p_upload_id uuid,
@@ -34,7 +51,9 @@ begin
   if p_user_id is null or p_upload_id is null or p_scan_id is null then
     raise exception 'IMAGE_CONSENT_IDENTIFIERS_REQUIRED';
   end if;
-  if p_ttl_seconds < 60 or p_ttl_seconds > 3600
+  if p_ttl_seconds is null or p_user_max_active_uploads is null
+    or p_user_max_bytes is null or p_project_max_bytes is null
+    or p_ttl_seconds < 60 or p_ttl_seconds > 3600
     or p_user_max_active_uploads < 1 or p_user_max_active_uploads > 100
     or p_user_max_bytes < 1 or p_project_max_bytes < 1 then
     raise exception 'IMAGE_GOVERNANCE_CONFIG_INVALID';
@@ -87,6 +106,12 @@ begin
     end if;
     if v_existing.status = 'uploaded' and v_existing.storage_reference is not null then
       if v_existing.expires_at <= now() then
+        select count(*) into v_user_count from public.scanner_public_image_upload_grants as active
+          where active.submitted_by = p_user_id and active.expires_at > now()
+            and active.status in ('reserved','uploading','uploaded');
+        if v_user_count >= p_user_max_active_uploads then
+          raise exception 'IMAGE_USER_COUNT_QUOTA_EXCEEDED';
+        end if;
         update public.scanner_public_image_upload_grants as retry_grant
           set expires_at = v_expires
           where retry_grant.upload_id = v_existing.upload_id;
@@ -100,7 +125,8 @@ begin
         count(*) filter (where retry_grant.status in ('reserved','uploading','uploaded')
           and retry_grant.expires_at > now()),
         coalesce(sum(retry_grant.byte_size) filter
-          (where retry_grant.status in ('reserved','uploading','uploaded','bound')), 0)
+          (where (retry_grant.status in ('reserved','uploading','uploaded','bound') or (retry_grant.status = 'revoked'
+            and retry_grant.uploaded_at is not null and retry_grant.storage_deleted_at is null))), 0)
       into v_user_count, v_user_bytes
       from public.scanner_public_image_upload_grants as retry_grant
       where retry_grant.submitted_by = p_user_id
@@ -108,7 +134,8 @@ begin
       select coalesce(sum(retry_grant.byte_size), 0) into v_project_bytes
         from public.scanner_public_image_upload_grants as retry_grant
         where retry_grant.upload_id <> v_existing.upload_id
-          and retry_grant.status in ('reserved','uploading','uploaded','bound');
+          and (retry_grant.status in ('reserved','uploading','uploaded','bound') or (retry_grant.status = 'revoked'
+            and retry_grant.uploaded_at is not null and retry_grant.storage_deleted_at is null));
       if v_user_count >= p_user_max_active_uploads then raise exception 'IMAGE_USER_COUNT_QUOTA_EXCEEDED'; end if;
       if v_user_bytes + p_byte_size > p_user_max_bytes then raise exception 'IMAGE_USER_BYTES_QUOTA_EXCEEDED'; end if;
       if v_project_bytes + p_byte_size > p_project_max_bytes then raise exception 'IMAGE_PROJECT_BYTES_QUOTA_EXCEEDED'; end if;
@@ -127,13 +154,15 @@ begin
     count(*) filter (where grant_row.status in ('reserved','uploading','uploaded')
       and grant_row.expires_at > now()),
     coalesce(sum(grant_row.byte_size) filter
-      (where grant_row.status in ('reserved','uploading','uploaded','bound')), 0)
+      (where (grant_row.status in ('reserved','uploading','uploaded','bound') or (grant_row.status = 'revoked'
+            and grant_row.uploaded_at is not null and grant_row.storage_deleted_at is null))), 0)
   into v_user_count, v_user_bytes
   from public.scanner_public_image_upload_grants as grant_row
   where grant_row.submitted_by = p_user_id;
   select coalesce(sum(grant_row.byte_size), 0) into v_project_bytes
     from public.scanner_public_image_upload_grants as grant_row
-    where grant_row.status in ('reserved','uploading','uploaded','bound');
+    where (grant_row.status in ('reserved','uploading','uploaded','bound') or (grant_row.status = 'revoked'
+            and grant_row.uploaded_at is not null and grant_row.storage_deleted_at is null));
   if v_user_count >= p_user_max_active_uploads then raise exception 'IMAGE_USER_COUNT_QUOTA_EXCEEDED'; end if;
   if v_user_bytes + p_byte_size > p_user_max_bytes then raise exception 'IMAGE_USER_BYTES_QUOTA_EXCEEDED'; end if;
   if v_project_bytes + p_byte_size > p_project_max_bytes then raise exception 'IMAGE_PROJECT_BYTES_QUOTA_EXCEEDED'; end if;
@@ -159,5 +188,28 @@ end $$;
 
 revoke all on function public.reserve_scanner_public_image_upload_v04(uuid,uuid,uuid,uuid,text,text,text,text,text,bigint,text,integer,integer,bigint,bigint) from public, anon, authenticated;
 grant execute on function public.reserve_scanner_public_image_upload_v04(uuid,uuid,uuid,uuid,text,text,text,text,text,bigint,text,integer,integer,bigint,bigint) to service_role;
+
+-- Preserve the v03 signature, with only one quota and revocation policy.
+create or replace function public.reserve_scanner_public_image_upload_v03(
+  p_user_id uuid,
+  p_upload_id uuid,
+  p_scan_id uuid,
+  p_feedback_id uuid,
+  p_purpose text,
+  p_consent_version text,
+  p_consent_source text,
+  p_rights_attestation text,
+  p_image_hash text,
+  p_byte_size bigint,
+  p_content_type text,
+  p_ttl_seconds integer,
+  p_user_max_active_uploads integer,
+  p_user_max_bytes bigint,
+  p_project_max_bytes bigint
+) returns table(accepted boolean, duplicate boolean, upload_id uuid, expires_at timestamptz, object_key text)
+language sql security invoker set search_path = pg_catalog as $$
+  select * from public.reserve_scanner_public_image_upload_v04(
+    $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+$$;
 
 commit;

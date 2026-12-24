@@ -350,6 +350,56 @@ begin
     then raise exception 'RESULTS_HOLD'; end if;
 end $$;
 
+create function pg_temp.reserve_probe(who uuid, upload uuid, scan uuid, feedback uuid,
+  active_limit integer, user_limit bigint, project_limit bigint)
+returns void language plpgsql as $$
+begin
+  perform public.reserve_scanner_public_image_upload_v04(
+    who, upload, scan, feedback, 'scanner-photo-improvement-review',
+    'caissa-scanner-image-review-consent/1','scanner-review-consent-panel',
+    'I_HAVE_RIGHTS_TO_SHARE_FOR_PRIVATE_REVIEW',repeat('C',64),100,'image/jpeg',
+    900,active_limit,user_limit,project_limit);
+end $$;
+
+do $$
+declare
+  who uuid := gen_random_uuid();
+  first_id uuid := gen_random_uuid();
+  scan uuid := gen_random_uuid();
+  feedback uuid := gen_random_uuid();
+  ref text;
+  consent uuid;
+begin
+  insert into public.users(id, clerk_id) values(who,'scanner_quota_rehearsal');
+  insert into public.caissa_account_states(user_id,state) values(who,'DELETION_PENDING');
+  begin
+    perform pg_temp.reserve_probe(who,first_id,scan,null,1,200,1000000);
+    raise exception 'REQUIRED_WRITE_BARRIER';
+  exception when sqlstate '55000' then
+    if sqlerrm <> 'CAISSA_ACCOUNT_WRITE_BLOCKED' then raise; end if;
+  end;
+  delete from public.caissa_account_states where user_id=who;
+  perform pg_temp.reserve_probe(who,first_id,scan,feedback,1,200,1000000);
+  select 'supabase://scanner-public-feedback-images/' || object_key into ref
+    from public.claim_scanner_public_image_upload(who,first_id,repeat('C',64),100,'image/jpeg');
+  perform public.complete_scanner_public_image_upload_v03(who,first_id,ref);
+  update public.scanner_public_image_upload_grants set created_at=now()-interval '18 minutes', expires_at=now()-interval '1 minute'
+    where upload_id=first_id;
+  perform pg_temp.reserve_probe(who,gen_random_uuid(),gen_random_uuid(),null,1,200,1000000);
+  begin
+    perform pg_temp.reserve_probe(who,first_id,scan,feedback,1,200,1000000);
+    raise exception 'RENEWED_ABOVE_LIMIT';
+  exception when others then if sqlerrm <> 'IMAGE_USER_COUNT_QUOTA_EXCEEDED' then raise; end if; end;
+  select consent_id into consent from public.scanner_public_consent_records where upload_id=first_id;
+  perform public.withdraw_scanner_consent(who,consent,'account-request-verified');
+  begin
+    perform pg_temp.reserve_probe(who,gen_random_uuid(),gen_random_uuid(),null,3,200,1000000);
+    raise exception 'WITHDRAWAL_RELEASED_BYTES';
+  exception when others then if sqlerrm <> 'IMAGE_USER_BYTES_QUOTA_EXCEEDED' then raise; end if; end;
+  update public.scanner_public_image_upload_grants set storage_deleted_at=now() where upload_id=first_id;
+  perform pg_temp.reserve_probe(who,gen_random_uuid(),gen_random_uuid(),null,3,200,1000000);
+end $$;
+
 rollback;
 
 \echo 'Scanner Privacy Consent v1 PostgreSQL rehearsal passed and rolled back.'
