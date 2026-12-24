@@ -30,7 +30,7 @@ alter table public.scanner_public_image_upload_grants
 create table public.scanner_public_consent_records (
   consent_id uuid primary key,
   submitted_by uuid not null references public.users(id) on delete restrict,
-  scan_id uuid not null,
+  scan_id uuid,
   feedback_id uuid references public.scanner_public_feedback_raw(feedback_id) on delete restrict,
   upload_id uuid references public.scanner_public_image_upload_grants(upload_id) on delete restrict,
   permission text not null check (permission in ('recognition-results','original-photo')),
@@ -56,6 +56,7 @@ create table public.scanner_public_consent_records (
       and upload_id is null)
     or
     (permission = 'original-photo'
+      and scan_id is not null
       and purpose = 'scanner-photo-improvement-review'
       and consent_version = 'caissa-scanner-image-review-consent/1'
       and upload_id is not null)
@@ -75,7 +76,7 @@ create index scanner_public_consent_scan_idx
   on public.scanner_public_consent_records(scan_id, permission);
 create index scanner_public_consent_withdrawal_idx
   on public.scanner_public_consent_records(permission, withdrawn_at, consented_at);
-create index scanner_public_consent_feedback_idx
+create unique index scanner_public_consent_feedback_idx
   on public.scanner_public_consent_records(feedback_id)
   where feedback_id is not null;
 create index scanner_public_consent_upload_idx
@@ -92,7 +93,7 @@ returns trigger language plpgsql security definer set search_path = pg_catalog a
 begin
   if new.consent_id <> old.consent_id
     or new.submitted_by <> old.submitted_by
-    or new.scan_id <> old.scan_id
+    or new.scan_id is distinct from old.scan_id
     or new.feedback_id is distinct from old.feedback_id
     or new.upload_id is distinct from old.upload_id
     or new.permission <> old.permission
@@ -290,6 +291,10 @@ declare
 begin
   v_feedback_id := (p_feedback->>'feedbackId')::uuid;
   v_scan_id := (p_feedback->>'scanId')::uuid;
+  if v_scan_id is null and ((p_feedback->>'feedbackType') is distinct from 'SCAN_FAILURE'
+      or p_image_upload_id is not null or v_feedback_id is null) then
+    raise exception 'IMAGE_CONSENT_IDENTIFIERS_REQUIRED';
+  end if;
   if coalesce((p_feedback->'consent'->>'shareCorrectionForImprovement')::boolean, false) is not true
     or p_results_consent_version <> 'caissa-scanner-results-consent/1'
     or p_consent_source <> 'scanner-review-consent-panel' then
@@ -328,7 +333,7 @@ begin
     pg_catalog.gen_random_uuid(), p_user_id, v_scan_id, v_feedback_id,
     'recognition-results', 'scanner-recognition-improvement-review',
     p_results_consent_version, true, p_consent_source
-  ) on conflict (submitted_by, scan_id, permission, consent_version) do nothing;
+  ) on conflict do nothing;
   if p_image_upload_id is not null and v_grant.status = 'uploaded' then
     update public.scanner_public_image_upload_grants set status = 'bound', bound_at = now()
       where upload_id = p_image_upload_id;
