@@ -93,10 +93,11 @@ export async function fetchLichessGames(query, options = {}) {
     const controller = new AbortController();
     const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
     const timeout = setTimeout(() => controller.abort(), options.timeoutMs || DEFAULT_TIMEOUT_MS);
+    let response;
 
     try {
         signal.throwIfAborted();
-        const response = await fetchImpl(buildLichessGamesUrl(validated), {
+        response = await fetchImpl(buildLichessGamesUrl(validated), {
             headers: {
                 Accept: 'application/x-ndjson',
                 'User-Agent': 'CAISSA-Chess/1.0 (+https://www.caissa-chess.org)'
@@ -155,6 +156,11 @@ export async function fetchLichessGames(query, options = {}) {
         return { status: 502, body: { success: false, error: 'Could not reach Lichess' } };
     } finally {
         clearTimeout(timeout);
+        // Header and HTTP errors return before a reader exists. Release the
+        // body even if the transport doesn't couple it to the fetch signal.
+        if (response?.body && !response.bodyUsed && !response.body.locked) {
+            void response.body.cancel().catch(() => {});
+        }
         controller.abort();
     }
 }

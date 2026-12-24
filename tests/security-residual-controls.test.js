@@ -91,8 +91,53 @@ test('Lichess relay rejects declared and actual oversized responses', async () =
     assert.equal(result.status, 502);
     assert.match(result.body.error, /safety limit/u);
     assert.equal(signal.aborted, true);
-    if (!declared || declared === '100') assert.equal(cancelled, true);
+    assert.equal(cancelled, true);
   }
+});
+
+test('early HTTP and content-type rejection releases an unread relay stream', async () => {
+  for (const status of [200, 404, 429, 503]) {
+    let cancellations = 0;
+    const stream = new ReadableStream({ cancel() { cancellations++; } });
+    const result = await fetchLichessGames({ username: 'caissa_test' }, {
+      fetchImpl: async () => new Response(stream, { status, headers: { 'content-type': 'text/html' } })
+    });
+    assert.equal(result.body.success, false);
+    assert.equal(cancellations, 1);
+  }
+});
+
+test('library limits use actual UTF-8 JSON bytes and reject malformed entries before access', () => {
+  const atLimit = { text: 'é'.repeat(32762) + 'x' };
+  assert.equal(Buffer.byteLength(JSON.stringify(atLimit)), 65536);
+  for (const field of ['positions', 'collections', 'deletions']) {
+    const check = items => validateLibraryPushBody({ [field]: items }).ok;
+    assert.ok(check([atLimit]));
+    assert.equal(check([{ text: atLimit.text + 'x' }]), false);
+    assert.equal(check(Array(16).fill(atLimit)), false);
+    assert.equal(check(Array(200).fill({})), true);
+    assert.equal(check(Array(201).fill({})), false);
+    for (const value of [null, 1, 'bad', []]) assert.equal(check([value]), false);
+  }
+  const budget = 1024 * 1024 - Buffer.byteLength(JSON.stringify({ padding: '' }));
+  assert.ok(validateLibraryPushBody({ padding: 'x'.repeat(budget) }).ok);
+  assert.equal(validateLibraryPushBody({ padding: 'x'.repeat(budget + 1) }).ok, false);
+});
+
+test('scanner admission stays bounded under bursts and duplicate releases', () => {
+  for (const limit of [0, -1, 1.5, 9, Infinity]) {
+    assert.equal(createInferenceAdmissionController(limit).snapshot().limit, 1);
+  }
+  const admission = createInferenceAdmissionController(3);
+  const accepted = Array.from({ length: 32 }, () => admission.tryAcquire()).filter(Boolean);
+  assert.equal(accepted.length, 3);
+  accepted[0]();
+  accepted[0]();
+  assert.equal(admission.snapshot().active, 2);
+  const last = admission.tryAcquire();
+  assert.equal(admission.tryAcquire(), null);
+  for (const release of [...accepted, last]) release();
+  assert.equal(admission.snapshot().active, 0);
 });
 
 test('Lichess relay cancels a stalled body on deadline or caller disconnect', async () => {

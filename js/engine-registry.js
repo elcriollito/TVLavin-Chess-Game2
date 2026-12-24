@@ -582,6 +582,13 @@
         createAnalyzeEngine(id, options = {}) {
             return createConfiguredEngine(this.getAnalyze(id), options);
         },
+        createInsightsEngine() {
+            return createConfiguredEngine(STOCKFISH_19_ARENA_PROVIDER, {
+                autoStart: false,
+                productOwner: 'insights',
+                requireRuntimeIdentity: true
+            });
+        },
         getGameplayProvider(providerKey) {
             return GAMEPLAY_PROVIDERS[providerKey] || null;
         },

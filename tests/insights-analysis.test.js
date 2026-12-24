@@ -14,13 +14,14 @@ function engineHarness(script) {
             const id = `request:${calls.length + 1}`; calls.push({ fen, callback, options: { ...options, infoCallback: options.onInfo }, id });
             queueMicrotask(() => script?.(calls.at(-1), calls.length - 1)); return id;
         }, cancelAttributedSearch() { cancelled++; }, terminate() { terminated++; },
-        getRuntimeIdentity: () => ({ providerId: 'stockfish-18-lite', reportedUciName: 'Test engine' }) };
+        getRuntimeIdentity: () => ({ providerId: 'stockfish-19-lite', reportedUciName: 'Stockfish 19 Lite WASM',
+            reportedAuthor: 'the Stockfish developers (see AUTHORS file)', identityValidated: true }) };
     return { engine, calls, sentinels, terminated: () => terminated, cancelled: () => cancelled };
 }
 function respond(request, score = 0) {
     const move = new Chess(request.fen).moves({ verbose: true })[0];
     const uci = `${move.from}${move.to}${move.promotion || ''}`;
-    request.options.infoCallback({ multipv: 1, score, mate: null, depth: 12, nodes: 123, pv: [uci] }, request.id);
+    request.options.infoCallback({ multipv: 1, score, mate: null, depth: request.options.depth, nodes: 123, pv: [uci] }, request.id);
     request.callback(uci, null, request.id);
 }
 test('MultiPV alternatives, bound scores and wrong request IDs cannot overwrite the principal score', async () => {
@@ -53,13 +54,27 @@ test('cancelling during engine startup does not wait for a handshake timeout', a
     const session = analysis.createSession({ engineFactory: () => h.engine, signal: controller.signal });
     const pending = session.evaluate(core.START_FEN); controller.abort(); await assert.rejects(pending, { name: 'AbortError' }); session.dispose();
 });
-test('one legal game uses N+1 positions and only target-player losses become moments', async () => {
-    const h = engineHarness((r, i) => respond(r, [0, -2, -2, 1, 1][i]));
+test('one legal game scans N+1 positions and confirms only target-player losses', async () => {
+    const h = engineHarness((r, i) => respond(r, [0, -2, -2, 1, 1, 0, -1.8][i]));
     const dataset = core.parse(fixture, { username: 'Alex' }, Chess);
     const report = await analysis.generate(dataset, 1, 'both', { Chess, engineFactory: () => h.engine });
-    assert.equal(h.calls.length, 5); assert.equal(report.moments.length, 1); assert.equal(report.moments[0].ply, 0);
+    assert.deepEqual(h.calls.map(r => [r.options.depth, r.options.multiPv]), [...Array(5).fill([12, 1]), [14, 3], [14, 3]]);
+    assert.equal(report.moments.length, 1); assert.equal(report.moments[0].ply, 0);
+    assert.equal(report.moments[0].lossCp, 180);
     assert.equal(report.moments[0].playerColor, 'w'); assert.equal(report.aggregate.coverage.evaluated, 2); assert.equal(report.analysisStatus, 'complete');
     assert.equal(h.terminated(), 1);
+});
+test('a shallow candidate disappears on deeper review and a wrong identity never runs', async () => {
+    const data = core.parse(fixture, { username: 'Alex' }, Chess);
+    const h = engineHarness((r, i) => respond(r, [0, -2, 0, 0, 0, 0, -.4][i]));
+    const report = await analysis.generate(data, 1, 'both', { Chess, engineFactory: () => h.engine });
+    assert.equal(report.moments.length, 0);
+    const wrong = engineHarness(respond);
+    wrong.engine.getRuntimeIdentity = () => ({ identityValidated: true, providerId: 'stockfish-18-lite' });
+    const failed = await analysis.generate(data, 1, 'both', { Chess, engineFactory: () => wrong.engine });
+    assert.equal(failed.analysisStatus, 'unavailable');
+    assert.equal(wrong.calls.length, 0);
+    assert.equal(wrong.terminated(), 1);
 });
 test('no engine produces honest unavailable coverage with real W/D/L', async () => {
     const dataset = core.parse(fixture, { username: 'Alex' }, Chess);

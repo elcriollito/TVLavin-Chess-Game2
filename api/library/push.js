@@ -28,6 +28,9 @@ export function validateLibraryPushBody(body) {
         const items = body[key];
         if (items !== undefined && !Array.isArray(items)) return { ok: false, error: `${key} must be an array` };
         if ((items?.length || 0) > MAX_ITEMS_PER_PUSH) return { ok: false, error: `${key} exceeds the 200 item limit` };
+        if (items?.some(item => !item || typeof item !== 'object' || Array.isArray(item))) {
+            return { ok: false, error: `${key} must contain objects` };
+        }
         if (items?.some(item => jsonBytes(item) > MAX_ITEM_BYTES)) return { ok: false, error: `${key} contains an oversized item` };
     }
     return { ok: true };

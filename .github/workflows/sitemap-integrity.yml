@@ -1,0 +1,43 @@
+name: Sitemap artifact integrity
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/sitemap-integrity.yml'
+      - 'data/blog-articles.json'
+      - 'blog/**'
+      - 'public/sitemap.xml'
+      - 'api/_lib/lichess-presentation-documents.js'
+      - 'scripts/build-blog.mjs'
+      - 'scripts/build-lichess-presentation.mjs'
+      - 'scripts/sitemap-integrity.mjs'
+      - 'tests/blog-foundation.test.js'
+      - 'tests/sitemap-artifact-integrity.test.js'
+      - 'package.json'
+      - '.vercelignore'
+      - 'vercel.json'
+  push:
+    branches: [main]
+    paths:
+      - 'data/blog-articles.json'
+      - 'public/sitemap.xml'
+      - 'api/_lib/lichess-presentation-documents.js'
+      - 'scripts/**sitemap**'
+      - 'scripts/build-blog.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run check:sitemap-artifacts
+      - run: node --test tests/blog-foundation.test.js tests/sitemap-artifact-integrity.test.js tests/lichess-connect/presentation.test.js

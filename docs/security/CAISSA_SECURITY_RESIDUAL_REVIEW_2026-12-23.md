@@ -1,6 +1,7 @@
 # CAISSA residual security review — 2026-12-23
 
-Baseline reviewed: `f0111978b04dbc7e61821f2ff3ad587aecbedf55`
+Reviewed against the published Insights baseline `1e35e2e6119e87dd5e6226cb26e25e5eba29ed1f`.
+This branch changes the local controls below. It does not alter provider configuration.
 Source register: `docs/security/PR117_POLYGLOT_RESIDUAL_RISK_REGISTER.md`
 
 This review does not reinterpret a compensating control as closure. A row is
@@ -25,9 +26,17 @@ available.
 
 ## Verification
 
-`node --test tests/security-residual-controls.test.js tests/scanner-public-beta.test.js tests/lichess-games-route.test.js tests/platform-security-policy.test.js tests/api-auth-contract.test.js`
+`node --test tests/security-residual-controls.test.js tests/lichess-games-route.test.js tests/scanner-public-beta.test.js tests/scanner-public-image-admission.test.js tests/platform-security-policy.test.js tests/api-auth-contract.test.js tests/fics-gateway-config.test.js tests/legacy-security-containment.test.js tests/eae015a-relay-artifact.test.js`
 
-Result: 62 passed, 0 failed.
+Exercise cancellation for unread responses rejected at the headers, stalled
+streams, request cancellation and decoded byte limits. Library checks cover the
+UTF-8 size of serialized JSON, per-array limits and object entries. Validate
+the legacy PGN endpoint separately from collection attribution and links.
+
+Stop rollout if a client still calls the retired endpoint, if payloads reach
+FICS logs, or if cancellation or resource caps fail. Keep the legacy gateway
+out of deployment pending operational review. A rollback must keep the
+retired endpoint and sensitive logging disabled.
 
 ## Deployment gates
 
