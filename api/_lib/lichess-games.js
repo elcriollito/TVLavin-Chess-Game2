@@ -2,6 +2,7 @@ const ALLOWED_COUNTS = new Set([10, 20, 30, 50]);
 const ALLOWED_TIME_CONTROLS = new Set(['all', 'bullet', 'blitz', 'rapid', 'classical']);
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{2,30}$/;
 const DEFAULT_TIMEOUT_MS = 8_000;
+const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
 
 function firstQueryValue(value) {
     return Array.isArray(value) ? value[0] : value;
@@ -81,7 +82,14 @@ export async function fetchLichessGames(query, options = {}) {
             return { status: 502, body: { success: false, error: 'Lichess returned an invalid response' } };
         }
 
+        const declared = Number(response.headers?.get?.('content-length') || 0);
+        if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) {
+            return { status: 502, body: { success: false, error: 'Lichess response exceeds safety limit' } };
+        }
         const payload = await response.text();
+        if (Buffer.byteLength(payload, 'utf8') > MAX_RESPONSE_BYTES) {
+            return { status: 502, body: { success: false, error: 'Lichess response exceeds safety limit' } };
+        }
         const games = [];
         for (const line of payload.split('\n')) {
             if (!line.trim()) continue;

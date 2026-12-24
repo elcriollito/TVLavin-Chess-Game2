@@ -1,0 +1,41 @@
+# CAISSA residual security review — 2026-12-23
+
+Baseline reviewed: `f0111978b04dbc7e61821f2ff3ad587aecbedf55`  
+Source register: `docs/security/PR117_POLYGLOT_RESIDUAL_RISK_REGISTER.md`
+
+This review does not reinterpret a compensating control as closure. A row is
+`FIXED` only for the bounded code condition named in the evidence column.
+Provider-wide quotas, durable leases, retention enforcement, and legacy-host
+log destruction remain `BLOCKED` until their external acceptance evidence is
+available.
+
+| Residual | Disposition | Evidence / remaining gate |
+| --- | --- | --- |
+| FICS connection admission | **BLOCKED** | Per-session message, idle, and lifetime controls exist. Deployment-wide and per-source connection leases require a durable edge coordination store and staged load evidence. |
+| FICS password logging | **FIXED (code); BLOCKED (operations)** | The legacy Node bridge now logs command byte counts only and cannot trace TCP payload contents. The operations owner must still locate/purge historical PM2 logs and rotate any exposed credentials before reuse. |
+| Scanner inference admission | **PARTIAL; BLOCKED** | A timed-out native inference retains its per-instance slot and overload receives `503`. Distributed admission and truly terminable inference require deployed coordination/isolation. |
+| Scanner retained storage | **BLOCKED** | Ownership and private-read controls exist. Transactional rows/bytes/account quotas and a retention cleanup job require a separately reviewed migration and deployed scheduler. |
+| SmallChess proxy buffering | **FIXED** | The legacy allowlisted proxy is a `410` tombstone and never contacts SmallChess. CAISSA-owned collections remain the supported source. |
+| PGN Mentor deployment quota | **PARTIAL; BLOCKED** | Draft PR #161 caps decoded streaming bytes and accepts valid gzip/chunked upstream responses. A provider-wide quota/lease still requires shared infrastructure. |
+| Opening cache thrash | **BLOCKED** | Pinning, timeout, same-key single-flight, and active-key guards exist. Cross-instance build leasing or precomputed pages require durable storage and deployment validation. |
+| Library sync storage | **PARTIAL; BLOCKED** | Pushes now reject bodies over 1 MiB, arrays over 200 items, non-array collections, and items over 64 KiB. Per-account stored-byte accounting and shared write quotas require transactional database support. |
+| PGN parser post-limit | **BLOCKED** | Input is capped at 10 MiB and parsing runs in a replaceable Worker, but grammar parsing precedes structural game/node limits. Closure requires in-parse budgets or a hard wall-clock Worker termination test. |
+| Scanner image decode | **BLOCKED** | Encoded-size, known-dimension, and canvas limits exist. Deterministic metadata/frame checks and isolated decode require browser/runtime implementation and adversarial fixtures. |
+| Lichess relay | **PARTIAL; BLOCKED** | The relay now rejects declared or actual responses over 5 MiB and already has an eight-second abort and strict parameters. Shared quota, request coalescing, and reusable cache require durable deployment state. |
+
+## Verification
+
+`node --test tests/security-residual-controls.test.js tests/scanner-public-beta.test.js tests/lichess-games-route.test.js tests/platform-security-policy.test.js tests/api-auth-contract.test.js`
+
+Result: 62 passed, 0 failed.
+
+## Deployment gates
+
+- Do not deploy the legacy FICS Node bridge until historical-log purge/rotation
+  is attested and its network admission design is reviewed.
+- Do not enable public Scanner inference without a deployment-wide concurrency
+  design and cost/timeout telemetry.
+- Do not claim storage-risk closure without transactional quota migrations,
+  cleanup scheduling, and preview rollback evidence.
+- Do not stress production providers to validate quotas. Use preview or a
+  disposable environment with synthetic upstreams.

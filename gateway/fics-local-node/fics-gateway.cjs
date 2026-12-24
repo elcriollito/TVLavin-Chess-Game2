@@ -17,7 +17,6 @@ const WS_PORT = positiveInteger(process.env.FICS_GATEWAY_PORT, 8081);
 const WS_HOST = process.env.FICS_GATEWAY_HOST || '127.0.0.1';
 const MAX_MESSAGES_PER_SECOND = positiveInteger(process.env.MAX_MESSAGES_PER_SECOND, 10);
 const MAX_MESSAGE_LENGTH = positiveInteger(process.env.MAX_MESSAGE_LENGTH, 4096);
-const TRACE_HANDSHAKE = process.env.FICS_GATEWAY_TRACE === '1';
 
 function positiveInteger(value, fallback) {
     const parsed = Number.parseInt(value, 10);
@@ -58,14 +57,8 @@ wss.on('connection', (ws, req) => {
     // arrive before the bridge is ready to forward it.
     tcp.on('data', (data) => {
         const text = decoder.write(data);
-        if (TRACE_HANDSHAKE) {
-            console.log(`[FICS Gateway] ${clientId} - TCP chunk (${data.length} bytes): ${JSON.stringify(text)}`);
-        }
         if (text && ws.readyState === WebSocket.OPEN) {
             ws.send(text);
-            if (TRACE_HANDSHAKE) {
-                console.log(`[FICS Gateway] ${clientId} - Forwarded TCP chunk to browser (${text.length} chars)`);
-            }
         }
     });
 
@@ -100,7 +93,9 @@ wss.on('connection', (ws, req) => {
             ws.send('Gateway error: FICS connection is not ready.');
             return;
         }
-        console.log(`[FICS Gateway] ${clientId} - Browser command: ${JSON.stringify(command)}`);
+        // Never log command contents: registered-login passwords use this same
+        // channel. Operational logs intentionally contain metadata only.
+        console.log(`[FICS Gateway] ${clientId} - Forwarding browser command (${Buffer.byteLength(command, 'utf8')} bytes)`);
         tcp.write(`${command}\n`);
     });
 

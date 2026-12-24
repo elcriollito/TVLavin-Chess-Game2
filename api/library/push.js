@@ -12,6 +12,26 @@ import { getSupabase } from '../_lib/supabase.js';
 import { logAction, logError } from '../_lib/logger.js';
 
 const MAX_ITEMS_PER_PUSH = 200;
+const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_ITEM_BYTES = 64 * 1024;
+
+function jsonBytes(value) {
+    try { return Buffer.byteLength(JSON.stringify(value), 'utf8'); }
+    catch { return Number.POSITIVE_INFINITY; }
+}
+
+export function validateLibraryPushBody(body) {
+    if (!body || typeof body !== 'object' || Array.isArray(body) || jsonBytes(body) > MAX_BODY_BYTES) {
+        return { ok: false, error: 'Library sync payload exceeds the 1 MiB limit' };
+    }
+    for (const key of ['positions', 'collections', 'deletions']) {
+        const items = body[key];
+        if (items !== undefined && !Array.isArray(items)) return { ok: false, error: `${key} must be an array` };
+        if ((items?.length || 0) > MAX_ITEMS_PER_PUSH) return { ok: false, error: `${key} exceeds the 200 item limit` };
+        if (items?.some(item => jsonBytes(item) > MAX_ITEM_BYTES)) return { ok: false, error: `${key} contains an oversized item` };
+    }
+    return { ok: true };
+}
 
 export default async function handler(req, res, dependencies = {}) {
     if (!setCorsHeaders(req, res, ['POST'])) return;
@@ -22,7 +42,9 @@ export default async function handler(req, res, dependencies = {}) {
     const auth = await (dependencies.verifyAuth || verifyAuth)(req);
     if (!auth.authenticated) return respondAuthFailure(res, auth);
 
-    const { positions, collections, deletions } = req.body || {};
+    const bodyValidation = validateLibraryPushBody(req.body);
+    if (!bodyValidation.ok) return res.status(413).json({ error: bodyValidation.error });
+    const { positions, collections, deletions } = req.body;
 
     try {
         const supabase = (dependencies.getSupabase || getSupabase)();
