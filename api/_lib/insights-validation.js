@@ -57,6 +57,7 @@ function evaluation(value, fen) {
         || !['runId', 'requestId', 'generationId'].every(k => typeof value[k] === 'string' && value[k].length <= 150)) throw invalid('Malformed engine evidence.');
     return { status: 'complete', cp, mate, winner: null, perspective: 'white', unit: mate !== null ? 'mate' : 'centipawn',
         depth: value.depth, nodes: value.nodes, pv: value.pv, bestMove: value.bestMove,
+        ...(value.multiPv === 3 || value.multiPv === 1 ? { multiPv: value.multiPv } : {}),
         runId: value.runId, requestId: value.requestId, generationId: value.generationId,
         elapsedMs: Number.isFinite(value.elapsedMs) ? Math.min(10000, Math.max(0, value.elapsedMs)) : null };
 }
@@ -68,6 +69,17 @@ export function validateSnapshot(snapshot, dataset) {
     const legacyPolicy = snapshot.policy.perPositionMs === 2500 && snapshot.policy.runMs === 180000;
     const currentPolicy = snapshot.policy.perPositionMs === 10000 && snapshot.policy.runMs === 1800000;
     if (!legacyPolicy && !currentPolicy) throw invalid('Unsupported review budget.');
+    const twoPass = snapshot.versions?.analysis === '1.2.0';
+    if (!twoPass && (snapshot.engine?.providerId === 'stockfish-19-lite'
+        || snapshot.engine?.reportedUciName === 'Stockfish 19 Lite WASM')) throw invalid('Review version mismatch.');
+    if (twoPass && (!currentPolicy || snapshot.policy.confirmationDepth !== 14 || snapshot.policy.confirmationMultiPv !== 3)) {
+        throw invalid('Unsupported confirmation settings.');
+    }
+    if (twoPass && snapshot.engine && (snapshot.engine.providerId !== 'stockfish-19-lite'
+        || snapshot.engine.reportedUciName !== 'Stockfish 19 Lite WASM' || snapshot.engine.identityValidated !== true
+        || snapshot.engine.reportedAuthor !== 'the Stockfish developers (see AUTHORS file)')) {
+        throw invalid('Invalid review engine identity.');
+    }
     let games;
     try { games = core.selectGames(dataset, snapshot.config?.gameCount, snapshot.config?.colorFilter); }
     catch (error) { throw invalid(error.message); }
@@ -87,6 +99,9 @@ export function validateSnapshot(snapshot, dataset) {
             if (!loss) continue;
             analysis.evaluated++; phases[phase].evaluated++;
             if (loss.cp >= 120 || loss.mateTransition) {
+                if (twoPass && [before, after].some(item => !item.terminal && (item.depth < 14 || item.multiPv !== 3))) {
+                    throw invalid('Missing critical move confirmation.');
+                }
                 phases[phase].critical++;
                 const moment = { gameId: game.id, ply: move.ply, moveSAN: move.san,
                     playedMove: `${move.from}${move.to}${move.promotion || ''}`, fen: move.before, fenAfter: move.after,
@@ -100,14 +115,18 @@ export function validateSnapshot(snapshot, dataset) {
     const aggregate = core.aggregate(games, analyses);
     const analysisStatus = aggregate.coverage.eligible > 0 && aggregate.coverage.evaluated === aggregate.coverage.eligible ? 'complete' : aggregate.coverage.evaluated ? 'partial' : 'unavailable';
     if (snapshot.analysisStatus !== analysisStatus) throw invalid('Analysis status does not match its coverage.');
+    if (twoPass && aggregate.coverage.evaluated && !snapshot.engine) throw invalid('Missing review engine identity.');
     const clean = { schemaVersion: '1.0.0', method: 'engine_browser', verificationStatus: 'structurally_validated', analysisStatus,
-        versions: { analysis: currentPolicy ? '1.1.0' : '1.0.0', phase: 'fullmove-material-v1', rules: 'chess.js-replay-v1' }, subject: dataset.subject,
+        versions: { analysis: twoPass ? '1.2.0' : currentPolicy ? '1.1.0' : '1.0.0', phase: 'fullmove-material-v1', rules: 'chess.js-replay-v1' }, subject: dataset.subject,
         config: { gameCount: snapshot.config.gameCount, colorFilter: snapshot.config.colorFilter }, selectedGames: snapshot.selectedGames,
         gamesAnalyzed: games.length, moments, analyses: analyses.map(({ moments, ...a }) => a), aggregate, plan: [],
         timestamp: typeof snapshot.timestamp === 'string' && Number.isFinite(Date.parse(snapshot.timestamp)) ? snapshot.timestamp : null,
         engine: snapshot.engine && typeof snapshot.engine.reportedUciName === 'string' && snapshot.engine.reportedUciName.length <= 100
-            ? { providerId: 'stockfish-18-lite', reportedUciName: snapshot.engine.reportedUciName, evidenceStatus: 'client_reported' } : null,
-        policy: { depth: 12, perPositionMs: snapshot.policy.perPositionMs, runMs: snapshot.policy.runMs, criticalLossCp: 120, phaseVersion: 'fullmove-material-v1' } };
+            ? { providerId: twoPass ? 'stockfish-19-lite' : 'stockfish-18-lite',
+                reportedUciName: snapshot.engine.reportedUciName, evidenceStatus: 'client_reported',
+                ...(twoPass ? { reportedAuthor: snapshot.engine.reportedAuthor, identityValidated: true } : {}) } : null,
+        policy: { depth: 12, perPositionMs: snapshot.policy.perPositionMs, runMs: snapshot.policy.runMs, criticalLossCp: 120,
+            phaseVersion: 'fullmove-material-v1', ...(twoPass ? { confirmationDepth: 14, confirmationMultiPv: 3 } : {}) } };
     bodyObject(clean);
     return clean;
 }

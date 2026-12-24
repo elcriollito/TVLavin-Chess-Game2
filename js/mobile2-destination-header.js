@@ -51,6 +51,19 @@
     function enhance(host) {
         const route = routeFor();
         if (!host || !route) return null;
+        // The simplified Play shell replaces the legacy host on these routes.
+        // It can mount before attachment, or after the document header was built.
+        const play = ['play', 'bots', 'coach'].includes(route.id);
+        const shell = '.caissa-simplified-shell__preview';
+        if (play && host.matches?.(shell)) {
+            global.document.querySelector('.header-minimal > [data-caissa-mobile2-destination-header]')?.remove();
+        } else if (play && host.matches?.('.header-minimal') &&
+            global.document.querySelector(shell + '[data-caissa-mobile2-header-host]')) {
+            return null;
+        } else if (!play && host.matches?.(shell)) {
+            host.querySelector(':scope > [data-caissa-mobile2-destination-header]')?.remove();
+            return null;
+        }
         const existing = host.querySelector(':scope > [data-caissa-mobile2-destination-header]');
         if (existing) return existing;
 
