@@ -1,6 +1,26 @@
 begin;
 set local lock_timeout = '5s';
 
+-- A scheduler transaction may adjudicate several rated Daily games before
+-- committing. Use one lease before rating writes so another finisher cannot
+-- hold a Daily rating row while waiting for that scheduler's tournament lease.
+create function caissa_online_private.daily_lock_rated_completion()
+returns trigger language plpgsql security invoker set search_path=''
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('caissa-daily-rated-completion',701306));
+  return new;
+end;
+$$;
+
+revoke all on function caissa_online_private.daily_lock_rated_completion() from public,anon,authenticated;
+grant execute on function caissa_online_private.daily_lock_rated_completion() to service_role;
+
+create trigger caissa_daily_lock_rated_completion
+before update of status on public.caissa_online_games
+for each row when (old.status='active' and new.status='completed' and new.play_category='daily' and new.rated)
+execute function caissa_online_private.daily_lock_rated_completion();
+
 create or replace function caissa_online_private.daily_reconcile_round(
   p_tournament_id uuid,
   p_round smallint
@@ -15,7 +35,10 @@ begin
   -- final game instead of returning before round creation.
   perform pg_advisory_xact_lock(hashtextextended(p_tournament_id::text,701305));
 
-  if exists(
+  if not exists(
+    select 1 from public.caissa_online_daily_groups
+    where tournament_id=p_tournament_id and round_number=p_round
+  ) or exists(
     select 1 from public.caissa_online_daily_groups
     where tournament_id=p_tournament_id and round_number=p_round and state<>'completed'
   ) then return; end if;
@@ -47,6 +70,7 @@ declare
   v_game public.caissa_online_games%rowtype;
   v_link public.caissa_online_tournament_games%rowtype;
   v_group public.caissa_online_daily_groups%rowtype;
+  v_tournament_id uuid;
   v_white_score numeric;
   v_black_score numeric;
 begin
@@ -54,10 +78,13 @@ begin
   if v_game.id is null or v_game.status<>'completed' or v_game.result is null then return; end if;
   select * into v_link from public.caissa_online_tournament_games where game_id=p_game_id for update;
   if v_link.daily_group_id is null then return; end if;
+  select tournament_id into v_tournament_id from public.caissa_online_daily_groups where id=v_link.daily_group_id;
+  if v_tournament_id is null then return; end if;
+  -- The scheduler can score several groups in a single transaction. Take
+  -- the tournament lease before any group row lock to avoid lock inversion.
+  perform pg_advisory_xact_lock(hashtextextended(v_tournament_id::text,701305));
   select * into v_group from public.caissa_online_daily_groups where id=v_link.daily_group_id for update;
   if v_group.id is null then return; end if;
-
-  perform pg_advisory_xact_lock(hashtextextended(v_group.tournament_id::text,701305));
   if v_link.scored_at is not null then
     perform caissa_online_private.daily_reconcile_round(v_group.tournament_id,v_group.round_number);
     return;
