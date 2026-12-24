@@ -120,11 +120,15 @@ for (const [label, engine, options] of [
     await expect(page.getByText('Loading your tournaments…')).toBeVisible();
     await expect(arenaCard).toHaveCount(0);
     await page.evaluate(() => {
-        window.CAISSA_AUTH = { isLoaded: true, isSignedIn: false, isGuest: false, userId: null, whenReady: async () => window.CAISSA_AUTH, getToken: async () => null };
+        window.CAISSA_AUTH = { isLoaded: true, isSignedIn: true, isGuest: false, userId: null, sessionId: 'unstable-session', whenReady: async () => window.CAISSA_AUTH, getToken: async () => null };
         window.dispatchEvent(new CustomEvent('caissa-auth-change', { detail: { ...window.CAISSA_AUTH } }));
     });
     await expect(page.getByText('Sign in to see My Tournaments.')).toBeVisible();
     await expect(arenaCard).toHaveCount(0);
+    await page.evaluate(() => {
+        window.CAISSA_AUTH.isSignedIn = false;
+        window.dispatchEvent(new CustomEvent('caissa-auth-change', { detail: { ...window.CAISSA_AUTH } }));
+    });
     await context.addCookies([{ name: 'fixture_subject', value: 'bela', url: origin, httpOnly: true, sameSite: 'Strict' }]);
     await page.evaluate(() => {
         window.CAISSA_AUTH = { isLoaded: true, isSignedIn: true, isGuest: false, userId: 'user-b', whenReady: async () => window.CAISSA_AUTH, getToken: async () => null };

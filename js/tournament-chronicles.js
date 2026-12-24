@@ -21,6 +21,7 @@ async function read(params, signal) {
     if (['daily', 'personal', 'game', 'detail'].includes(params.view) && globalThis.CAISSA_AUTH) {
         await globalThis.CAISSA_AUTH.whenReady();
         const token = await globalThis.CAISSA_AUTH.getToken();
+        signal?.throwIfAborted();
         if (token) headers.set('Authorization', 'Bearer ' + token);
     }
     const response = await fetch('/api/tournament-chronicles?' + new URLSearchParams(params), {
@@ -239,8 +240,10 @@ function bindPersonal() {
     let identityKey = personalIdentityKey(globalThis.CAISSA_AUTH);
 
     function personalIdentityKey(auth) {
-        if (!auth?.isSignedIn || auth?.isGuest) return 'signed-out';
-        return String(auth.userId || auth.sessionId || 'signed-in');
+        if (!auth && localControls) return 'local-fixture';
+        if (!auth?.isSignedIn || auth.isGuest) return null;
+        return typeof auth.userId === 'string' && auth.userId.trim()
+            ? 'user:' + auth.userId : null;
     }
 
     function personalShell(message, { signIn = false } = {}) {
@@ -263,6 +266,11 @@ function bindPersonal() {
             history.replaceState(history.state, '', url);
         }
         if (!mine) return;
+        if (!identityKey || identityKey !== personalIdentityKey(globalThis.CAISSA_AUTH)) {
+            personalShell('Sign in to see My Tournaments.', { signIn: true });
+            return;
+        }
+        const requestIdentity = identityKey;
         const active = new AbortController();
         controller = active;
         const heading = element('h2', 'My Tournaments');
@@ -270,7 +278,8 @@ function bindPersonal() {
         personal.replaceChildren(heading, archiveLink, notice('Loading your tournaments…'));
         try {
             const data = await read({ view: 'personal' }, active.signal);
-            if (active.signal.aborted || generation !== identityGeneration) return;
+            if (active.signal.aborted || generation !== identityGeneration
+                || requestIdentity !== personalIdentityKey(globalThis.CAISSA_AUTH)) return;
             personal.replaceChildren(heading, archiveLink, fixtureBanner(data));
             if (!data.events.length) personal.append(notice('No tournament participation is available.'));
             for (const row of data.events) {
@@ -305,10 +314,10 @@ function bindPersonal() {
         identityGeneration += 1;
         controller?.abort();
         controller = undefined;
-        personalShell(nextKey === 'signed-out' ? 'Sign in to see My Tournaments.' : 'Loading your tournaments…', {
-            signIn: nextKey === 'signed-out'
+        personalShell(nextKey ? 'Loading your tournaments…' : 'Sign in to see My Tournaments.', {
+            signIn: !nextKey
         });
-        if (!personal.hidden && nextKey !== 'signed-out') void selectView(true);
+        if (!personal.hidden && nextKey) void selectView(true);
     }
 
     for (const button of buttons) button.addEventListener('click', () => selectView(button.dataset.chroniclesTab === 'mine', true));
