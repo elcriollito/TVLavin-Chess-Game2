@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { authenticateRequest, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rate-limit.js';
 import { createLichessClient, formBody, readLichessJson } from '../_lib/lichess-client.js';
@@ -25,13 +26,25 @@ export default async function handler(req, res, dependencies = {}) {
         windowMs: 60_000, max: streaming ? 20 : 90, prefix: `caissa-lichess-board-${action}`
     });
     if (!rate.allowed) return res.status(429).json({ code: 'RATE_LIMITED' });
+    let releaseMutation;
     try {
         const store = dependencies.store || createLichessStore();
         const connection = await store.connectionForUser(auth.userId);
         if (!connection) return res.status(409).json({ code: 'LICHESS_NOT_CONNECTED' });
+        const writes = config.unlinkEnabled && req.method === 'POST'
+            && ['seek', 'challenge', 'move', 'resign', 'abort', 'draw'].includes(action);
+        if (writes) {
+            const operation = randomUUID();
+            const reserved = await store.reserveBoardMutation(auth.userId, connection.version, operation, config.streamMaxMs + 20_000);
+            if (!reserved) return res.status(409).json({ code: 'LICHESS_BOARD_OPERATION_PENDING' });
+            releaseMutation = () => store.releaseBoardMutation(auth.userId, operation);
+        }
         const token = decryptLichessSecret({ ciphertext: connection.token_ciphertext,
             iv: connection.token_iv, tag: connection.token_tag }, `token:${auth.userId}:${connection.lichess_user_id}`, env);
-        const client = createLichessClient({ token, userAgent: config.userAgent, fetchImpl: dependencies.fetchImpl });
+        const client = createLichessClient({
+            token, userAgent: config.userAgent, fetchImpl: dependencies.fetchImpl,
+            requestTimeoutMs: writes ? 15_000 : undefined
+        });
         if (action === 'events' && req.method === 'GET') {
             return await relay(req, res, client, '/api/stream/event', {}, config.streamMaxMs);
         }
@@ -77,7 +90,13 @@ export default async function handler(req, res, dependencies = {}) {
         }
         if (action === 'history' && req.method === 'GET') return await history(res, auth, connection, client, store);
         return res.status(405).json({ code: 'METHOD_NOT_ALLOWED' });
-    } catch (error) { return mappedError(res, error); }
+    } catch (error) {
+        // On an uncertain upstream outcome, keep the reservation until the request deadline.
+        releaseMutation = null;
+        return mappedError(res, error);
+    } finally {
+        await releaseMutation?.().catch(() => {});
+    }
 }
 
 async function gameCommand(req, res, action, client) {

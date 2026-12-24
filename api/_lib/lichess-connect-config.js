@@ -1,5 +1,7 @@
 const ENABLED_VALUES = new Set(['1', 'true']);
 const SCOPES = Object.freeze(['board:play']);
+// HFX-003C remains off until isolated recovery and Fair Play checks are certified.
+const unlinkSafetyVerified = false;
 
 export function lichessConnectConfig(env = process.env) {
     const enabled = ENABLED_VALUES.has(String(env.CAISSA_LICHESS_CONNECT_ENABLED || '').toLowerCase());
@@ -7,6 +9,8 @@ export function lichessConnectConfig(env = process.env) {
     const baseUrl = allowedBaseUrl(env);
     return Object.freeze({
         enabled,
+        unlinkEnabled: enabled && unlinkSafetyVerified
+            && ENABLED_VALUES.has(String(env.CAISSA_LICHESS_UNLINK_ENABLED || '').toLowerCase()),
         clientId,
         redirectUri: baseUrl ? `${baseUrl}/api/lichess/callback` : '',
         scopes: [...SCOPES],
@@ -19,6 +23,7 @@ export function publicLichessCapabilities(env = process.env) {
     const config = lichessConnectConfig(env);
     return {
         enabled: config.enabled,
+        unlinkEnabled: config.unlinkEnabled,
         provider: 'lichess',
         oauth: config.enabled && Boolean(config.redirectUri),
         matchmaking: ['rapid', 'classical', 'correspondence'],
