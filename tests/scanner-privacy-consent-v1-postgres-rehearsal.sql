@@ -369,6 +369,8 @@ declare
   feedback uuid := gen_random_uuid();
   ref text;
   consent uuid;
+  binding uuid;
+  summary jsonb;
 begin
   insert into public.users(id, clerk_id) values(who,'scanner_quota_rehearsal');
   insert into public.caissa_account_states(user_id,state) values(who,'DELETION_PENDING');
@@ -380,6 +382,16 @@ begin
   end;
   delete from public.caissa_account_states where user_id=who;
   perform pg_temp.reserve_probe(who,first_id,scan,feedback,1,200,1000000);
+  insert into public.identity_bindings(user_id,environment,external_subject,status,proof_method,activated_at)
+    select who,'legacy_development',clerk_id,'ACTIVE','LEGACY_BACKFILL',clock_timestamp()
+    from public.users where id=who returning id into binding;
+  summary := public.caissa_account_control_summary(who,binding);
+  if (summary#>>'{capabilities,accountDeletion}')::boolean is distinct from false
+     or (summary->>'manualReviewRequired')::boolean is distinct from true
+     or (summary#>>'{counts,scannerPublicEvidence}')::integer is distinct from 2
+     or public.caissa_account_storage_reference_count(who) <> 0 then
+    raise exception 'RESERVATION_SUMMARY_MISMATCH';
+  end if;
   select 'supabase://scanner-public-feedback-images/' || object_key into ref
     from public.claim_scanner_public_image_upload(who,first_id,repeat('C',64),100,'image/jpeg');
   if public.caissa_account_scanner_public_evidence_count(who) < 2
