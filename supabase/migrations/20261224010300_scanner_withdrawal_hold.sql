@@ -45,10 +45,17 @@ where not exists (
 ) and (f.image_storage_reference is null or exists (
   select 1 from public.scanner_public_image_upload_grants g
   join public.scanner_public_consent_records c on c.upload_id = g.upload_id
-  where g.submitted_by = f.submitted_by and g.scan_id = f.scan_id
+  where g.submitted_by = f.submitted_by
+    and (g.scan_id = f.scan_id or (f.scan_id is null and f.feedback_type = 'SCAN_FAILURE'
+      and exists (
+        select 1 from public.scanner_public_consent_records rc
+        where rc.submitted_by = g.submitted_by and rc.feedback_id = f.feedback_id
+          and rc.scan_id = g.scan_id and rc.permission = 'recognition-results'
+          and rc.withdrawn_at is null
+      )))
     and g.feedback_id = f.feedback_id and g.status = 'bound'
     and g.storage_reference = f.image_storage_reference
-    and c.submitted_by = f.submitted_by and c.scan_id = f.scan_id
+    and c.submitted_by = f.submitted_by and c.scan_id = g.scan_id
     and c.permission = 'original-photo' and c.withdrawn_at is null
 ));
 revoke all on public.scanner_reviewable_feedback from public, anon, authenticated;

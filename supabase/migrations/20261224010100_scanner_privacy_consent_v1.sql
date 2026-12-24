@@ -305,9 +305,9 @@ begin
     select * into v_grant from public.scanner_public_image_upload_grants
       where upload_id = p_image_upload_id for update;
     if not found or v_grant.submitted_by <> p_user_id
-      or v_grant.feedback_id <> v_feedback_id
-      or v_grant.scan_id <> v_scan_id
-      or v_grant.image_hash <> p_feedback->>'imageHash'
+      or v_grant.feedback_id is distinct from v_feedback_id
+      or v_grant.scan_id is distinct from v_scan_id
+      or v_grant.image_hash is distinct from (p_feedback->>'imageHash')
       or v_grant.status not in ('uploaded','bound')
       or v_grant.purpose <> 'scanner-photo-improvement-review'
       or v_grant.consent_version <> 'caissa-scanner-image-review-consent/1'
