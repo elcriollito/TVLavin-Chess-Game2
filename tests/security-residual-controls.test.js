@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import smallchess from '../api/pgn/smallchess.js';
+import { createRecognitionHandler } from '../api/scanner/public/recognize.js';
 import { fetchLichessGames } from '../api/_lib/lichess-games.js';
 import { validateLibraryPushBody } from '../api/library/push.js';
 import {
@@ -37,6 +38,34 @@ test('retired SmallChess route never contacts its upstream', async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('separate calls to the public handler share capacity across a timeout', async () => {
+  let finish;
+  let calls = 0;
+  const blocked = new Promise(resolve => { finish = resolve; });
+  const handler = createRecognitionHandler({
+    env: { CAISSA_SCANNER_PUBLIC_STAGE: 'public-beta' },
+    authenticate: async () => ({ authenticated: false }),
+    rateLimit: () => ({ allowed: true, remaining: 3 }),
+    infer: async () => { calls++; return blocked; },
+    timeoutMs: 15,
+    log: () => {}
+  });
+  const request = () => handler({
+    method: 'POST', body: {}, headers: { host: 'caissa.test', origin: 'https://caissa.test', 'content-type': 'application/json' }
+  }, response());
+  const first = request();
+  const busy = await request();
+  assert.equal(busy.statusCode, 503);
+  assert.equal(busy.body.error, 'INFERENCE_OVERLOADED');
+  assert.equal((await first).statusCode, 504);
+  assert.equal((await request()).statusCode, 503);
+  assert.equal(calls, 1);
+  finish({ metrics: {}, response: {} });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal((await request()).statusCode, 200);
+  assert.equal(calls, 2);
 });
 
 test('scanner timeout retains its admission slot until native work settles', async () => {

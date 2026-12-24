@@ -128,7 +128,7 @@ const CaissaSync = {
      * @returns {Promise<{pushed: number, pulled: number}>}
      */
     async _performSync() {
-        const token = window.CaissaAuth.getToken();
+        const token = await window.CaissaAuth.getToken();
         if (!token) {
             throw new Error('No auth token available');
         }
@@ -138,6 +138,7 @@ const CaissaSync = {
 
         // Step 2: Pull remote changes
         const pullResult = await this._pullRemoteChanges(token);
+        if (pushResult.oversized) throw new Error('Oversized library items remain pending (64 KiB per item)');
 
         return {
             pushed: pushResult.count,
@@ -171,61 +172,82 @@ const CaissaSync = {
             return { count: 0 };
         }
 
-        // Prepare payload
-        const payload = {
-            positions: pendingPositions.map(p => ({
-                local_id: p.id,
-                fen: p.fen,
-                fen_hash: p.fenHash,
-                title: p.title || null,
-                notes: p.notes || null,
-                tags: p.tags || [],
-                is_favorite: p.isFavorite || false,
-                collection_id: p.collectionId || null,
-                engine_report: p.engineReport || null,
-                annotations: p.annotations || null,
-                date_added: p.dateAdded,
-                last_modified: p.lastModified || p.dateAdded
-            })),
-            deletions: pendingDeletions.map(d => ({
-                local_id: d.itemId,
-                type: d.itemType
-            }))
+        // Keep each batch homogeneous so a partial acknowledgement cannot
+        // accidentally clear another queue. Count UTF-8 bytes on the wire.
+        const encoder = new TextEncoder();
+        let count = 0;
+        let oversized = false;
+        const pushQueue = async (key, storeName, rows, serialize) => {
+            const prefix = '{"' + key + '":[';
+            const overhead = encoder.encode(prefix + ']}').length;
+            let bytes = overhead;
+            let items = [];
+            let originals = [];
+            const flush = async () => {
+                if (!items.length) return;
+                const response = await fetch(`${this.API_BASE}/push`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                    body: prefix + items.join(',') + ']}'
+                });
+                if (!response.ok) {
+                    const error = await response.json().catch(() => ({}));
+                    throw new Error(error.error || 'Push failed');
+                }
+                const result = await response.json();
+                if (result?.synced?.[key] !== items.length) throw new Error('Incomplete library acknowledgement');
+                await this._acknowledgeBatch(storeName, originals);
+                count += items.length;
+                bytes = overhead;
+                items = [];
+                originals = [];
+            };
+            for (const row of rows) {
+                const json = JSON.stringify(serialize(row));
+                const size = encoder.encode(json).length;
+                if (size > 64 * 1024) {
+                    oversized = true;
+                    continue;
+                }
+                if (items.length === 200 || bytes + size + (items.length ? 1 : 0) > 1024 * 1024) await flush();
+                bytes += size + (items.length ? 1 : 0);
+                items.push(json);
+                originals.push(row);
+            }
+            await flush();
         };
+        await pushQueue('positions', LibraryDB.STORES.POSITIONS, pendingPositions, p => ({
+            localId: p.id, fen: p.fen, fenHash: p.fenHash, title: p.title || null,
+            author: p.author, source: p.source, notes: p.notes || null,
+            tags: p.tags || [], themes: p.themes, isFavorite: p.isFavorite || false,
+            isArchived: p.isArchived, collectionId: p.collectionId || null,
+            engineReport: p.engineReport || null, annotations: p.annotations || null,
+            gameContext: p.gameContext, dateAdded: p.dateAdded,
+            dateModified: p.dateModified || p.lastModified || p.dateAdded
+        }));
+        await pushQueue('deletions', LibraryDB.STORES.DELETIONS, pendingDeletions, d => ({
+            localId: d.itemId, type: d.itemType
+        }));
+        return { count, oversized };
+    },
 
-        // Push to API
-        const response = await fetch(`${this.API_BASE}/push`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify(payload)
+    // Compare and acknowledge atomically. Edits made during a request stay pending.
+    async _acknowledgeBatch(storeName, originals) {
+        await LibraryDB.ensureDB();
+        return new Promise((resolve, reject) => {
+            const tx = LibraryDB.getTransaction(storeName, 'readwrite');
+            tx.oncomplete = () => resolve();
+            tx.onabort = () => reject(tx.error || new Error('Local acknowledgement failed'));
+            const store = tx.objectStore(storeName);
+            for (const original of originals) {
+                const request = store.get(original.id);
+                request.onsuccess = () => {
+                    if (JSON.stringify(request.result) !== JSON.stringify(original)) return;
+                    if (storeName === LibraryDB.STORES.DELETIONS) store.delete(original.id);
+                    else store.put({ ...request.result, syncStatus: 'synced' });
+                };
+            }
         });
-
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({ error: 'Push failed' }));
-            throw new Error(error.error || 'Push failed');
-        }
-
-        const result = await response.json();
-
-        // Mark pushed items as synced
-        for (const position of pendingPositions) {
-            await LibraryDB.put(LibraryDB.STORES.POSITIONS, {
-                ...position,
-                syncStatus: 'synced'
-            });
-        }
-
-        // Delete synced deletions
-        for (const deletion of pendingDeletions) {
-            await LibraryDB.delete(LibraryDB.STORES.DELETIONS, deletion.id);
-        }
-
-        return {
-            count: pendingPositions.length + pendingDeletions.length
-        };
     },
 
     /**
@@ -261,8 +283,8 @@ const CaissaSync = {
             const localPos = await LibraryDB.get(LibraryDB.STORES.POSITIONS, remotePos.local_id);
 
             // Conflict resolution: server wins if newer
-            const shouldUpdate = !localPos ||
-                new Date(remotePos.last_modified) > new Date(localPos.lastModified || 0);
+            const shouldUpdate = !localPos || (localPos.syncStatus !== 'pending' &&
+                new Date(remotePos.last_modified) > new Date(localPos.lastModified || 0));
 
             if (shouldUpdate) {
                 await LibraryDB.put(LibraryDB.STORES.POSITIONS, {

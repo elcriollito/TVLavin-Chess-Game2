@@ -968,7 +968,7 @@
     },
     {
       "path": "api/scanner/public/recognize.js",
-      "sha256": "a584a246f9186230524c845ae87b92a97f4950f8b4cc17fc4f3791b2a2508360"
+      "sha256": "f7ce585547221b223a1a1bf604cb546438aa15422d4abb1939fb9e685427306d"
     },
     {
       "path": "api/scanner/public/scan.js",
@@ -2312,7 +2312,7 @@
     },
     {
       "path": "js/caissa-sync.js",
-      "sha256": "6fad3788d504e7d75a63be18c98a646343b5497453c2e63da89c4a25218990cd"
+      "sha256": "0850b9ba689ecd9216e952c6277e57a13504676aa870a680b2b6004f2e8e9172"
     },
     {
       "path": "js/caissa-ui-auth.js",
