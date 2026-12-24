@@ -63,9 +63,16 @@ test('desktop Home renders approved identity, route discovery and clean console'
   const response = await page.goto('/?utm_source=home-certification');
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/?utm_source=home-certification$/);
-  await expect(page.getByRole('heading', { name: 'Play chess online, train and analyze' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Play chess online, solve puzzles and analyze games' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'CAISSA Chess home' }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'All tools' })).toBeVisible();
+  const solution = page.locator('.hero-position summary');
+  await expect(page.locator('.hero-board .square')).toHaveCount(64);
+  await expect(page.locator('.hero-position strong')).toBeHidden();
+  await solution.press('Enter');
+  await expect(page.locator('.hero-position strong')).toHaveText('1.Re8#');
+  await expect(page.locator('.hero-position strong')).toBeVisible();
+  await solution.press('Enter');
   await expect(page.locator('.sidebar').getByRole('link', { name: 'CAISSA Online', exact: true })).toBeVisible();
   const onlineCallout = page.locator('.online-callout');
   await expect(onlineCallout.getByRole('heading', { name: 'CAISSA Online', exact: true })).toBeVisible();
@@ -497,7 +504,7 @@ test('tool routes remain reachable and their existing brand returns to Home', as
   await expect(home).toBeVisible();
   await home.click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Play chess online, train and analyze' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Play chess online, solve puzzles and analyze games' })).toBeVisible();
 });
 
 

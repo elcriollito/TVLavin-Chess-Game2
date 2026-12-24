@@ -51,10 +51,10 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "How can I review a game move by move?",
+          "name": "How do I analyze a PGN game with Stockfish?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Open CAISSA Analyze and load the game in Portable Game Notation (PGN). Stop just before a mistake, choose a different move and compare the engine’s reply with what happened in the game."
+            "text": "Load your game in CAISSA Analyze to review it with Stockfish. Portable Game Notation (PGN) stores the sequence of moves. Stop before a move you regret, try an alternative and compare the replies. A better evaluation is most useful when you can explain what the new move prevents."
           }
         },
         {
@@ -62,7 +62,7 @@
           "name": "How do I identify the Ruy Lopez opening?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Look for 1.e4 e5 2.Nf3 Nc6 3.Bb5 in the Opening Database. The bishop attacks the knight defending e5. Compare 3.Bc4, the Italian Game, where the bishop points at f7 instead."
+            "text": "The Ruy Lopez (ECO C60) starts with 1.e4 e5 2.Nf3 Nc6 3.Bb5. The bishop attacks the knight defending e5. Play 3.Bc4 instead and you reach the Italian Game (ECO C50), where the bishop aims at f7. Compare the two positions in the Opening Database."
           }
         },
         {
@@ -70,15 +70,15 @@
           "name": "Can I analyze a chess position from a screenshot?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Open a screenshot of a 2D board in CAISSA Scanner. Check the pieces, board orientation and side to move before starting analysis. A picture alone may leave castling rights unclear."
+            "text": "Yes. Open a screenshot of a 2D board in CAISSA Scanner. Check the pieces, orientation and side to move. A screenshot cannot tell you whether a king or rook moved earlier, so verify castling rights against the game before analyzing."
           }
         },
         {
           "@type": "Question",
-          "name": "How can I practice spotting tactics?",
+          "name": "How do I spot a back-rank checkmate?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Try chess puzzles and calculate the opponent’s best reply before moving. For example, if a knight can fork the king and queen, check whether the knight can be captured first."
+            "text": "Look for a king trapped behind its own pawns and a rook or queen that can give check along the last rank. In chess puzzles, check three defenses before claiming mate. Can the king escape? Can a piece block the check? Can the defender capture the attacker?"
           }
         },
         {
@@ -102,13 +102,13 @@
   </script>
   <link rel="icon" href="/favicon.ico?v=4">
   <link rel="stylesheet" href="/assets/vendor/font-awesome/css/all-6.4.0.min.css">
-  <link rel="stylesheet" href="/css/home/home.css?v=home-006">
+  <link rel="stylesheet" href="/css/home/home.css?v=home-007">
   <link rel="stylesheet" href="/css/home/mobile-home.css?v=mobile-home-guide-3">
   <script src="/js/auth-config.js?v=1.0.7" defer></script>
   <script src="/js/caissa-auth.js?v=1.0.6" defer></script>
   <script src="/js/caissa-i18n.js?v=1.1.0" defer></script>
   <script src="/js/caissa-primary-navigation.js?v=1.22.0" defer></script>
-  <script src="/js/home/home.js?v=home-011" defer></script>
+  <script src="/js/home/home.js?v=home-012" defer></script>
 <script src="/js/home/mobile-home.js?v=mobile-home-faq-3" defer></script>
   <script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script>
 </head>
@@ -171,7 +171,7 @@
         </section>
 
         <div id="mobile-main" class="mobile-home-main" tabindex="-1">
-          <p id="mobile-home-intro" class="mobile-visually-hidden">Play chess online, train and analyze</p>
+          <p id="mobile-home-intro" class="mobile-visually-hidden">Play chess online, solve puzzles and analyze games</p>
           <div class="mobile-card-list" aria-label="Chess destinations">
             <a class="mobile-card" data-mobile-destination="play" href="/play-hub">
               <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-circle-play"></i></span>
@@ -231,37 +231,42 @@
         </div>
       </section>
 
-      <div class="page-heading desktop-home">
+      <header class="page-heading desktop-home">
         <div>
           <p class="eyebrow">MAKE YOUR NEXT MOVE</p>
-          <h1 id="home-title">Play chess online, train and analyze</h1>
-          <p>Play against people or bots, solve chess puzzles and review your games with Stockfish.</p>
+          <h1 id="home-title">Play chess online, solve puzzles and analyze games</h1>
+          <p>Challenge another player or a bot, then use Stockfish to compare your moves with the engine’s choices.</p>
         </div>
-      </div>
+      </header>
 
       <div class="dashboard desktop-home">
         <div class="main-column">
           <section class="hero" aria-labelledby="hero-title">
             <div class="hero-copy">
-              <span class="pill">YOUR DAILY CHESS HABIT</span>
-              <h2 id="hero-title">One position.<br>A better player.</h2>
-              <p>Discover over 6 million puzzles.<br>Find the tactic, learn the idea, make it yours.</p>
-              <a class="button primary" data-tool="puzzles" href="/puzzles">Start training</a>
+              <span class="pill">WHITE TO MOVE</span>
+              <h2 id="hero-title">Can you find<br> mate in one?</h2>
+              <p>Look for a rook check that leaves the black king no escape. Then try another tactic from over 6 million puzzles.</p>
+              <a class="button primary" data-tool="puzzles" href="/puzzles">Solve chess puzzles</a>
               <a class="text-link" data-tool="play" href="/play">Or play a game</a>
             </div>
-            <div class="hero-position">
+            <figure class="hero-position">
               <div class="board-wrap">
-                <div class="mini-board hero-board" data-fen="6k1/5ppp/8/8/8/8/5PPP/4R1K1" role="img" aria-label="Back rank checkmate pattern: white rook on e1, white king on g1, black king on g8"></div>
+                <div class="mini-board hero-board" data-fen="6k1/5ppp/8/8/8/8/5PPP/4R1K1" role="img" aria-label="White to move. White king g1, rook e1, pawns f2, g2, h2. Black king g8, pawns f7, g7, h7."></div>
               </div>
-              <span class="position-caption">A familiar pattern. A sharper eye.</span>
-            </div>
+              <figcaption class="position-caption">
+                <details>
+                  <summary>Show the solution</summary>
+                  <p><strong>1.Re8#</strong> is back-rank mate. The rook covers f8 and h8. Black’s own pawns block f7, g7 and h7.</p>
+                </details>
+              </figcaption>
+            </figure>
           </section>
 
           <section class="feature-strip" aria-label="Explore CAISSA highlights">
             <a data-tool="puzzles" href="/puzzles"><strong>6M+</strong><span>Chess puzzles</span></a>
             <a data-tool="endgames" href="/endgame-tablebase"><strong>Perfect play</strong><span>Syzygy endgames</span></a>
-            <a data-tool="analyze" href="/analyze"><strong>Your games</strong><span>Deeper understanding</span></a>
-            <a data-tool="arena" href="/arena"><strong>Engine Arena</strong><span>Watch ideas compete</span></a>
+            <a data-tool="analyze" href="/analyze"><strong>Game analysis</strong><span>Review with Stockfish</span></a>
+            <a data-tool="arena" href="/arena"><strong>Engine Arena</strong><span>Compare chess engines</span></a>
           </section>
 
           <a class="scanner-home-card" data-tool="scanner" href="/scanner" aria-label="Open CAISSA Scanner Public Beta">
@@ -320,9 +325,9 @@
           </section>
 
           <section id="learn" aria-labelledby="learn-title">
-            <div class="section-heading"><h2 id="learn-title">What can I study?</h2><span>Openings and classic games</span></div>
+            <div class="section-heading"><h2 id="learn-title">How can I study chess openings?</h2></div>
             <div class="explore-grid">
-              <a class="wide-card" data-tool="openings" href="/opening-database"><i class="fa-solid fa-book-open" aria-hidden="true"></i><div><h3>Find your opening</h3><p>Explore the lines and ideas behind your first moves.</p><span>Opening Database</span></div></a>
+              <a class="wide-card" data-tool="openings" href="/opening-database"><i class="fa-solid fa-book-open" aria-hidden="true"></i><div><h3>Find your opening</h3><p>Compare 3.Bb5 in the Ruy Lopez with 3.Bc4 in the Italian Game.</p><span>Opening Database</span></div></a>
               <a class="wide-card" href="/game-library/champions"><i class="fa-solid fa-crown" aria-hidden="true"></i><div><h3>World Champions</h3><p>Explore champions, title reigns, championship matches and historic PGN collections.</p><span>Explore the archive</span></div></a>
             </div>
           </section>
@@ -330,8 +335,8 @@
           <section id="watch" aria-labelledby="watch-title">
             <div class="section-heading"><h2 id="watch-title">Where can I watch chess?</h2></div>
             <div class="watch-grid">
-              <a data-tool="tv" class="watch-card" href="/spectator-tv"><i class="fa-solid fa-tv" aria-hidden="true"></i><h3>Chess TV</h3><p>A window into the game.</p><span>Open Chess TV</span></a>
-              <a data-tool="arena" class="watch-card" href="/arena"><i class="fa-solid fa-trophy" aria-hidden="true"></i><h3>Engine Arena</h3><p>Engines meet. Ideas collide.</p><span>Enter the arena</span></a>
+              <a data-tool="tv" class="watch-card" href="/spectator-tv"><i class="fa-solid fa-tv" aria-hidden="true"></i><h3>Chess TV</h3><p>Watch live chess games.</p><span>Open Chess TV</span></a>
+              <a data-tool="arena" class="watch-card" href="/arena"><i class="fa-solid fa-trophy" aria-hidden="true"></i><h3>Engine Arena</h3><p>Watch chess engines compete.</p><span>Enter the arena</span></a>
               <a class="watch-card" href="/fics"><i class="fa-solid fa-globe" aria-hidden="true"></i><h3>FICS</h3><p>Connect with a chess community.</p><span>Explore FICS</span></a>
               <template data-lichess-entry>
                 <a class="watch-card" href="/lichess"><i class="fa-solid fa-globe" aria-hidden="true"></i><h3>Lichess Connect</h3><p>Play on the Lichess network.</p><span>Explore Lichess</span></a>
@@ -342,7 +347,7 @@
           <section id="all-tools" aria-labelledby="all-tools-title">
             <div class="section-heading">
               <h2 id="all-tools-title">All tools</h2>
-              <span>Every current CAISSA destination</span>
+              <span>Play, study, watch and analyze</span>
             </div>
             <div class="all-tools-groups" id="all-tools-groups"></div>
           </section>
@@ -390,20 +395,20 @@
         </form>
         <div class="faq-answers">
           <article>
-            <h3>How can I review a game move by move?</h3>
-            <p>Open <a href="/analyze">CAISSA Analyze</a> and load the game in Portable Game Notation (PGN). Stop just before a mistake, choose a different move and compare the engine’s reply with what happened in the game.</p>
+            <h3>How do I analyze a PGN game with Stockfish?</h3>
+            <p>Load your game in <a href="/analyze">CAISSA Analyze</a> to review it with Stockfish. Portable Game Notation (PGN) stores the sequence of moves. Stop before a move you regret, try an alternative and compare the replies. A better evaluation is most useful when you can explain what the new move prevents.</p>
           </article>
           <article>
             <h3>How do I identify the Ruy Lopez opening?</h3>
-            <p>Look for 1.e4 e5 2.Nf3 Nc6 3.Bb5 in the <a href="/opening-database">Opening Database</a>. The bishop attacks the knight defending e5. Compare 3.Bc4, the Italian Game, where the bishop points at f7 instead.</p>
+            <p>The <a href="/eco/C60">Ruy Lopez (ECO C60)</a> starts with 1.e4 e5 2.Nf3 Nc6 3.Bb5. The bishop attacks the knight defending e5. Play 3.Bc4 instead and you reach the <a href="/eco/C50">Italian Game (ECO C50)</a>, where the bishop aims at f7. Compare the two positions in the <a href="/opening-database">Opening Database</a>.</p>
           </article>
           <article>
             <h3>Can I analyze a chess position from a screenshot?</h3>
-            <p>Yes. Open a screenshot of a 2D board in <a href="/scanner">CAISSA Scanner</a>. Check the pieces, board orientation and side to move before starting analysis. A picture alone may leave castling rights unclear.</p>
+            <p>Yes. Open a screenshot of a 2D board in <a href="/scanner">CAISSA Scanner</a>. Check the pieces, orientation and side to move. A screenshot cannot tell you whether a king or rook moved earlier, so verify castling rights against the game before analyzing.</p>
           </article>
           <article>
-            <h3>How can I practice spotting tactics?</h3>
-            <p>Try <a href="/puzzles">chess puzzles</a> and calculate the opponent’s best reply before moving. For example, if a knight can fork the king and queen, check whether the knight can be captured first.</p>
+            <h3>How do I spot a back-rank checkmate?</h3>
+            <p>Look for a king trapped behind its own pawns and a rook or queen that can give check along the last rank. In <a href="/puzzles">chess puzzles</a>, check three defenses before claiming mate. Can the king escape? Can a piece block the check? Can the defender capture the attacker?</p>
           </article>
           <article>
             <h3>How do I tell if a pawn ending is won or drawn?</h3>
@@ -415,7 +420,7 @@
           </article>
         </div>
         <section class="guide-examples" aria-labelledby="examples-title">
-          <h2 id="examples-title">CAISSA tools in practice</h2>
+          <h2 id="examples-title">How do I use CAISSA with my own games?</h2>
           <p><a href="/blog/caissa-scanner-image-to-chess-analysis">From a board image to chess analysis</a> shows how to turn a diagram into an editable position. Try it with a puzzle screenshot and check the side to move before asking the engine for a line.</p>
           <p><a href="/blog/caissa-polyglot-book-creator-v031">Building an opening book with Polyglot Creator v0.3.1</a> explains how to use games in PGN format. Try two games that start with 1.e4 and compare Black’s replies in the resulting book.</p>
         </section>

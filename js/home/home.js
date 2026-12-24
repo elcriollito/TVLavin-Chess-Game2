@@ -35,19 +35,28 @@
     return Object.freeze({ state: 'ready', rating: Math.round(rating), solved, failed, attempts });
   }
 
+  function modelContextFor(document) {
+    return typeof document.modelContext?.registerTool === 'function'
+      ? document.modelContext : document.defaultView?.navigator?.modelContext;
+  }
+
   // Keep the agent's index independent of accounts, recent activity and user input.
   async function registerPublicSearch(document) {
     try {
-      const context = typeof document.modelContext?.registerTool === 'function'
-        ? document.modelContext : document.defaultView?.navigator?.modelContext;
+      const context = modelContextFor(document);
       if (typeof context?.registerTool !== 'function') return 'unavailable';
       const resources = [
         ['/play', 'Play chess against bots or practice with a coach'],
         ['/online', 'CAISSA Online multiplayer chess'],
         ['/puzzles', 'Chess puzzles and tactics training'],
-        ['/analyze', 'Analyze games and positions with engine analysis, PGN and FEN'],
+        ['/analyze', 'Analyze games and positions with Stockfish engine analysis, PGN and FEN'],
         ['/opening-database', 'Opening Database and opening explorer'],
         ['/eco', 'ECO chess opening codes'],
+        ['/pgn-replayer', 'Replay PGN games with CAISSA PGN Reader'],
+        ['/game-library/champions', 'World chess champions and historic games'],
+        ['/opening-trainer', 'Practice chess openings with Opening Trainer'],
+        ['/spectator-tv', 'Watch live chess games on Chess TV'],
+        ['/arena', 'Watch chess engines compete in Engine Arena'],
         ['/endgame-tablebase', 'Syzygy endgame tablebase'],
         ['/scanner', 'CAISSA Scanner for photos and screenshots of chess boards'],
         ['/tools/polyglot', 'Polyglot Book Creator for PGN to BIN conversion'],
@@ -84,6 +93,45 @@
     }
   }
 
+  // Exact lookups use the same public catalog as /eco. Never fetch a supplied URL.
+  async function registerOpeningLookup(document) {
+    try {
+      const context = modelContextFor(document);
+      if (typeof context?.registerTool !== 'function') return 'unavailable';
+      await context.registerTool({
+        name: 'lookup_caissa_eco',
+        description: 'Look up a chess opening by ECO code, e.g. C60. Returns the catalog name, example moves and link.',
+        annotations: { readOnlyHint: true },
+        inputSchema: {
+          type: 'object',
+          properties: { code: { type: 'string', pattern: '^[A-Ea-e][0-9]{2}$' } },
+          required: ['code'],
+          additionalProperties: false
+        },
+        async execute({ code } = {}) {
+          if (typeof code !== 'string' || !/^[A-Ea-e][0-9]{2}$/.test(code)) return '{"status":"invalid_code"}';
+          const key = code.toUpperCase();
+          try {
+            const response = await global.fetch('/public/data/eco/eco_codes.json', {
+              credentials: 'omit', redirect: 'error', signal: global.AbortSignal.timeout(5000)
+            });
+            if (!response.ok) return '{"status":"unavailable"}';
+            const entry = (await response.json()).find(item => item.code === key);
+            if (!entry) return '{"status":"not_in_catalog"}';
+            return JSON.stringify({ code: key, name: entry.name, moves: entry.moves,
+              url: 'https://www.caissa-chess.org/eco/' + key });
+          } catch {
+            return '{"status":"unavailable"}';
+          }
+        }
+      });
+      return 'registered';
+    } catch {
+      console.warn('CAISSA opening lookup registration failed.');
+      return 'rejected';
+    }
+  }
+
   function setupFaqSearch(document) {
     const form = document.getElementById('faq-search');
     if (!form) return;
@@ -115,11 +163,12 @@
     form.hidden = false;
   }
 
-  global.CaissaHomeContract = Object.freeze({ classifyAuth, normalizePuzzleProgress, tools, registerPublicSearch, setupFaqSearch });
+  global.CaissaHomeContract = Object.freeze({ classifyAuth, normalizePuzzleProgress, tools, registerPublicSearch, registerOpeningLookup, setupFaqSearch });
   if (!global.document) return;
 
   const document = global.document;
   void registerPublicSearch(document);
+  void registerOpeningLookup(document);
   setupFaqSearch(document);
   const topbarAccount = document.getElementById('topbar-account');
   const accountPanel = document.getElementById('account-panel');

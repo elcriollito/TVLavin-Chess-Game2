@@ -19,7 +19,7 @@ test('homepage search and social metadata are aligned on the Home document', () 
   const $ = load(read('home.html'));
 
   assert.equal($('title').length, 1);
-  assert.equal($('h1').text(), 'Play chess online, train and analyze');
+  assert.equal($('h1').text(), 'Play chess online, solve puzzles and analyze games');
   assert.equal($('#mobile-home-intro').text(), $('h1').text());
   const description = $('meta[name="description"]').attr('content');
   assert.match(description, /Stockfish/);
@@ -177,4 +177,54 @@ test('FAQ search works locally for visitors and returns the same public answers 
   assert.match(output.textContent, /No matches/);
   events.reset();
   assert.ok(cards.every(card => !card.hidden));
+});
+
+test('the featured puzzle has exactly one mate in one, matching the solution', () => {
+  const $ = load(read('home.html'));
+  const context = {};
+  vm.runInNewContext(read('assets/vendor/chess.js/chess-0.10.3.min.js'), context);
+  const game = new context.Chess($('.hero-board').attr('data-fen') + ' w - - 0 1');
+  const mates = Array.from(game.moves()).filter(move => move.endsWith('#'));
+  assert.deepEqual(mates, ['Re8#']);
+  assert.equal($('.hero-position figcaption strong').text(), '1.' + mates[0]);
+  assert.equal($('.hero-position details[open]').length, 0);
+});
+
+test('opening lookup uses only the public ECO catalog on demand and handles missing entries', async () => {
+  const catalog = JSON.parse(read('public/data/eco/eco_codes.json'));
+  const requests = [];
+  const context = { AbortSignal, fetch: async (url, options) => {
+    requests.push({ url, credentials: options.credentials, redirect: options.redirect });
+    return { ok: true, json: async () => catalog };
+  } };
+  vm.runInNewContext(read('js/home/home.js'), context);
+  const register = context.CaissaHomeContract.registerOpeningLookup;
+  assert.equal(await register({}), 'unavailable');
+  let tool;
+  assert.equal(await register({ modelContext: { registerTool(t) { tool = t; } } }), 'registered');
+  assert.equal(tool.name, 'lookup_caissa_eco');
+  assert.equal(tool.annotations.readOnlyHint, true);
+  const lookup = async code => JSON.parse(await tool.execute({ code }));
+  for (const code of ['https://example.com', 'Z99', 'A000', 42, '../']) {
+    assert.equal((await lookup(code)).status, 'invalid_code');
+  }
+  assert.equal(requests.length, 0);
+  const $ = load(read('home.html'));
+  for (const link of $('#faq a[href^="/eco/"]').toArray()) {
+    const href = $(link).attr('href');
+    const answer = await lookup(href.slice(-3).toLowerCase());
+    assert.equal(answer.url, canonical + href.slice(1));
+    assert.ok($(link).text().includes(answer.name));
+  }
+  assert.deepEqual(await lookup('c60'), { code: 'C60', name: 'Ruy Lopez',
+    moves: '1. e4 e5 2. Nf3 Nc6 3. Bb5', url: canonical + 'eco/C60' });
+  const missing = Array.from({ length: 500 }, (_, i) =>
+    'ABCDE'[Math.floor(i / 100)] + String(i % 100).padStart(2, '0'))
+    .find(code => !catalog.some(row => row.code === code));
+  if (missing) assert.equal((await lookup(missing)).status, 'not_in_catalog');
+  for (const request of requests) assert.deepEqual(request, {
+    url: '/public/data/eco/eco_codes.json', credentials: 'omit', redirect: 'error'
+  });
+  context.fetch = async () => ({ ok: false });
+  assert.equal((await lookup('C60')).status, 'unavailable');
 });
