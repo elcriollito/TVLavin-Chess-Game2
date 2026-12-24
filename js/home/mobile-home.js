@@ -29,7 +29,7 @@
     const desktopNext = heading.nextElementSibling;
     const placeHeading = () => {
       heading.textContent = mobileViewport.matches ? mobileIntro.textContent : desktopText;
-      heading.classList.toggle('mobile-visually-hidden', mobileViewport.matches);
+      heading.classList.toggle('mobile-home-title', mobileViewport.matches);
       mobileIntro.hidden = mobileViewport.matches;
       if (mobileViewport.matches) mobileIntro.after(heading);
       else desktopNext.before(heading);
