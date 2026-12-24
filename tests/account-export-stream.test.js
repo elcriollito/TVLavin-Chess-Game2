@@ -9,7 +9,9 @@ const scannerPublicSections = new Set([
     'scannerPublicScans',
     'scannerPublicFeedback',
     'scannerPublicCertifications',
-    'scannerPublicReviewEvents'
+    'scannerPublicReviewEvents',
+    'scannerImageGrants',
+    'scannerConsentRecords'
 ]);
 const scannerLegacySections = new Set([
     'scannerScans', 'scannerFeedback', 'scannerFailures', 'scannerCorrections'
@@ -30,6 +32,8 @@ test('export preserves the v1 contract while every database response stays bound
         })),
         scannerPublicFeedback: [{ feedback_id: 'feedback-public-1', payload: { feedbackType: 'SCAN_FAILURE' } }],
         scannerPublicCertifications: [{ id: 1, scope: 'submittedFeedback', action: 'HOLD' }],
+        scannerImageGrants: [{ upload_id: 'fixture', status: 'revoked' }],
+        scannerConsentRecords: [{ upload_id: 'fixture', withdrawn_at: '2026-12-01T00:00:00Z' }],
         scannerPublicReviewEvents: [{ id: 2, scope: 'submittedFeedback', eventType: 'HELD' }]
     };
     const openingRows = Array.from({ length: 10 }, (_, index) => ({
@@ -101,6 +105,8 @@ test('export preserves the v1 contract while every database response stays bound
         publicScans: scannerPublicRows.scannerPublicScans,
         publicFeedback: scannerPublicRows.scannerPublicFeedback,
         certifications: scannerPublicRows.scannerPublicCertifications,
+        imageGrants: scannerPublicRows.scannerImageGrants,
+        consentRecords: scannerPublicRows.scannerConsentRecords,
         reviewEvents: scannerPublicRows.scannerPublicReviewEvents
     });
     assert.deepEqual(payload.online, { profile: null, ratings: [], gameCount: 0 });

@@ -14,7 +14,9 @@ const SCANNER_PUBLIC_SECTIONS = new Set([
     'scannerPublicScans',
     'scannerPublicFeedback',
     'scannerPublicCertifications',
-    'scannerPublicReviewEvents'
+    'scannerPublicReviewEvents',
+    'scannerImageGrants',
+    'scannerConsentRecords'
 ]);
 const SCANNER_LEGACY_SECTIONS = new Set([
     'scannerScans',
@@ -101,6 +103,10 @@ export async function streamAccountExport({
         await writeList('scannerPublicCertifications');
         await write(',"reviewEvents":');
         await writeList('scannerPublicReviewEvents');
+        await write(',"imageGrants":');
+        await writeList('scannerImageGrants');
+        await write(',"consentRecords":');
+        await writeList('scannerConsentRecords');
         await write('},"mentor":{"results":');
         await writeList('mentorResults');
         await write('},"betaActivity":');

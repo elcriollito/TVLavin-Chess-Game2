@@ -371,6 +371,7 @@ declare
   consent uuid;
   binding uuid;
   summary jsonb;
+  submission record;
 begin
   insert into public.users(id, clerk_id) values(who,'scanner_quota_rehearsal');
   insert into public.caissa_account_states(user_id,state) values(who,'DELETION_PENDING');
@@ -436,6 +437,43 @@ begin
   exception when others then if sqlerrm <> 'IMAGE_USER_BYTES_QUOTA_EXCEEDED' then raise; end if; end;
   update public.scanner_public_image_upload_grants set storage_deleted_at=now() where upload_id=first_id;
   perform pg_temp.reserve_probe(who,gen_random_uuid(),gen_random_uuid(),null,3,200,1000000);
+  if not exists (select 1 from generate_series(0,2,2) page_offset, lateral public.export_caissa_scanner_public_data_page(
+      who,binding,'scannerImageGrants',page_offset,2,clock_timestamp()) e
+      where e.data->>'status'='revoked' and not (e.data ?| array['object_key','storage_reference','submitted_by']))
+    or not exists (select 1 from generate_series(0,2,2) page_offset, lateral public.export_caissa_scanner_public_data_page(
+      who,binding,'scannerConsentRecords',page_offset,2,clock_timestamp()) e
+      where e.data->>'withdrawn_at' is not null) then raise exception 'MISSING_PRIVATE_EXPORT'; end if;
+  select * into submission from public.submit_scanner_public_feedback_v03(
+    who,
+    jsonb_build_object(
+      'feedbackId', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      'feedbackType', 'SCAN_FAILURE',
+      'createdAt', '2026-10-26T12:00:00Z',
+      'schemaVersion', 'caissa-scanner-public-scan-failure/1',
+      'corpusVersion', 'caissa-scanner-public-feedback-v0.1',
+      'sourceTrust', 'public_user',
+      'certificationStatus', 'raw-unverified',
+      'modelVersion', 'caissa-piece-classifier-v0.5-occupancy-recovery',
+      'imageHash', repeat('A', 64),
+      'localizationValid', false,
+      'consent', jsonb_build_object(
+        'shareImageForImprovement', false,
+        'shareCorrectionForImprovement', true
+      ),
+      'clientMetadata', jsonb_build_object(
+        'localizationVersion', 'caissa-scanner-board-localizer/4'
+      )
+    ),
+    repeat('0A', 32),
+    null,
+    repeat('0B', 32), 'caissa-scanner-results-consent/1','scanner-review-consent-panel'
+  );
+  if not submission.accepted then raise exception 'SCAN_FAILURE_LOST'; end if;
+  select consent_id into strict consent from public.scanner_public_consent_records
+    where feedback_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and scan_id is null and submitted_by=who;
+  perform public.withdraw_scanner_consent(who,consent,'account-request-verified');
+  if exists(select 1 from public.scanner_reviewable_feedback
+    where feedback_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') then raise exception 'FAILURE_HOLD_MISSING'; end if;
 end $$;
 
 rollback;
