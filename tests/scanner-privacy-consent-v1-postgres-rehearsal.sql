@@ -474,6 +474,47 @@ begin
   perform public.withdraw_scanner_consent(who,consent,'account-request-verified');
   if exists(select 1 from public.scanner_reviewable_feedback
     where feedback_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') then raise exception 'FAILURE_HOLD_MISSING'; end if;
+  -- The original scan-failure RPC persists a null scan_id even with a photo.
+  first_id:=gen_random_uuid();
+  scan:=gen_random_uuid();
+  feedback:=gen_random_uuid();
+  perform pg_temp.reserve_probe(who,first_id,scan,feedback,10,1000,1000000);
+  select 'supabase://scanner-public-feedback-images/' || object_key into ref
+    from public.claim_scanner_public_image_upload(who,first_id,repeat('C',64),100,'image/jpeg');
+  perform public.complete_scanner_public_image_upload_v03(who,first_id,ref);
+  select * into submission from public.submit_scanner_public_feedback_v03(
+    who,
+    jsonb_build_object(
+      'feedbackId', feedback, 'scanId',scan,
+      'feedbackType', 'SCAN_FAILURE',
+      'createdAt', '2026-10-26T12:00:00Z',
+      'schemaVersion', 'caissa-scanner-public-scan-failure/1',
+      'corpusVersion', 'caissa-scanner-public-feedback-v0.1',
+      'sourceTrust', 'public_user',
+      'certificationStatus', 'raw-unverified',
+      'modelVersion', 'caissa-piece-classifier-v0.5-occupancy-recovery',
+      'imageHash', repeat('C', 64),
+      'localizationValid', false,
+      'consent', jsonb_build_object(
+        'shareImageForImprovement', true,
+        'shareCorrectionForImprovement', true
+      ),
+      'clientMetadata', jsonb_build_object(
+        'localizationVersion', 'caissa-scanner-board-localizer/4'
+      )
+    ),
+    repeat('0C', 32),
+    first_id,
+    repeat('0D', 32), 'caissa-scanner-results-consent/1','scanner-review-consent-panel'
+  );
+  if not submission.accepted or not exists(select 1 from public.scanner_reviewable_feedback f
+    where f.feedback_id=feedback and f.scan_id is null and f.submitted_by=who)
+    then raise exception 'CONSENTED_PHOTO_FAILURE_NOT_REVIEWABLE'; end if;
+  select consent_id into strict consent from public.scanner_public_consent_records
+    where upload_id=first_id and submitted_by=who;
+  perform public.withdraw_scanner_consent(who,consent,'account-request-verified');
+  if exists(select 1 from public.scanner_reviewable_feedback f where f.feedback_id=feedback)
+    then raise exception 'WITHDRAWN_FAILURE_STILL_REVIEWABLE'; end if;
 end $$;
 
 rollback;
