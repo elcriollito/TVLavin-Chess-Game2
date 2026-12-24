@@ -6,7 +6,8 @@ import pg from 'pg';
 test('PostgreSQL serializes competing link and unlink operations', async () => {
     // This test uses only the disposable HFX-003 database on loopback.
     const pool = new pg.Pool({
-        host: '127.0.0.1', port: 45439, user: 'postgres', database: 'caissa_hfx003_final',
+        host: '127.0.0.1', port: Number(process.env.CAISSA_HFX003_TEST_PORT || 45439),
+        user: 'postgres', database: 'caissa_hfx003_final',
         statement_timeout: 5000
     });
     const marker = randomUUID().replaceAll('-', '');

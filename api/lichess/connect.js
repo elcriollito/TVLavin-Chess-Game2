@@ -271,7 +271,8 @@ async function runPolicyOperation({ auth, store, config, env, dependencies, curr
     try {
         return await processLichessUnlink({
             policy, accountId, boardToken, verificationToken,
-            checksRecorded: current.unlink_checks_at != null && Date.parse(current.unlink_checks_at) > Date.now() - 30_000,
+            checksRecorded: current.unlink_checks_at != null && Date.parse(current.unlink_checks_at) <= Date.now()
+                && Date.parse(current.unlink_checks_at) > Date.now() - 30_000,
             recordBoardRevocationIntent: () => store.recordPolicyUnlink(owner, operation, { unlink_previous_status: 'revoked' }),
             recordChecks: () => store.recordPolicyUnlink(owner, operation, { unlink_checks_at: new Date().toISOString() }),
             finalize: () => store.finishPolicyUnlink(owner, operation, true)

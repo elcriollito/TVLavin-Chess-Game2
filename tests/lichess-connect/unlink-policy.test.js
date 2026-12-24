@@ -7,9 +7,9 @@ const verificationToken = 'fixture-verification-token';
 const accountId = 'fixture-account';
 
 function fixture({ games = [[], []], challenges = { in: [], out: [] }, scope = 'challenge:read',
-    verifiedId = accountId, failFinalize = false } = {}) {
+    verifiedId = accountId, boardScope = 'board:play', failFinalize = false } = {}) {
     const tokens = new Map([
-        [boardToken, { userId: accountId, scopes: 'board:play' }],
+        [boardToken, { userId: accountId, scopes: boardScope }],
         [verificationToken, { userId: verifiedId, scopes: scope }]
     ]);
     const effects = [];
@@ -52,6 +52,14 @@ test('a new scoped grant can verify an already revoked Board connection', async 
     tokens.delete(boardToken);
     assert.deepEqual(await run(), { status: 'UNLINKED' });
     assert.deepEqual(effects, ['record intent', 'record checks', 'revoke verification', 'finalize']);
+});
+
+test('reject a substituted or over-scoped Board grant before token deletion', async () => {
+    for (const boardScope of ['challenge:read', 'board:play,challenge:read']) {
+        const { run, effects } = fixture({ boardScope });
+        await assert.rejects(run(), { message: 'LICHESS_UNLINK_VERIFICATION_MISMATCH' });
+        assert.deepEqual(effects, ['record intent']);
+    }
 });
 
 test('a correspondence match arriving during revocation blocks release', async () => {

@@ -156,7 +156,7 @@
     },
     {
       "path": "api/_lib/lichess-unlink-policy.js",
-      "sha256": "b6cab3c196404c3ef023a9f5c3a867883e8f89a8c96f76d257c8ee9323db848e"
+      "sha256": "c88989c31b266a6de512283adfa21523a6b3e671529a7adc2255bf55be29a225"
     },
     {
       "path": "api/_lib/logger.js",
@@ -828,7 +828,7 @@
     },
     {
       "path": "api/lichess/connect.js",
-      "sha256": "6793a634807d6701206eebe339e88e2eb739929315c44fa0de2e583f67ddcade"
+      "sha256": "71c3f1324a5786a3fb12f4646353c48c84d416afce4457d55246c3ed354abe03"
     },
     {
       "path": "api/lichess/games.js",

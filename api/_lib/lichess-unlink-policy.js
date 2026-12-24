@@ -44,10 +44,12 @@ export function createLichessUnlinkPolicy({ userAgent, fetchImpl }) {
         if (games.nowPlaying.length) throw new Error('LICHESS_ACTIVE_GAMES_PREVENT_UNLINK');
     }
 
-    async function revokeAndConfirm(token, reservedAccountId) {
+    async function revokeAndConfirm(token, reservedAccountId, requiredScope = UNLINK_VERIFICATION_SCOPE) {
         const grant = await inspectToken(token);
         if (grant === null) return;
-        if (grant.userId !== reservedAccountId) throw new Error('LICHESS_UNLINK_VERIFICATION_MISMATCH');
+        if (grant.userId !== reservedAccountId || grant.scopes !== requiredScope) {
+            throw new Error('LICHESS_UNLINK_VERIFICATION_MISMATCH');
+        }
         const response = await authorized(token).request('/api/token', { method: 'DELETE' });
         if (response.status !== 204 && response.status !== 401) throw new Error('LICHESS_REVOCATION_FAILED');
         if (await inspectToken(token) !== null) throw new Error('LICHESS_REVOCATION_FAILED');
@@ -65,7 +67,7 @@ export async function processLichessUnlink({
     if (!checksRecorded) {
         await policy.verifyActivity(verificationToken, accountId);
         await recordBoardRevocationIntent();
-        await policy.revokeAndConfirm(boardToken, accountId);
+        await policy.revokeAndConfirm(boardToken, accountId, 'board:play');
         // The read-only grant remains usable across Board token revocation.
         await policy.verifyActivity(verificationToken, accountId);
         await recordChecks();
