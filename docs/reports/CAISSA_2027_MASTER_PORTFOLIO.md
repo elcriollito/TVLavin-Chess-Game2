@@ -1,10 +1,10 @@
 # CAISSA 2027 · Certificación de la cartera
 
-**24 de diciembre de 2026 UTC · cinco proyectos independientes.** Producción web sigue en `0c8ca2d54467e05c870d83e970250db1cbb0a1c7`. La entrega anterior #160 → #161 → #162 → #164 → #166 ya forma parte de esa base. Este registro sustituye el estado del corte anterior y conserva su evidencia histórica. Ninguno de los nuevos candidatos cuenta con autorización para publicarse.
+**24 de diciembre de 2026 UTC · cinco proyectos independientes.** [Insights Stockfish 19 #174](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/174) ya está publicado en `1e35e2e6119e87dd5e6226cb26e25e5eba29ed1f`. Vercel confirmó el despliegue principal READY. La base conserva #160, #161, #162, #164 y #166. Las nuevas candidaturas web siguen en borrador y requieren decisiones separadas.
 
 | Proyecto | Resultado verificable | Puerta pendiente |
 |---|---|---|
-| CAISSA-WEB | 438 pruebas integradas y 39 de navegador, seis omisiones | Consolidar #168 con #173, OAuth y esquema de Scanner |
+| CAISSA-WEB | #174 publicada y cinco borradores históricos cerrados | Validar OAuth, aprobar entregas por separado y resolver la divergencia de Scanner |
 | CAISSA-DESKTOP | Nuevo Portable y arranque nativo comprobados | QA visual y gateway privado |
 | CAISSA-MARKET | Contrato del ZIP e idempotencia SQL comprobados | Ciclo de pago y recuperación en sandbox |
 | CAISSA-BOOK-STUDIO | En otra edición, ONNX acertó 3/10 tableros y el comparador 0/10 | Revisión humana y permisos |
@@ -14,11 +14,19 @@
 
 [Informe completo](CAISSA-WEB.md) · [PR de seguimiento #167](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/167)
 
-- #171 `1d01b0170f9feb10b404ad9343f922b57d50b4f0` reconcilia el manifiesto. #172 `7cd2012880020a175d650304dec6e9a9fd372730` corrige los siete fallos de cabecera y CSP. Revisar en ese orden.
-- #168 `28fae904d4b49ad8e0c418f0d41be71dad2d0907` pasó Chrome normal y la partida larga. Retener su entrega individual por débito repetido. #173 `82efd3d90810ec9f84ee8715a54074676969040a` corrigió la repetición en las pruebas locales y en Preview con dos cuentas reales de QA. Consolidar las dos ramas, validar el esquema y repetir los controles de la revisión conjunta. Conservar #44.
-- #149 `824b921e91bd869e01ac53aebe0f13993d766b4f` mantiene Unlink cerrado. Ensayar OAuth desechable y decidir el riesgo de emparejamiento diferido de #148.
-- #169 `1356c2ffa7bf91e663f7beef9efa711b1cdde870` precede a #170 `05d8542b1dc0808524c7a78063295ec4dbc07d72`. Pasaron ensayos de retirada, vencimiento y permisos. Se verificó almacenamiento privado con texto efímero. El destino alojado contiene variantes antiguas y no admite aplicar el lote directamente. Alinear el esquema en un nuevo ensayo, validar el flujo completo y revisar retención y derechos. Conservar #103.
-- #163 Daily `562cfe4b2dd72a320d719939075f6543f99ab6bd` y #165 seguridad `2dc255c1e61c1d84dfa5b6982e3ded5b384abb4f` continúan por separado. Revalidar individualmente sobre la base vigente. Cada entrega requiere aprobación expresa.
+**Inventario**. Quedan siete PR abiertas. [El propietario documentó la publicación y los cierres](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/167#issuecomment-8026158820). En el recuento de cinco borradores SUPERSEDED figuran [#44, Insights original](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/44#issuecomment-8026132252), [#168, motor e informes](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/168#issuecomment-8026141215), [#171, manifiesto](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/171#issuecomment-8026141856), [#172, navegación y CSP](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/172#issuecomment-8026142603) y, en quinto lugar, [#173, cobro idempotente](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/173#issuecomment-8026143307). Las cinco ramas siguen en sus SHA de cierre. #174 es la integración publicada.
+
+| PR abierta | SHA o base de seguimiento | Próximo paso seguro |
+|---|---|---|
+| [#149 · Lichess](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/149) | `68f6bd45e13946dda824b4a7bace057a3dc3ab30` | OAuth real bloqueado por identidades externas. Conservar la reserva y Unlink deshabilitado. |
+| [#165 · Seguridad](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/165) | `f308d40cb1a4feaca2bab8f209212231a1ff561c` | Evaluar únicamente las correcciones de código. Mantener fuera el puente heredado y las operaciones sobre registros. |
+| [#163 · Daily](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/163) | `a3293379ea82d23f53c5cfd9d984479cd6dc21fc` | Migración independiente ensayada. Vigilar bloqueos de rating y separar los cuatro defectos previos de escritorio. |
+| [#169 · Scanner](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/169) | `1356c2ffa7bf91e663f7beef9efa711b1cdde870` | Conflicto con main y esquema de laboratorio divergente. Mantener en espera. |
+| [#170 · Exportación](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/170) | `05d8542b1dc0808524c7a78063295ec4dbc07d72` | Depende de #169. No adelantar el consumidor al esquema. |
+| [#103 · Scanner histórico](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/103) | `493be924f391ece03cca21c053c08640810e1ad0` | Preservar diferencias, migraciones y obligaciones pendientes. |
+| [#167 · Seguimiento](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/167) | Rama documental `docs/caissa-backlog-closure-report` | Mantener el registro separado del código de producto. |
+
+Las tres ramas de ingeniería se comprobaron por separado frente a #174. Cada cambio de base exige repetir el control de manifiesto, las pruebas afectadas, las revisiones y la comprobación de Preview. [El informe anterior](https://github.com/elcriollito/TVLavin-Chess-Game2/blob/178b733cbce50006f8cc6bdc0d5b1e387cbcc726/docs/reports/CAISSA-WEB.md) conserva los ensayos originales.
 
 ## CAISSA-DESKTOP
 
