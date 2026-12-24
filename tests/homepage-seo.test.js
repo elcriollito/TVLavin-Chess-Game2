@@ -116,3 +116,18 @@ test('optional WebMCP search only returns public canonical resources', async () 
     assert.ok(sitemap.includes('<loc>' + canonical + route.slice(1) + '</loc>'), route);
   }
 });
+
+test('production Home with Lichess enabled serves the current guide and assets', async () => {
+  const { lichessPresentationResponse } = await import('../api/_lib/lichess-presentation.js');
+  const response = lichessPresentationResponse('GET', new URL(canonical), {
+    VERCEL_ENV: 'production', CAISSA_LICHESS_CONNECT_ENABLED: 'true'
+  });
+  const source = load(read('home.html'));
+  const served = load(await response.text());
+  assert.equal(served('main').length, 1);
+  assert.equal(served('[data-tool-id="lichess"]').length, 1);
+  for (const selector of ['#faq', 'script[type="application/ld+json"]', 'script[src^="/js/home/"]', 'link[href^="/css/home/"]']) {
+    const markup = $ => $(selector).toArray().map(node => $.html(node));
+    assert.deepEqual(markup(served), markup(source), selector);
+  }
+});
