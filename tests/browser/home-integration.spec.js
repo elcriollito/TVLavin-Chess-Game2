@@ -63,9 +63,16 @@ test('desktop Home renders approved identity, route discovery and clean console'
   const response = await page.goto('/?utm_source=home-certification');
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/?utm_source=home-certification$/);
-  await expect(page.getByRole('heading', { name: 'Welcome to CAISSA.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Play chess online, solve puzzles and analyze games' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'CAISSA Chess home' }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'All tools' })).toBeVisible();
+  const solution = page.locator('.hero-position summary');
+  await expect(page.locator('.hero-board .square')).toHaveCount(64);
+  await expect(page.locator('.hero-position strong')).toBeHidden();
+  await solution.press('Enter');
+  await expect(page.locator('.hero-position strong')).toHaveText('1.Re8#');
+  await expect(page.locator('.hero-position strong')).toBeVisible();
+  await solution.press('Enter');
   await expect(page.locator('.sidebar').getByRole('link', { name: 'CAISSA Online', exact: true })).toBeVisible();
   const onlineCallout = page.locator('.online-callout');
   await expect(onlineCallout.getByRole('heading', { name: 'CAISSA Online', exact: true })).toBeVisible();
@@ -122,7 +129,7 @@ test('mobile Home presents the dedicated app shell and keeps Classic desktop-onl
   await page.goto('/');
   await expect(page.locator('[data-mobile-home]')).toBeVisible();
   await expect(page.locator('.mobile-nav')).toBeHidden();
-  await expect(page.locator('[data-mobile-destination="play"]')).toHaveAttribute('href', '/play/games');
+  await expect(page.locator('[data-mobile-destination="play"]')).toHaveAttribute('href', '/play-hub');
   await expect(page.locator('[data-mobile-destination="scanner"]')).toBeVisible();
   await expect(page.getByRole('link', { name: 'CAISSA Classic', exact: true }).last()).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -497,6 +504,50 @@ test('tool routes remain reachable and their existing brand returns to Home', as
   await expect(home).toBeVisible();
   await home.click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Welcome to CAISSA.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Play chess online, solve puzzles and analyze games' })).toBeVisible();
 });
 
+
+test('Home shares one landmark and a keyboard-accessible FAQ across viewport changes', async ({ page }) => {
+  await installAuthMock(page, { isLoaded: true, isSignedIn: false, status: 'signed-out' });
+  await page.goto('/');
+  for (const width of [1440, 720, 360, 1024]) {
+    await page.setViewportSize({ width, height: 860 });
+    await expect(page.getByRole('main')).toHaveCount(1);
+    await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.locator('.dashboard')).toBeVisible({ visible: width > 720 });
+    await expect(page.locator('[data-mobile-home]')).toBeVisible({ visible: width <= 720 });
+    await expect(page.locator('#faq')).toHaveCount(1);
+    if (width <= 720) {
+      await expect(page.locator('main #faq')).toHaveCount(0);
+      await expect(page.locator('#faq')).toBeHidden();
+      await page.locator('[data-mobile-settings-open]').click();
+      await page.locator('[data-mobile-settings-view="faq"]').click();
+      await expect(page.locator('#mobile-settings #faq')).toBeVisible();
+    } else {
+      await expect(page.locator('main #faq')).toBeVisible();
+    }
+    const answers = page.locator('#faq article:visible');
+    await expect(answers).toHaveCount(8);
+    const query = page.getByLabel('Search the FAQ');
+    await query.fill('Ruy Lopez');
+    await query.press('Enter');
+    await expect(answers).toHaveCount(1);
+    await expect(answers).toContainText('3.Bb5');
+    await query.fill('Where can I watch live chess games?');
+    await query.press('Enter');
+    await expect(answers).toHaveCount(1);
+    await expect(answers.getByRole('link', { name: 'Watch Games' })).toHaveAttribute('href', '/watch/lichess-tv');
+    await expect(answers.getByRole('link', { name: 'Chess TV' })).toHaveAttribute('href', '/spectator-tv');
+    await page.locator('#faq-search button[type="reset"]').click();
+    await expect(answers).toHaveCount(8);
+    await expect(page.locator('#faq a[href^="mailto:"]')).toBeVisible();
+    if (width === 720) {
+      await page.locator('[data-mobile-settings-back]').click();
+      await expect(page.locator('[data-mobile-settings-view="faq"]')).toBeFocused();
+      await page.locator('[data-mobile-settings-close]').click();
+      await expect(page.locator('[data-mobile-settings-open]')).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
