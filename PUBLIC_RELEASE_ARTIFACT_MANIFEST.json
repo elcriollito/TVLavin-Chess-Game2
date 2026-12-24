@@ -116,7 +116,7 @@
     },
     {
       "path": "api/_lib/insights-validation.js",
-      "sha256": "15bc2828a2ee0efad85e5f203d581b0aa8ea531b7df2632c8ecec0daa18a45a1"
+      "sha256": "dc1ba3a80806b71ac875478a1bb7dbd2b1981636d55be8e86c93c2d1de331655"
     },
     {
       "path": "api/_lib/legacy-route-metadata.js",
@@ -1032,7 +1032,7 @@
     },
     {
       "path": "app.js",
-      "sha256": "eca891403caed1de98c3cc36fb5c0c11638e0cdc93d63ae9f40d6324697b59bc"
+      "sha256": "b430fbd7a6857140db67b92c9a68115b95e87c7e39d3a2b4beb9603f014df5c3"
     },
     {
       "path": "apple-touch-icon.png",
@@ -2116,7 +2116,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "037fefb3370599e6b19dc745239ff92062a09be25cf9415770d8191b7755975a"
+      "sha256": "38631c36719fc1f0d1ffe4990d6a000530f7cc38bafca4bf6a655e3b60373be2"
     },
     {
       "path": "integrations/chessbase-pgn-replayer.html",
@@ -2612,7 +2612,7 @@
     },
     {
       "path": "js/engine-registry.js",
-      "sha256": "c232f22cc9f3111fcb18f984b7d6cd40fb8f6f4410ea30c94ef6bbe1876e2c8e"
+      "sha256": "f18d7785849bf088b671db00985c782d3ce3202ab58995f3f2264ad99929a18d"
     },
     {
       "path": "js/engine/stockfish-client.js",
@@ -2788,11 +2788,11 @@
     },
     {
       "path": "js/insights/engine-analysis.js",
-      "sha256": "54c2d31ddd2bc55a7c49ced7e38e313ab8f86c71b711764fab3b160ca063ff66"
+      "sha256": "1563f8efa4a4c2890b1f5d1f8ec915c04519516b24272cd40c398fcf0921c4e7"
     },
     {
       "path": "js/insights/engine-check.js",
-      "sha256": "b23b164871fc3c6ff9061ab69f17e92be9f7e8b67a532f92bb843cce530056ab"
+      "sha256": "87b2bcb209e20a3f0e10aa11415f93dcd1f9eaded9babc363d98145c50b04b1a"
     },
     {
       "path": "js/insights/report-check.js",
@@ -2804,7 +2804,7 @@
     },
     {
       "path": "js/insights/report-view.js",
-      "sha256": "dcdfb491b4098cfb8b39e839927d0eea5c03f7fd604e40c34a7b0207005044ed"
+      "sha256": "c3d011a125c2927042dc7fa890914a2a71ed91c158c63a8a7c394bc7bd4842ab"
     },
     {
       "path": "js/learning/guided-study-event-session.js",

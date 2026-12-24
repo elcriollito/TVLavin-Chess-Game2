@@ -74,6 +74,26 @@ test('local PGN validation happens before any Insight credit is consumed', () =>
     assert.ok(analyzeHandler.indexOf('parseMultiGamePGN(pgnText)') < analyzeHandler.indexOf("consumeCredits('insight')"));
     assert.ok(analyzeHandler.indexOf('parsedData.stats.total === 0') < analyzeHandler.indexOf("consumeCredits('insight')"));
 });
+test('rapid local import charges once and a different signed-in owner can import independently', async () => {
+    const h = harness();
+    let deductions = 0;
+    h.context.setupInsightModal();
+    Object.assign(h.context, {
+        CAISSA_ACCESS: { requireSignIn: () => true, canUse: () => true, consumeCredits: () => ++deductions },
+        window: { CAISSA_AUTH: { userId: 'fixture_a' } },
+        parseMultiGamePGN: () => ({ games: [{}], stats: { total: 1, identified: true } }),
+        setTimeout() {}, saveInsightProfile() {}, displayInsightResults() {}, showNotification() {}
+    });
+    h.node('insightPgnInput').value = '1. e4 *';
+    const button = h.node('insightAnalyzeBtn');
+    await button.fire('click');
+    await button.fire('click');
+    assert.equal(deductions, 1);
+    h.context.window.CAISSA_AUTH.userId = 'fixture_b';
+    await button.fire('click');
+    assert.equal(deductions, 2);
+    assert.deepEqual(h.errors, []);
+});
 test('Insight copy does not attribute PGN-only summaries to Stockfish or AI', () => {
     const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     assert.match(html, /PGN-based performance summary/);

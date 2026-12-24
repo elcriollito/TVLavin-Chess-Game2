@@ -6459,6 +6459,7 @@ function setupInsightModal() {
     });
 
     // Analyze button handler
+    let recentLocalImport = null;
     analyzeBtn.addEventListener('click', () => {
         // --- Credit check for CAISSA Insight ---
         if (typeof CAISSA_ACCESS !== 'undefined') {
@@ -6493,10 +6494,17 @@ function setupInsightModal() {
             // Invalid PGN must not consume a credit. Charge only after parsing
             // has produced at least one valid game.
             if (typeof CAISSA_ACCESS !== 'undefined') {
+                const owner = window.CAISSA_AUTH?.userId;
+                if (recentLocalImport?.owner === owner && recentLocalImport?.text === pgnText) return;
                 if (!CAISSA_ACCESS.consumeCredits('insight')) {
                     CAISSA_ACCESS.showLockedMessage('insight', 'credits');
                     return;
                 }
+                const submitted = { owner, text: pgnText };
+                recentLocalImport = submitted;
+                setTimeout(() => {
+                    if (recentLocalImport === submitted) recentLocalImport = null;
+                }, 1200);
             }
 
             // Save to profile
@@ -7175,7 +7183,7 @@ function updateCoachProgress(percent, text) {
 // attributed UCI adapter. Play/Analyze callbacks and boards are never borrowed.
 async function generateCoachReport(gameCount, colorFilter) {
     if (!insightProfile?.games?.length) throw new Error('No games available for analysis');
-    insightRunController?.abort();
+    if (insightRunController && !insightRunController.signal.aborted) return false;
     const controller = new AbortController(), dataset = insightProfile, epoch = ++insightEpoch;
     insightRunController = controller;
     document.getElementById('coachGenerateBtn').disabled = true;
