@@ -140,7 +140,7 @@
     },
     {
       "path": "api/_lib/lichess-games.js",
-      "sha256": "dfee44c6fa273e45a729884f4c3d890081e52aadbfc6f544dbf35a749a901833"
+      "sha256": "835b00a73b6b63adcebce107a58806213a7a5c9a3cf6e03f2efbb816251eef53"
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
@@ -332,7 +332,7 @@
     },
     {
       "path": "api/_lib/scanner-public-recognition-service.js",
-      "sha256": "ea1d6f4fb8d8db59e78435eeabca057baef50c8f2fc3e180a00518ccadf2a1a9"
+      "sha256": "4a05b7aee6692cdcb217efeb070da142d44f3bc1063fee7c240ca96996e01c30"
     },
     {
       "path": "api/_lib/scanner-public-service.js",
@@ -812,7 +812,7 @@
     },
     {
       "path": "api/library/push.js",
-      "sha256": "dbb1a18e5a5a0519616057aea32429e2115f7ab057afa44edec1c6b1237c0010"
+      "sha256": "a5915001b8fa003ab6127897bd6e2c4840fbfa5b3d7750c5324ae6e72893d63d"
     },
     {
       "path": "api/lichess/board.js",
@@ -828,7 +828,7 @@
     },
     {
       "path": "api/lichess/games.js",
-      "sha256": "cec63ce70d631fa7a8743bd0339412e67b6bfacc686fc9de02b817ee3cdf6518"
+      "sha256": "5fa89365f3e738c0fccf21e1158008634778194d6760ee984b4bbba2fd331ef8"
     },
     {
       "path": "api/mentor/chat.js",
@@ -876,7 +876,7 @@
     },
     {
       "path": "api/pgn/smallchess.js",
-      "sha256": "6840da45e8567db9a8ff484bfb476fca5417081cd18813acc613272334b71d04"
+      "sha256": "1220e9f04a97be73b7d60ee0975bb2a783ed35f2ecb6a19b4f16cd44d53d7507"
     },
     {
       "path": "api/pgn/unlock.js",
@@ -968,7 +968,7 @@
     },
     {
       "path": "api/scanner/public/recognize.js",
-      "sha256": "a584a246f9186230524c845ae87b92a97f4950f8b4cc17fc4f3791b2a2508360"
+      "sha256": "f7ce585547221b223a1a1bf604cb546438aa15422d4abb1939fb9e685427306d"
     },
     {
       "path": "api/scanner/public/scan.js",
@@ -2312,7 +2312,7 @@
     },
     {
       "path": "js/caissa-sync.js",
-      "sha256": "6fad3788d504e7d75a63be18c98a646343b5497453c2e63da89c4a25218990cd"
+      "sha256": "73675d83424d9d9b388e5d25e1a058388a7c5b2dc2405457f66000acc8b17fbf"
     },
     {
       "path": "js/caissa-ui-auth.js",
@@ -7248,7 +7248,7 @@
     },
     {
       "path": "server.js",
-      "sha256": "4ce32ef88dfd8bb88239808d4ef0a771aa3213e43ba4986f3706ab64e0c6e59d"
+      "sha256": "09a6e729a2aa66ad4baac1c237cb1ea7b5129d2155894ae2fca936582d588326"
     },
     {
       "path": "signin.html",
