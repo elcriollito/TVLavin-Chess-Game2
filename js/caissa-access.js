@@ -399,7 +399,19 @@
             });
             if (!current()) return false;
             if (response.status === 402) {
-                this.showLockedMessage('insight', 'credits');
+                const { credits } = await response.json();
+                if (!current()) return false;
+                if (!Number.isSafeInteger(credits) || credits < 0 || credits >= FEATURE_RULES.insight.cost) {
+                    throw new Error('INSIGHT_DEBIT_UNCONFIRMED');
+                }
+                walletRevision++;
+                _updateWallet({ credits });
+                // The cached membership or balance may still be stale in this tab.
+                if (current()) window.dispatchEvent(new CustomEvent('caissa-feature-locked', {
+                    detail: { feature: 'insight', locked: true, action: 'buy_credits',
+                        reason: 'Insufficient credits',
+                        message: `CAISSA Insight requires ${FEATURE_RULES.insight.cost} credits. You have ${credits}.` }
+                }));
                 return false;
             }
             if (!response.ok) throw new Error('INSIGHT_DEBIT_UNCONFIRMED');

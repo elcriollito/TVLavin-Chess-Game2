@@ -247,6 +247,7 @@ test('a confirmed receipt notifies the badge and supersedes older wallet reads',
             const { feature, operationId } = JSON.parse(init.body);
             assert.equal(path, '/api/credits/consume');
             assert.equal(feature, 'insight_v2');
+            if (operationId === 'unfunded') return { ok: false, status: 402, json: async () => ({ credits: 1 }) };
             return { ok: true, status: 200, json: async () => {
                 if (operationId === 'late') await new Promise(resolve => { resolveReceipt = resolve; });
                 return { success: true, credits: 0, operationId };
@@ -269,4 +270,13 @@ test('a confirmed receipt notifies the badge and supersedes older wallet reads',
     assert.equal(await late, false);
     assert.equal(events.length, 1);
     assert.equal(storage.has('caissa_wallet_B'), false);
+    storage.set('caissa_wallet_B', JSON.stringify({ credits: 5, isPremium: false }));
+    assert.equal(access.getCredits(), 5);
+    assert.equal(await access.consumeInsightOperation('B', 'unfunded'), false);
+    assert.equal(access.getCredits(), 1);
+    assert.equal(events[1].type, 'caissa-credits-changed');
+    assert.equal(events[1].detail.credits, 1);
+    assert.equal(events[2].type, 'caissa-feature-locked');
+    assert.equal(events[2].detail.action, 'buy_credits');
+    assert.match(events[2].detail.message, /You have 1/);
 });
