@@ -167,7 +167,16 @@ async function handleLichessProxy(req, res, url) {
     res.end(JSON.stringify({ success: false, error: 'Method not allowed' }));
     return;
   }
-  const result = await fetchLichessGames(url.searchParams);
+  const client = new AbortController();
+  const disconnect = () => client.abort();
+  res.once('close', disconnect);
+  let result;
+  try {
+    result = await fetchLichessGames(url.searchParams, { signal: client.signal });
+  } finally {
+    res.off('close', disconnect);
+  }
+  if (client.signal.aborted) return;
   res.writeHead(result.status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store, max-age=0',

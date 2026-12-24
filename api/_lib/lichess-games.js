@@ -3,6 +3,36 @@ const ALLOWED_TIME_CONTROLS = new Set(['all', 'bullet', 'blitz', 'rapid', 'class
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{2,30}$/;
 const DEFAULT_TIMEOUT_MS = 8_000;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
+const RESPONSE_LIMIT = 'Lichess response exceeds safety limit';
+
+async function readBoundedText(body, signal) {
+    if (!body) throw new Error('Missing upstream body');
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    const chunks = [];
+    let bytes = 0;
+    let complete = false;
+    const cancel = () => { void reader.cancel().catch(() => {}); };
+    signal.addEventListener('abort', cancel, { once: true });
+    try {
+        signal.throwIfAborted();
+        for (;;) {
+            const { done, value } = await reader.read();
+            signal.throwIfAborted();
+            if (done) break;
+            bytes += value.byteLength;
+            if (bytes > MAX_RESPONSE_BYTES) throw new Error(RESPONSE_LIMIT);
+            chunks.push(decoder.decode(value, { stream: true }));
+        }
+        chunks.push(decoder.decode());
+        complete = true;
+        return chunks.join('');
+    } finally {
+        signal.removeEventListener('abort', cancel);
+        if (!complete) cancel();
+        reader.releaseLock();
+    }
+}
 
 function firstQueryValue(value) {
     return Array.isArray(value) ? value[0] : value;
@@ -61,15 +91,17 @@ export async function fetchLichessGames(query, options = {}) {
 
     const fetchImpl = options.fetchImpl || globalThis.fetch;
     const controller = new AbortController();
+    const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
     const timeout = setTimeout(() => controller.abort(), options.timeoutMs || DEFAULT_TIMEOUT_MS);
 
     try {
+        signal.throwIfAborted();
         const response = await fetchImpl(buildLichessGamesUrl(validated), {
             headers: {
                 Accept: 'application/x-ndjson',
                 'User-Agent': 'CAISSA-Chess/1.0 (+https://www.caissa-chess.org)'
             },
-            signal: controller.signal
+            signal
         });
 
         if (!response.ok) {
@@ -84,12 +116,9 @@ export async function fetchLichessGames(query, options = {}) {
 
         const declared = Number(response.headers?.get?.('content-length') || 0);
         if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) {
-            return { status: 502, body: { success: false, error: 'Lichess response exceeds safety limit' } };
+            return { status: 502, body: { success: false, error: RESPONSE_LIMIT } };
         }
-        const payload = await response.text();
-        if (Buffer.byteLength(payload, 'utf8') > MAX_RESPONSE_BYTES) {
-            return { status: 502, body: { success: false, error: 'Lichess response exceeds safety limit' } };
-        }
+        const payload = await readBoundedText(response.body, signal);
         const games = [];
         for (const line of payload.split('\n')) {
             if (!line.trim()) continue;
@@ -114,11 +143,18 @@ export async function fetchLichessGames(query, options = {}) {
         for (const game of games) delete game._timestamp;
         return { status: 200, body: { success: true, games: games.slice(0, validated.max) } };
     } catch (error) {
-        if (error?.name === 'AbortError') {
+        if (options.signal?.aborted) {
+            return { status: 499, body: { success: false, error: 'Lichess request cancelled' } };
+        }
+        if (controller.signal.aborted) {
             return { status: 504, body: { success: false, error: 'Lichess request timed out' } };
+        }
+        if (error?.message === RESPONSE_LIMIT) {
+            return { status: 502, body: { success: false, error: RESPONSE_LIMIT } };
         }
         return { status: 502, body: { success: false, error: 'Could not reach Lichess' } };
     } finally {
         clearTimeout(timeout);
+        controller.abort();
     }
 }

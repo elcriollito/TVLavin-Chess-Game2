@@ -73,17 +73,54 @@ test('library sync rejects aggregate, item, type, and count amplification', () =
 });
 
 test('Lichess relay rejects declared and actual oversized responses', async () => {
-  for (const headers of [
-    new Headers({ 'content-type': 'application/x-ndjson', 'content-length': String(6 * 1024 * 1024) }),
-    new Headers({ 'content-type': 'application/x-ndjson' })
-  ]) {
+  for (const declared of [undefined, '100', String(6 * 1024 * 1024)]) {
+    const headers = new Headers({ 'content-type': 'application/x-ndjson' });
+    if (declared) headers.set('content-length', declared);
+    let cancelled = false;
+    let signal;
+    const body = new ReadableStream({
+      start(stream) { stream.enqueue(new Uint8Array(5 * 1024 * 1024 + 1)); },
+      cancel() { cancelled = true; }
+    });
     const result = await fetchLichessGames({ username: 'caissa_test', max: 10 }, {
-      fetchImpl: async () => ({
-        ok: true, status: 200, headers,
-        text: async () => headers.has('content-length') ? '' : 'x'.repeat(6 * 1024 * 1024)
-      })
+      fetchImpl: async (_url, options) => {
+        signal = options.signal;
+        return new Response(body, { headers });
+      }
     });
     assert.equal(result.status, 502);
     assert.match(result.body.error, /safety limit/u);
+    assert.equal(signal.aborted, true);
+    if (!declared || declared === '100') assert.equal(cancelled, true);
   }
+});
+
+test('Lichess relay cancels a stalled body on deadline or caller disconnect', async () => {
+  for (const disconnect of [false, true]) {
+    const client = new AbortController();
+    let cancelled = false;
+    const result = await fetchLichessGames({ username: 'caissa_test' }, {
+      signal: client.signal,
+      timeoutMs: disconnect ? 1000 : 15,
+      fetchImpl: async () => new Response(new ReadableStream({
+        start(stream) {
+          stream.enqueue(new TextEncoder().encode('{"pgn":'));
+          if (disconnect) setImmediate(() => client.abort());
+        },
+        cancel() { cancelled = true; }
+      }), { headers: { 'content-type': 'application/x-ndjson' } })
+    });
+    assert.equal(result.status, disconnect ? 499 : 504);
+    assert.equal(cancelled, true);
+  }
+});
+
+test('Lichess relay rejects an interrupted NDJSON body', async () => {
+  const result = await fetchLichessGames({ username: 'caissa_test' }, {
+    fetchImpl: async () => new Response(new ReadableStream({
+      pull(stream) { stream.error(new Error('connection interrupted')); }
+    }), { headers: { 'content-type': 'application/x-ndjson' } })
+  });
+  assert.equal(result.status, 502);
+  assert.equal(result.body.success, false);
 });
