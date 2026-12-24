@@ -1,5 +1,7 @@
 # CAISSA 2027 · Registro único de recuperación
 
+> Registro histórico. Consultar el [estado vigente de los cinco proyectos](CAISSA_2027_MASTER_PORTFOLIO.md) y la [verificación web](CAISSA-WEB.md) antes de reanudar las pruebas.
+
 Corte del 24 de diciembre de 2026 UTC. La base web comprobada es `0c8ca2d54467e05c870d83e970250db1cbb0a1c7`. Los dos dominios públicos apuntaban al despliegue [dpl_2y5JgeiXwSdDAGxZYsz9c7tWTK2B](https://vercel.com/elcriollitos-projects/tv-lavin-chess-game2/2y5JgeiXwSdDAGxZYsz9c7tWTK2B). Ningún cambio de este corte se fusionó ni se envió a Producción.
 
 | Project | Workspace | Last verified SHA | Completed | Remaining | Tests | Blocker | Next action |
