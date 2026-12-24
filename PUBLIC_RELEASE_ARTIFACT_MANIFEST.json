@@ -104,7 +104,7 @@
     },
     {
       "path": "api/_lib/insights-config.js",
-      "sha256": "5abe91d70776c575ff4a14c363ff0cf309b6ec7c9067fcbcd7a0aec0354fa20f"
+      "sha256": "33e35fc9f81a27b2890c3f76fd5e6264c4bf0545c54d47e92e348d0ebf2cfe46"
     },
     {
       "path": "api/_lib/insights-handlers.js",
