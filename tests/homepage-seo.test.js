@@ -1,3 +1,4 @@
+import vm from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -32,7 +33,7 @@ test('homepage structured data parses and retains the canonical site identity', 
   const schemas = $('script[type="application/ld+json"]').toArray()
     .map(node => JSON.parse($(node).text()));
 
-  assert.deepEqual(schemas.map(schema => schema['@type']), ['WebSite', 'Organization']);
+  assert.deepEqual(schemas.map(schema => schema['@type']), ['WebSite', 'Organization', 'FAQPage']);
   assert.equal(schemas[0]['@id'], `${canonical}#website`);
   assert.equal(schemas[0].name, 'CAISSA Chess');
   assert.equal(schemas[0].url, canonical);
@@ -71,4 +72,45 @@ test('revised homepage title is unique across repository HTML', () => {
 
   const matches = htmlFiles.filter(file => load(fs.readFileSync(file, 'utf8'))('title').text() === expectedTitle);
   assert.deepEqual(matches.map(file => path.relative(root, file)), ['home.html']);
+});
+
+test('one main contains both layouts and the visible FAQ matches its schema', () => {
+  const $ = load(read('home.html'));
+  assert.equal($('main, [role="main"]').length, 1);
+  assert.equal($('h1').length, 1);
+  assert.equal($('main #mobile-main, main .dashboard').length, 2);
+  const [, org, faq] = $('head script[type="application/ld+json"]').toArray()
+    .map(node => JSON.parse($(node).text()));
+  const questions = $('main #faq details').toArray();
+  assert.ok(questions.length >= 6);
+  assert.deepEqual(faq.mainEntity, questions.map(node => ({
+    '@type': 'Question',
+    name: $(node).find('summary').text(),
+    acceptedAnswer: { '@type': 'Answer', text: $(node).find('p').text() }
+  })));
+  assert.equal($('#faq > p').text(), org.description);
+  const about = load(read('about.html'));
+  for (const href of [...org.sameAs, 'mailto:' + org.email]) {
+    assert.equal($('#faq nav a[href="' + href + '"]').length, 1);
+    assert.ok(about('a[href^="' + href + '"]').length);
+  }
+});
+
+test('optional WebMCP search only returns public canonical resources', async () => {
+  const run = modelContext => vm.runInNewContext(read('js/home/search.js'), { document: { modelContext } });
+  await run(undefined);
+  await run({ registerTool: async () => { throw new Error('disabled'); } });
+  let tool;
+  await run({ registerTool: async definition => { tool = definition; } });
+  assert.equal(tool.name, 'search_caissa');
+  assert.equal(tool.annotations.readOnlyHint, true);
+  const search = async query => JSON.parse(await tool.execute({ query }));
+  assert.deepEqual((await search('POLYGLOT reader')).map(item => item.url), [canonical + 'tools/polyglot-reader']);
+  for (const query of ['  ', 'x'.repeat(101), 'account', 'javascript:', 42]) {
+    assert.deepEqual(await search(query), []);
+  }
+  const sitemap = read('public/sitemap.xml');
+  for (const [, route] of read('js/home/search.js').matchAll(/\['(\/[^']+)',/g)) {
+    assert.ok(sitemap.includes('<loc>' + canonical + route.slice(1) + '</loc>'), route);
+  }
 });
