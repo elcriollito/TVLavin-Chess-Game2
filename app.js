@@ -6460,16 +6460,13 @@ function setupInsightModal() {
 
     // Analyze button handler
     let recentLocalImport = null;
-    analyzeBtn.addEventListener('click', () => {
-        // --- Credit check for CAISSA Insight ---
-        if (typeof CAISSA_ACCESS !== 'undefined') {
-            if (!CAISSA_ACCESS.requireSignIn('insight')) return;
-            if (!CAISSA_ACCESS.canUse('insight')) {
-                CAISSA_ACCESS.showLockedMessage('insight');
-                return;
-            }
-        }
-
+    const invalidateLocalImport = () => { recentLocalImport = null; };
+    modal.addEventListener('insight-workspace-reset', invalidateLocalImport);
+    if (typeof window !== 'undefined') window.addEventListener?.('caissa-auth-change', event => {
+        if (!event.detail?.isSignedIn || recentLocalImport?.owner !== event.detail?.userId) invalidateLocalImport();
+    });
+    analyzeBtn.addEventListener('click', async () => {
+        if (typeof CAISSA_ACCESS === 'undefined' || !CAISSA_ACCESS.requireSignIn('insight')) return;
         const pgnText = pgnInput.value.trim();
         if (!pgnText) {
             showErrorNotification('Please paste PGN content or load a file');
@@ -6491,20 +6488,26 @@ function setupInsightModal() {
 
             parsedData.games.forEach(game => { game.source = 'local'; });
 
-            // Invalid PGN must not consume a credit. Charge only after parsing
-            // has produced at least one valid game.
-            if (typeof CAISSA_ACCESS !== 'undefined') {
-                const owner = window.CAISSA_AUTH?.userId;
-                if (recentLocalImport?.owner === owner && recentLocalImport?.text === pgnText) return;
-                if (!CAISSA_ACCESS.consumeCredits('insight')) {
-                    CAISSA_ACCESS.showLockedMessage('insight', 'credits');
-                    return;
+            const owner = window.CAISSA_AUTH?.userId;
+            if (!owner) return;
+            // Retain the same ID after a lost response. Never persist PGN text in storage.
+            if (recentLocalImport?.owner !== owner || recentLocalImport.text !== pgnText) {
+                recentLocalImport = { owner, text: pgnText, id: crypto.randomUUID() };
+            }
+            const submitted = recentLocalImport;
+            if (submitted.pending || submitted.accepted) return;
+            submitted.pending = true;
+            try {
+                const accepted = await CAISSA_ACCESS.consumeInsightOperation(owner, submitted.id);
+                if (!accepted || recentLocalImport !== submitted || window.CAISSA_AUTH?.userId !== owner) return;
+                submitted.accepted = true;
+            } catch {
+                if (recentLocalImport === submitted && window.CAISSA_AUTH?.userId === owner) {
+                    showErrorNotification('Credit confirmation unavailable. Retry this import.');
                 }
-                const submitted = { owner, text: pgnText };
-                recentLocalImport = submitted;
-                setTimeout(() => {
-                    if (recentLocalImport === submitted) recentLocalImport = null;
-                }, 1200);
+                return;
+            } finally {
+                submitted.pending = false;
             }
 
             // Save to profile
@@ -6983,6 +6986,7 @@ function clearInsightSession(manageHistory = false) {
 
 // Reset Insight UI to empty state
 function resetInsightUI() {
+    document.getElementById('insightModal')?.dispatchEvent(new Event('insight-workspace-reset'));
     console.log('🔄 Resetting Insight UI...');
     const dashboard = document.getElementById('insightDashboard');
     if (dashboard) { dashboard.replaceChildren(); dashboard.hidden = true; }

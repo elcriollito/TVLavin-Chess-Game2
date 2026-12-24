@@ -2,7 +2,7 @@
  * Vercel Serverless Function: POST /api/credits/consume
  *
  * Atomically deducts credits for a feature via Supabase RPC.
- * Body: { feature: string }
+ * Body: { feature: string, operationId?: UUID } (required for Insight)
  */
 
 import { verifyAuth, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
@@ -34,19 +34,26 @@ export default async function handler(req, res) {
         return res.status(429).json({ error: 'Too many requests. Please try again later.', retryAfter: rl.retryAfter });
     }
 
-    const { feature } = req.body || {};
+    const { feature, operationId } = req.body || {};
 
     if (!feature || !FEATURE_COSTS[feature]) {
         return res.status(400).json({ error: 'Invalid or missing feature name' });
     }
 
+    const isInsight = feature === 'insight';
+    if (isInsight && (typeof operationId !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId))) {
+        return res.status(400).json({ error: 'A valid Insight operation ID is required' });
+    }
     const cost = FEATURE_COSTS[feature];
 
     try {
         const supabase = getSupabase();
 
         // Call atomic RPC
-        const { data, error } = await supabase.rpc('consume_credits', {
+        const { data, error } = isInsight
+            ? await supabase.rpc('consume_insight_once', { p_clerk_id: auth.userId, p_operation_id: operationId })
+            : await supabase.rpc('consume_credits', {
             p_clerk_id: auth.userId,
             p_cost: cost,
             p_action: feature
@@ -67,12 +74,13 @@ export default async function handler(req, res) {
             });
         }
 
-        logAction('credits_consumed', { userId: auth.userId, detail: { feature, cost, balance: result.new_balance } });
+        logAction(result.replayed ? 'credits_replayed' : 'credits_consumed', { userId: auth.userId, detail: { feature, cost: isInsight ? result.consumed : cost, balance: result.new_balance } });
 
         return res.status(200).json({
             success: true,
             credits: result.new_balance,
-            consumed: cost,
+            consumed: isInsight ? result.consumed : cost,
+            ...(isInsight ? { operationId, replayed: result.replayed } : {}),
             feature: feature
         });
 

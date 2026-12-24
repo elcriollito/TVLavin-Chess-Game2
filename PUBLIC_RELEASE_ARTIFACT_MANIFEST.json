@@ -752,7 +752,7 @@
     },
     {
       "path": "api/credits/consume.js",
-      "sha256": "434422eabcc482fd2ef2b3dd4486d9d10d37220df944e9982a0529ba069d4947"
+      "sha256": "9ef12c20ee77cc9ad00d3207a8dc9b7488af6068fc94a69ccc222270bfad04a7"
     },
     {
       "path": "api/cron/chronicles-s003.js",
@@ -1032,7 +1032,7 @@
     },
     {
       "path": "app.js",
-      "sha256": "b430fbd7a6857140db67b92c9a68115b95e87c7e39d3a2b4beb9603f014df5c3"
+      "sha256": "39bad8231624e9b86a7cf4266d89b869260ab39b5e6a99ba045132b64f23316d"
     },
     {
       "path": "apple-touch-icon.png",
@@ -2232,7 +2232,7 @@
     },
     {
       "path": "js/caissa-access.js",
-      "sha256": "7eadb083742b3d0a47f7b65e9d79c5f137f36d8944a32a4525c259e433e3ad6e"
+      "sha256": "3e291174b153f0cf27216b8cd3d3870b6ab1d739b0c49f72348727a2c8d57097"
     },
     {
       "path": "js/caissa-arena.js",
