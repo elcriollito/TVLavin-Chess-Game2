@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { randomUUID } from 'node:crypto';
 const source = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const setup = source.slice(source.indexOf('function setupInsightModal() {'), source.indexOf('// ===== PERFORMANCE MONITORING ====='));
 const clearSetup = source.slice(source.indexOf('function setupClearInsightHandlers() {'), source.indexOf('// Start Fresh only clears'));
@@ -19,7 +20,7 @@ function harness() {
     const tabs = ['online', 'local'].map(name => { const tab = node(name); tab.dataset.tab = name; return tab; });
     node('insightModal').querySelectorAll = () => [node('close')];
     let fetches = 0; const errors = [], dismissed = [];
-    const context = vm.createContext({document: {getElementById: node, querySelectorAll: () => tabs}, console: {log(){},warn(){},error(){}},
+    const context = vm.createContext({crypto: {randomUUID}, document: {getElementById: node, querySelectorAll: () => tabs}, console: {log(){},warn(){},error(){}},
         showErrorNotification: message => errors.push(message), hideModal: id => dismissed.push(id),
         GameSourceService: {async fetchFromLichess() {fetches++;return [];}}});
     vm.runInContext(setup, context);
@@ -71,8 +72,28 @@ test('local PGN validation happens before any Insight credit is consumed', () =>
         setup.indexOf("analyzeBtn.addEventListener('click'"),
         setup.indexOf('// Refresh button handler')
     );
-    assert.ok(analyzeHandler.indexOf('parseMultiGamePGN(pgnText)') < analyzeHandler.indexOf("consumeCredits('insight')"));
-    assert.ok(analyzeHandler.indexOf('parsedData.stats.total === 0') < analyzeHandler.indexOf("consumeCredits('insight')"));
+    assert.ok(analyzeHandler.indexOf('parseMultiGamePGN(pgnText)') < analyzeHandler.indexOf("await CAISSA_ACCESS.consumeInsightOperation(owner, submitted.id)"));
+    assert.ok(analyzeHandler.indexOf('parsedData.stats.total === 0') < analyzeHandler.indexOf("await CAISSA_ACCESS.consumeInsightOperation(owner, submitted.id)"));
+});
+test('rapid local import charges once and a different signed-in owner can import independently', async () => {
+    const h = harness();
+    let deductions = 0;
+    h.context.setupInsightModal();
+    Object.assign(h.context, {
+        CAISSA_ACCESS: { requireSignIn: () => true, canUse: () => true, consumeInsightOperation: async () => ++deductions },
+        window: { CAISSA_AUTH: { userId: 'fixture_a' } },
+        parseMultiGamePGN: () => ({ games: [{}], stats: { total: 1, identified: true } }),
+        setTimeout() {}, saveInsightProfile() {}, displayInsightResults() {}, showNotification() {}
+    });
+    h.node('insightPgnInput').value = '1. e4 *';
+    const button = h.node('insightAnalyzeBtn');
+    await button.fire('click');
+    await button.fire('click');
+    assert.equal(deductions, 1);
+    h.context.window.CAISSA_AUTH.userId = 'fixture_b';
+    await button.fire('click');
+    assert.equal(deductions, 2);
+    assert.deepEqual(h.errors, []);
 });
 test('Insight copy does not attribute PGN-only summaries to Stockfish or AI', () => {
     const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -98,4 +119,52 @@ test('Chess.com import selects the genuinely most recent completed games', async
     vm.runInContext(`${gameSource}; this.GameSourceService = GameSourceService;`, context);
     const games = await context.GameSourceService.fetchFromChessCom('player', 2, { timeControl: 'all' });
     assert.deepEqual(Array.from(games, game => game.id), ['newest', 'middle']);
+});
+
+test('Insight retries reuse the unresolved operation and never render across reset or identity changes', async () => {
+    const h = harness();
+    h.context.setupInsightModal();
+    const received = [], saved = [], resolvers = [];
+    Object.assign(h.context, {
+        CAISSA_ACCESS: {
+            requireSignIn: () => true,
+            consumeInsightOperation(owner, id) {
+                received.push({owner, id});
+                return new Promise((resolve, reject) => resolvers.push({resolve,reject}));
+            }
+        },
+        window: { CAISSA_AUTH: { userId: 'fixture_a' } },
+        parseMultiGamePGN: () => ({ games: [{}], stats: { total: 1, identified: true } }),
+        saveInsightProfile: () => saved.push('saved'), displayInsightResults() {}, showNotification() {}
+    });
+    const input = h.node('insightPgnInput');
+    input.value = '1. d4 *';
+    const run = () => h.node('insightAnalyzeBtn').fire('click');
+    const first = run();
+    await run();
+    assert.equal(received.length, 1);
+    resolvers[0].reject(new Error('lost response'));
+    await first;
+    assert.equal(saved.length, 0);
+    const second = run();
+    assert.equal(received[1].id, received[0].id);
+    resolvers[1].resolve(true);
+    await second;
+    await run();
+    assert.equal(received.length, 2);
+    assert.equal(saved.length, 1);
+
+    input.value = '1. e4 *';
+    const third = run();
+    assert.notEqual(received[2].id, received[0].id);
+    await h.node('insightModal').fire('insight-workspace-reset');
+    resolvers[2].resolve(true);
+    await third;
+    assert.equal(saved.length, 1);
+    const fourth = run();
+    h.context.window.CAISSA_AUTH.userId = 'fixture_b';
+    resolvers[3].resolve(true);
+    await fourth;
+    assert.equal(saved.length, 1);
+    assert.equal(h.errors.length, 1);
 });

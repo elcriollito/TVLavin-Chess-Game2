@@ -381,6 +381,32 @@
         /**
          * Force refresh wallet from backend
          */
+        async consumeInsightOperation(owner, operationId) {
+            const current = () => owner && window.CAISSA_AUTH?.isSignedIn &&
+                window.CAISSA_AUTH.userId === owner;
+            if (!current()) return false;
+            const headers = await _getAuthHeaders();
+            if (!headers || !current()) return false;
+            const response = await fetch('/api/credits/consume', {
+                method: 'POST', headers,
+                body: JSON.stringify({ feature: 'insight', operationId })
+            });
+            if (!current()) return false;
+            if (response.status === 402) {
+                this.showLockedMessage('insight', 'credits');
+                return false;
+            }
+            if (!response.ok) throw new Error('INSIGHT_DEBIT_UNCONFIRMED');
+            const result = await response.json();
+            if (!current()) return false;
+            if (result.success !== true || result.operationId !== operationId ||
+                !Number.isSafeInteger(result.credits) || result.credits < 0) {
+                throw new Error('INSIGHT_DEBIT_UNCONFIRMED');
+            }
+            _updateWalletSilent({ credits: result.credits });
+            return true;
+        },
+
         refreshWallet: function() {
             return _fetchWallet();
         },
@@ -449,6 +475,8 @@
          * Returns false if insufficient credits.
          */
         consumeCredits: function(featureName) {
+            // Insights requires an acknowledged owner-bound operation.
+            if (featureName === 'insight') return false;
             const rule = FEATURE_RULES[featureName];
             if (!rule || rule.type !== 'credits') return true; // not a credit feature
 

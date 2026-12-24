@@ -9,7 +9,7 @@ test('batch consumes principal scores through the actual attributed EngineAdapte
     class TranscriptWorker {
         postMessage(command) {
             const lines = command === 'uci'
-                ? ['id name Stockfish 18 Lite WASM', 'id author the Stockfish developers (see AUTHORS file)', 'uciok']
+                ? ['id name Stockfish 19 Lite WASM', 'id author the Stockfish developers (see AUTHORS file)', 'uciok']
                 : command === 'isready' ? ['readyok']
                 : command.startsWith('go') ? ['info depth 12 multipv 1 score cp 25 nodes 100 pv e2e4',
                     'info depth 12 multipv 3 score cp 900 nodes 100 pv d2d4', 'bestmove e2e4'] : [];
@@ -22,7 +22,8 @@ test('batch consumes principal scores through the actual attributed EngineAdapte
         CustomEvent: class CustomEvent {} });
     vm.runInContext(fs.readFileSync(new URL('../js/engine-adapter.js', import.meta.url), 'utf8'), context);
     vm.runInContext(fs.readFileSync(new URL('../js/engine-registry.js', import.meta.url), 'utf8'), context);
-    const engine = context.window.EngineRegistry.createAnalyzeEngine('stockfish-18-lite', { autoStart: false });
+    const engine = context.window.EngineRegistry.createInsightsEngine();
+    assert.equal(context.window.EngineRegistry.getAnalyze('stockfish-18-lite').version, '18.0.0');
     const session = globalThis.CaissaInsightsAnalysis.createSession({ engineFactory: () => engine });
     try {
         const first = await session.evaluate(globalThis.CaissaInsightsCore.START_FEN);

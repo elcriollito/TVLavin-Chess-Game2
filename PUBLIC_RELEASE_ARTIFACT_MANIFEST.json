@@ -104,7 +104,7 @@
     },
     {
       "path": "api/_lib/insights-config.js",
-      "sha256": "591d619d098272953261df2b20529630cabd703ff6334a634783f10fc78a6e20"
+      "sha256": "33e35fc9f81a27b2890c3f76fd5e6264c4bf0545c54d47e92e348d0ebf2cfe46"
     },
     {
       "path": "api/_lib/insights-handlers.js",
@@ -116,7 +116,7 @@
     },
     {
       "path": "api/_lib/insights-validation.js",
-      "sha256": "017798204be8f73a2c6047a49d5ec13d5febf41d125f471298a2817d4f8a79e5"
+      "sha256": "dc1ba3a80806b71ac875478a1bb7dbd2b1981636d55be8e86c93c2d1de331655"
     },
     {
       "path": "api/_lib/legacy-route-metadata.js",
@@ -752,7 +752,7 @@
     },
     {
       "path": "api/credits/consume.js",
-      "sha256": "3a71deb80f8333b45713b9305f53a7f87c5b997d5d3a217c64b5e466927bc8ca"
+      "sha256": "9ef12c20ee77cc9ad00d3207a8dc9b7488af6068fc94a69ccc222270bfad04a7"
     },
     {
       "path": "api/cron/chronicles-s003.js",
@@ -1032,7 +1032,7 @@
     },
     {
       "path": "app.js",
-      "sha256": "bac082d05d5c6ebcf33dc707bb22850519907f7e17c97dac27721123962b1dbb"
+      "sha256": "39bad8231624e9b86a7cf4266d89b869260ab39b5e6a99ba045132b64f23316d"
     },
     {
       "path": "apple-touch-icon.png",
@@ -2116,7 +2116,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "e767d4ff32e3784905012ae3889fa345fbd249aef5151a4f4726b7e130c58638"
+      "sha256": "68cfb4b0b02e4e353ce5b051492e106bba96a1a1217430b65fd27c774c99ad16"
     },
     {
       "path": "integrations/chessbase-pgn-replayer.html",
@@ -2232,7 +2232,7 @@
     },
     {
       "path": "js/caissa-access.js",
-      "sha256": "5be6593ad989be5386d80c5938e25f306284827bba259debe052aceb0ece49f3"
+      "sha256": "3e291174b153f0cf27216b8cd3d3870b6ab1d739b0c49f72348727a2c8d57097"
     },
     {
       "path": "js/caissa-arena.js",
@@ -2612,7 +2612,7 @@
     },
     {
       "path": "js/engine-registry.js",
-      "sha256": "27e152cfb2817dd00e2ba66a472891d3cb0c61813876516410532929f35eb19e"
+      "sha256": "f18d7785849bf088b671db00985c782d3ce3202ab58995f3f2264ad99929a18d"
     },
     {
       "path": "js/engine/stockfish-client.js",
@@ -2788,11 +2788,11 @@
     },
     {
       "path": "js/insights/engine-analysis.js",
-      "sha256": "2d2ff419101cb64a27895e35dd51fc0438b2462c4ca672c8f11dcb016a78250f"
+      "sha256": "1563f8efa4a4c2890b1f5d1f8ec915c04519516b24272cd40c398fcf0921c4e7"
     },
     {
       "path": "js/insights/engine-check.js",
-      "sha256": "10561b3d4f35221a7980acb725258b0d9e69796b98fcf416c8a47ac589ae5499"
+      "sha256": "87b2bcb209e20a3f0e10aa11415f93dcd1f9eaded9babc363d98145c50b04b1a"
     },
     {
       "path": "js/insights/report-check.js",
@@ -2804,7 +2804,7 @@
     },
     {
       "path": "js/insights/report-view.js",
-      "sha256": "396a509ff2ca68f4989800413d9de5fd0329aae080016ab19fe2429d61572312"
+      "sha256": "c3d011a125c2927042dc7fa890914a2a71ed91c158c63a8a7c394bc7bd4842ab"
     },
     {
       "path": "js/learning/guided-study-event-session.js",

@@ -129,3 +129,22 @@ test('main page has one report entry, latest status before dashboard and no lowe
     assert.equal($('#insightsSection .insights-cta').length, 0); assert.equal($('#insightLatestStatus[role="status"]').length, 1);
     const children = $('#insightLatestReport').parent().children().toArray(); assert.ok(children.indexOf($('#insightLatestReport')[0]) < children.indexOf($('#insightDashboard')[0]));
 });
+test('Insights QA authorizes only the isolated backend and test issuer and never falls through', async () => {
+    const { insightsConfiguration } = await import('../api/_lib/insights-config.js');
+    const qa = { CAISSA_INSIGHTS_QA: 'isolated', VERCEL_ENV: 'preview',
+        SUPABASE_URL: 'https://imtwlzicxaaqjyvrkdsv.supabase.co',
+        SUPABASE_SECRET_KEY: 'sb_secret_fixture', NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_fixture',
+        CLERK_JWT_KEY: 'fixture', CAISSA_CLERK_ISSUER: 'https://cheerful-mantis-9523.clerk.accounts.dev' };
+    const enabled = overrides => insightsConfiguration({ ...qa, ...overrides }).storageConfigured;
+    assert.equal(enabled({}), true);
+    assert.equal(enabled({ VERCEL_ENV: undefined }), true);
+    for (const unsafe of [
+        { VERCEL_ENV: 'production' }, { CAISSA_INSIGHTS_QA: '' }, { CLERK_JWT_KEY: '' },
+        { NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_live_fixture' }, { CAISSA_CLERK_ISSUER: 'https://example.test' },
+        { SUPABASE_SECRET_KEY: 'sb_publishable_fixture' }, { SUPABASE_SECRET_KEY: '' },
+        { SUPABASE_URL: 'https://other.supabase.co' }, { SUPABASE_URL: qa.SUPABASE_URL + '.example.test' }
+    ]) assert.equal(enabled(unsafe), false);
+    const ordinary = { CAISSA_INSIGHTS_QA: '', SUPABASE_URL: 'https://aqizagaskicotorfpwfn.supabase.co' };
+    assert.equal(enabled(ordinary), true);
+    assert.equal(enabled({ ...ordinary, SUPABASE_URL: 'https://other.supabase.co' }), false);
+});
