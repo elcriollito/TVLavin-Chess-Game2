@@ -320,3 +320,22 @@ test('each practice, study and spectator card has its own heading, explanation a
     });
   }
 });
+
+test('live game answers, dashboard links and public search agree on the two broadcasts', async () => {
+  const $ = load(read('home.html'));
+  const context = {};
+  vm.runInNewContext(read('js/home/home.js'), context);
+  let tool;
+  await context.CaissaHomeContract.registerPublicSearch({ modelContext: { registerTool(t) { tool = t; } } });
+  const search = async query => JSON.parse(await tool.execute({ query })).map(item => new URL(item.url).pathname);
+  const routes = [$('.watch-card[data-tool="tv"]').attr('href'), $('[data-mobile-destination="watch-games"]').attr('href')];
+  assert.deepEqual(routes, ['/spectator-tv', '/watch/lichess-tv']);
+  const answer = $('#faq article').filter((_, node) => $(node).find('h3').text().includes('watch live chess'));
+  assert.equal(answer.length, 1);
+  assert.deepEqual(answer.find('a').toArray().map(a => $(a).attr('href')), routes);
+  assert.deepEqual(await search('Where can I watch live chess games?'), routes);
+  assert.deepEqual(await search('FICS TV'), [routes[0]]);
+  assert.deepEqual(await search('Lichess TV'), [routes[1]]);
+  assert.equal($('nav.feature-strip a').length, 4);
+  assert.equal($('.tool-card > header > h3').length, 4);
+});
