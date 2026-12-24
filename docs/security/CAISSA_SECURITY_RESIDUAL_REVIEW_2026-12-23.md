@@ -1,6 +1,6 @@
 # CAISSA residual security review — 2026-12-23
 
-Baseline reviewed: `f0111978b04dbc7e61821f2ff3ad587aecbedf55`  
+Baseline reviewed: `f0111978b04dbc7e61821f2ff3ad587aecbedf55`
 Source register: `docs/security/PR117_POLYGLOT_RESIDUAL_RISK_REGISTER.md`
 
 This review does not reinterpret a compensating control as closure. A row is
