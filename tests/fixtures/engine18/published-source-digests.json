@@ -1,0 +1,30 @@
+{
+  "baseline": "0dccf5b6c447dbf0968ee0fc37b98a51cc5294f5",
+  "indexChange": "css/play-simplified-shell.css?v=1.50.1 -> 1.50.2",
+  "files": {
+    "js/engine-registry.js": {
+      "bytes": 25509,
+      "sha256": "f18d7785849bf088b671db00985c782d3ce3202ab58995f3f2264ad99929a18d"
+    },
+    "js/engine-adapter.js": {
+      "bytes": 40578,
+      "sha256": "9dad92e72e687d4bf626210acf9da755c1efe4c9808b2d7d1e99e45b3ab99ad3"
+    },
+    "app.js": {
+      "bytes": 285380,
+      "sha256": "f71f2fec16d19a3298450c0fc51c80d6fe36a3d1128bed6e0d55fb3586dd2bac"
+    },
+    "js/analyze-section.js": {
+      "bytes": 163530,
+      "sha256": "ee61f1f731f9e2ded511f7c6f84df555f6af034714191f0af8ce0c49eb8fd028"
+    },
+    "js/board/caissa-persistent-renderer.js": {
+      "bytes": 37228,
+      "sha256": "5c923ae348fbe3d12939fb5fcacde64cb78471421bf84c942795516fe2f78e06"
+    },
+    "index.html": {
+      "bytes": 418572,
+      "sha256": "2372a093e3190419e885a0841ca04d28fdc01c1929065d52ffd44e9f15b01c97"
+    }
+  }
+}

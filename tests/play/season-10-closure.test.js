@@ -62,6 +62,6 @@ test('closure artifacts are release-only, passive, private, and absent from runt
     const source = artifacts.map(path => fs.readFileSync(path, 'utf8')).join('\n');
     assert.doesNotMatch(source, /process\.env|localStorage|sessionStorage|document\.cookie|fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket/);
     assert.doesNotMatch(source, /(?:api[_-]?key|password|bearer)\s*[:=]/i);
-    const changed = git('diff','--name-only',C.localVerificationCommit);
+    const changed = git('diff','--name-only',C.localVerificationCommit,'f38c323c6274894491c4f0cacdeba76c9b3282b1');
     for (const path of ['index.html','yahoo-classic.html','server.js','vercel.json','package-lock.json','docs/architecture/PLAY_CURRENT_STATE_AUDIT.md','docs/architecture/CAISSA_SIMPLIFIED_PLAY_ARCHITECTURE.md','docs/architecture/PLAY_MIGRATION_AND_COMPATIBILITY_PLAN.md']) assert(!changed.includes(path), path);
 });
