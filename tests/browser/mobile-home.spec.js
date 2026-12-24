@@ -143,7 +143,7 @@ test('mobile Home has no serious accessibility violations and desktop remains th
   await page.setViewportSize({ width: 1440, height: 1000 });
   await expect(page.locator('[data-mobile-home]')).toBeHidden();
   await expect(page.locator('.sidebar')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Play chess online, train and analyze' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Play chess online, solve puzzles and analyze games' })).toBeVisible();
   await expect(page.locator('.dashboard')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
     .toBeLessThanOrEqual(0);
