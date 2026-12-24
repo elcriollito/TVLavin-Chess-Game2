@@ -101,6 +101,10 @@
     if (!result.ok || !/^[wb]$/.test(side || '')) return null;
     const parts = result.fen.split(' ');
     parts[1] = side;
+    if (parts[3] !== '-') {
+      const compatible = (side === 'b' && parts[3][1] === '3') || (side === 'w' && parts[3][1] === '6');
+      if (!compatible) parts[3] = '-';
+    }
     return parts.join(' ');
   }
 
