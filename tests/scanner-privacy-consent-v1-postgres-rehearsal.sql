@@ -382,6 +382,32 @@ begin
   perform pg_temp.reserve_probe(who,first_id,scan,feedback,1,200,1000000);
   select 'supabase://scanner-public-feedback-images/' || object_key into ref
     from public.claim_scanner_public_image_upload(who,first_id,repeat('C',64),100,'image/jpeg');
+  if public.caissa_account_scanner_public_evidence_count(who) < 2
+     or public.caissa_account_storage_reference_count(who) <> 1 then
+    raise exception 'MISSING_ERASURE_HOLD';
+  end if;
+  -- The worker can disappear after Storage accepted the bytes.
+  update public.scanner_public_image_upload_grants
+    set created_at=now()-interval '18 minutes', expires_at=now()-interval '1 minute'
+    where upload_id=first_id;
+  begin
+    perform pg_temp.reserve_probe(who,gen_random_uuid(),gen_random_uuid(),null,2,100,1000000);
+    raise exception 'EXPIRED_CLAIM_RELEASED_BYTES';
+  exception when others then if sqlerrm <> 'IMAGE_USER_BYTES_QUOTA_EXCEEDED' then raise; end if; end;
+  perform public.withdraw_scanner_consent(who,
+    (select consent_id from public.scanner_public_consent_records where upload_id=first_id),
+    'account-request-verified');
+  begin
+    perform pg_temp.reserve_probe(who,gen_random_uuid(),gen_random_uuid(),null,2,100,1000000);
+    raise exception 'UNCONFIRMED_WITHDRAWAL_RELEASED_BYTES';
+  exception when others then if sqlerrm <> 'IMAGE_USER_BYTES_QUOTA_EXCEEDED' then raise; end if; end;
+  update public.scanner_public_image_upload_grants set storage_deleted_at=now() where upload_id=first_id;
+  first_id:=gen_random_uuid();
+  scan:=gen_random_uuid();
+  feedback:=gen_random_uuid();
+  perform pg_temp.reserve_probe(who,first_id,scan,feedback,1,200,1000000);
+  select 'supabase://scanner-public-feedback-images/' || object_key into ref
+    from public.claim_scanner_public_image_upload(who,first_id,repeat('C',64),100,'image/jpeg');
   perform public.complete_scanner_public_image_upload_v03(who,first_id,ref);
   update public.scanner_public_image_upload_grants set created_at=now()-interval '18 minutes', expires_at=now()-interval '1 minute'
     where upload_id=first_id;

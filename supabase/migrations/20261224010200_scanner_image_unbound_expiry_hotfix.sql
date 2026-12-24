@@ -8,9 +8,27 @@ begin;
 -- A withdrawal is a visibility hold. Only the verified storage cleanup
 -- process may later record deletion. No public API can release these bytes.
 alter table public.scanner_public_image_upload_grants
+  add column storage_write_started_at timestamptz,
   add column storage_deleted_at timestamptz,
   add constraint scanner_deletion_requires_revocation
     check (storage_deleted_at is null or status = 'revoked');
+
+-- A crash between object creation and completion leaves an uncertain write.
+-- Mark the claim before external I/O and keep the marker across retries.
+update public.scanner_public_image_upload_grants
+  set storage_write_started_at = coalesce(uploaded_at, created_at)
+  where status <> 'reserved';
+create function public.scanner_mark_storage_attempt() returns trigger
+language plpgsql security invoker set search_path = pg_catalog as $$
+begin
+  new.storage_write_started_at := coalesce(new.storage_write_started_at, clock_timestamp());
+  return new;
+end $$;
+revoke all on function public.scanner_mark_storage_attempt() from public, anon, authenticated;
+create trigger scanner_record_attempt before insert or update
+  on public.scanner_public_image_upload_grants
+  for each row when (new.status in ('uploading','uploaded','bound'))
+  execute function public.scanner_mark_storage_attempt();
 
 -- Reject new evidence while an account is locked. Do not block withdrawal
 -- or expiration when the account is under erasure review.
@@ -125,8 +143,8 @@ begin
         count(*) filter (where retry_grant.status in ('reserved','uploading','uploaded')
           and retry_grant.expires_at > now()),
         coalesce(sum(retry_grant.byte_size) filter
-          (where (retry_grant.status in ('reserved','uploading','uploaded','bound') or (retry_grant.status = 'revoked'
-            and retry_grant.uploaded_at is not null and retry_grant.storage_deleted_at is null))), 0)
+          (where (retry_grant.status in ('reserved','uploading','uploaded','bound') or (retry_grant.storage_write_started_at is not null
+            and retry_grant.storage_deleted_at is null))), 0)
       into v_user_count, v_user_bytes
       from public.scanner_public_image_upload_grants as retry_grant
       where retry_grant.submitted_by = p_user_id
@@ -134,8 +152,8 @@ begin
       select coalesce(sum(retry_grant.byte_size), 0) into v_project_bytes
         from public.scanner_public_image_upload_grants as retry_grant
         where retry_grant.upload_id <> v_existing.upload_id
-          and (retry_grant.status in ('reserved','uploading','uploaded','bound') or (retry_grant.status = 'revoked'
-            and retry_grant.uploaded_at is not null and retry_grant.storage_deleted_at is null));
+          and (retry_grant.status in ('reserved','uploading','uploaded','bound') or (retry_grant.storage_write_started_at is not null
+            and retry_grant.storage_deleted_at is null));
       if v_user_count >= p_user_max_active_uploads then raise exception 'IMAGE_USER_COUNT_QUOTA_EXCEEDED'; end if;
       if v_user_bytes + p_byte_size > p_user_max_bytes then raise exception 'IMAGE_USER_BYTES_QUOTA_EXCEEDED'; end if;
       if v_project_bytes + p_byte_size > p_project_max_bytes then raise exception 'IMAGE_PROJECT_BYTES_QUOTA_EXCEEDED'; end if;
@@ -154,15 +172,15 @@ begin
     count(*) filter (where grant_row.status in ('reserved','uploading','uploaded')
       and grant_row.expires_at > now()),
     coalesce(sum(grant_row.byte_size) filter
-      (where (grant_row.status in ('reserved','uploading','uploaded','bound') or (grant_row.status = 'revoked'
-            and grant_row.uploaded_at is not null and grant_row.storage_deleted_at is null))), 0)
+      (where (grant_row.status in ('reserved','uploading','uploaded','bound') or (grant_row.storage_write_started_at is not null
+            and grant_row.storage_deleted_at is null))), 0)
   into v_user_count, v_user_bytes
   from public.scanner_public_image_upload_grants as grant_row
   where grant_row.submitted_by = p_user_id;
   select coalesce(sum(grant_row.byte_size), 0) into v_project_bytes
     from public.scanner_public_image_upload_grants as grant_row
-    where (grant_row.status in ('reserved','uploading','uploaded','bound') or (grant_row.status = 'revoked'
-            and grant_row.uploaded_at is not null and grant_row.storage_deleted_at is null));
+    where (grant_row.status in ('reserved','uploading','uploaded','bound') or (grant_row.storage_write_started_at is not null
+            and grant_row.storage_deleted_at is null));
   if v_user_count >= p_user_max_active_uploads then raise exception 'IMAGE_USER_COUNT_QUOTA_EXCEEDED'; end if;
   if v_user_bytes + p_byte_size > p_user_max_bytes then raise exception 'IMAGE_USER_BYTES_QUOTA_EXCEEDED'; end if;
   if v_project_bytes + p_byte_size > p_project_max_bytes then raise exception 'IMAGE_PROJECT_BYTES_QUOTA_EXCEEDED'; end if;
@@ -210,6 +228,60 @@ create or replace function public.reserve_scanner_public_image_upload_v03(
 language sql security invoker set search_path = pg_catalog as $$
   select * from public.reserve_scanner_public_image_upload_v04(
     $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+$$;
+
+-- Extend the existing Account Control hold to standalone photo contributions.
+create or replace function public.caissa_account_scanner_public_evidence_count(p_user_id uuid)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select (
+    (select pg_catalog.count(*) from public.scanner_public_scans s
+      where s.submitted_by=p_user_id)
+    + (select pg_catalog.count(*) from public.scanner_public_feedback_raw f
+      where f.submitted_by=p_user_id)
+    + (select pg_catalog.count(*) from public.scanner_feedback_certifications c
+      join public.scanner_public_feedback_raw f on f.feedback_id=c.feedback_id
+      where c.certified_by=p_user_id or f.submitted_by=p_user_id)
+    + (select pg_catalog.count(*) from public.scanner_feedback_review_audit a
+      join public.scanner_public_feedback_raw f on f.feedback_id=a.feedback_id
+      where a.reviewer_id=p_user_id or f.submitted_by=p_user_id)
+    + (select pg_catalog.count(*) from public.scanner_public_image_upload_grants g
+      where g.submitted_by=p_user_id)
+    + (select pg_catalog.count(*) from public.scanner_public_consent_records r
+      where r.submitted_by=p_user_id)
+  )::integer;
+$$;
+
+create or replace function public.caissa_account_storage_reference_count(p_user_id uuid)
+returns integer
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare v_count integer:=0; v_public_count integer:=0;
+begin
+  if pg_catalog.to_regclass('public.scanner_beta_scans') is not null then
+    execute 'select count(*)::integer from public.scanner_beta_scans where user_id=$1 and nullif(btrim(image_storage_reference),'''') is not null'
+      into v_count using p_user_id;
+  end if;
+  select pg_catalog.count(*)::integer into v_public_count
+  from public.scanner_public_feedback_raw f
+  where f.submitted_by=p_user_id
+    and nullif(pg_catalog.btrim(f.image_storage_reference),'') is not null;
+  return v_count+v_public_count+(select pg_catalog.count(*)::integer
+    from public.scanner_public_image_upload_grants g
+    where g.submitted_by=p_user_id and g.storage_write_started_at is not null
+      and g.storage_deleted_at is null and not exists (
+        select 1 from public.scanner_public_feedback_raw f
+        where f.submitted_by=p_user_id and f.feedback_id=g.feedback_id
+          and nullif(pg_catalog.btrim(f.image_storage_reference),'') is not null
+      ));
+end;
 $$;
 
 commit;
