@@ -18,11 +18,11 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 
 - Primary navigation entries: 41
 - Internal primary pages: 37
-- Public canonical routes not in primary navigation: 25
+- Public canonical routes not in primary navigation: 26
 - External destinations: 4
 - Redirects: 34
 - Protected route families: 5
-- Total inventoried records: 105
+- Total inventoried records: 106
 
 ## Primary navigation
 
@@ -83,6 +83,7 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 | Caissa Scanner Image To Chess Analysis | /blog/caissa-scanner-image-to-chess-analysis | public/sitemap.xml | public |
 | El Peso De La Corona Ajedrez | /blog/el-peso-de-la-corona-ajedrez | public/sitemap.xml | public |
 | Free Chess Analysis Tools Beginners | /blog/free-chess-analysis-tools-beginners | public/sitemap.xml | public |
+| Pgn To Chess Gif | /blog/pgn-to-chess-gif | public/sitemap.xml | public |
 | Polyglot Bin Weights Validation | /blog/polyglot-bin-weights-validation | public/sitemap.xml | public |
 | Stockfish Cutechess Polyglot Book | /blog/stockfish-cutechess-polyglot-book | public/sitemap.xml | public |
 | What Is A Polyglot Opening Book | /blog/what-is-a-polyglot-opening-book | public/sitemap.xml | public |
