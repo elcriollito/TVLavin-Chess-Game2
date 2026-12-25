@@ -6,19 +6,19 @@ import { load } from 'cheerio';
 
 const read = path => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const source = 'https://fritz.chessbase.com';
-const description = 'Play chess against the Fritz computer online for free. Choose your level and start directly in your browser with no download required.';
+const description = 'Play Fritz online for free in the ChessBase board below. Choose a level and start a practice game in your browser without a CAISSA account.';
 
 test('Fritz gateway exposes exact SEO, embed, attribution, and fallback', () => {
   const page = load(read('fritz.html'));
-  assert.equal(page('title').text(), 'Play Chess Against Computer Free | CAISSA Chess');
+  assert.equal(page('title').text(), 'Play Fritz Chess Online for Free | CAISSA Chess');
   assert.equal(page('meta[name="description"]').attr('content'), description);
-  assert.equal(page('meta[property="og:title"]').attr('content'), 'Play Chess Against Computer Free | CAISSA Chess');
+  assert.equal(page('meta[property="og:title"]').attr('content'), 'Play Fritz Chess Online for Free | CAISSA Chess');
   assert.equal(page('meta[property="og:description"]').attr('content'), description);
-  assert.equal(page('meta[name="twitter:title"]').attr('content'), 'Play Chess Against Computer Free | CAISSA Chess');
+  assert.equal(page('meta[name="twitter:title"]').attr('content'), 'Play Fritz Chess Online for Free | CAISSA Chess');
   assert.equal(page('meta[name="twitter:description"]').attr('content'), description);
   assert.equal(page('link[rel="canonical"]').attr('href'), 'https://www.caissa-chess.org/play-online/fritz');
   assert.equal(page('h1').length, 1);
-  assert.equal(page('h1').text(), 'Play Chess Against Fritz');
+  assert.equal(page('h1').text(), 'Play Chess Against Fritz Online');
   assert.equal(page('iframe').attr('src'), source);
   assert.equal(page('iframe').attr('title'), 'Play chess against Fritz by ChessBase');
   assert.equal(page('head iframe').length, 0);

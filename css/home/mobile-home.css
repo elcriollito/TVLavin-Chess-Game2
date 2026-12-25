@@ -589,8 +589,8 @@
 #faq-search :is(input, button) { font: inherit; border-radius: 8px; padding: 9px 12px; border: 1px solid #75839b; min-height: 44px; }
 #faq-search button { background: #15539b; color: white; cursor: pointer; }
 #faq-search button[type="reset"] { background: transparent; color: inherit; }
-.home-guide nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 14px; }
-.home-guide nav a { padding: 10px 0; }
+.home-guide [aria-label="About and contact"] { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 14px; }
+.home-guide [aria-label="About and contact"] a { padding: 10px 0; }
 .home-guide a { color: #9ad1ff; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 720px) {
@@ -616,4 +616,14 @@
   [data-mobile-settings-panel="faq"]:not([hidden]) + .mobile-settings-panels { display: none; }
   #faq-query { font-size: 16px; }
   #faq-search button { flex-grow: 1; }
+}
+
+@media (max-width: 720px) {
+  [data-mobile-home] .mobile-home-title {
+    margin: 0 0 14px;
+    font-size: clamp(18px, 5vw, 22px);
+    line-height: 1.2;
+    text-wrap: balance;
+    text-align: center;
+  }
 }

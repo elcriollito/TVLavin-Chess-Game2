@@ -195,6 +195,11 @@
     { "source": "/favicon-test.html", "destination": "/public/favicon-test.html" }
   ], 
   "headers": [
+    { "source": "/tools/polyglot", "headers": [{ "key": "Vary", "value": "Accept" }] },
+    { "source": "/tools/polyglot-reader", "headers": [{ "key": "Vary", "value": "Accept" }] },
+    { "source": "/scanner", "headers": [{ "key": "Vary", "value": "Accept" }] },
+    { "source": "/pgn-replayer", "headers": [{ "key": "Vary", "value": "Accept" }] },
+    { "source": "/endgame-tablebase", "headers": [{ "key": "Vary", "value": "Accept" }] },
     { "source": "/signup", "headers": [{ "key": "Cache-Control", "value": "private, no-store, max-age=0, must-revalidate" }] },
     { "source": "/signup.html", "headers": [{ "key": "Cache-Control", "value": "private, no-store, max-age=0, must-revalidate" }] },
     {

@@ -4,17 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' https://img.clerk.com data:; font-src 'self'; connect-src 'self' https://*.clerk.accounts.dev https://clerk.caissa-chess.org https://api.clerk.com https://clerk-telemetry.com; frame-src https://fritz.chessbase.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'">
-  <title>Play Chess Against Computer Free | CAISSA Chess</title>
-  <meta name="description" content="Play chess against the Fritz computer online for free. Choose your level and start directly in your browser with no download required.">
+  <title>Play Fritz Chess Online for Free | CAISSA Chess</title>
+  <meta name="description" content="Play Fritz online for free in the ChessBase board below. Choose a level and start a practice game in your browser without a CAISSA account.">
   <link rel="canonical" href="https://www.caissa-chess.org/play-online/fritz">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.caissa-chess.org/play-online/fritz">
-  <meta property="og:title" content="Play Chess Against Computer Free | CAISSA Chess">
-  <meta property="og:description" content="Play chess against the Fritz computer online for free. Choose your level and start directly in your browser with no download required.">
+  <meta property="og:title" content="Play Fritz Chess Online for Free | CAISSA Chess">
+  <meta property="og:description" content="Play Fritz online for free in the ChessBase board below. Choose a level and start a practice game in your browser without a CAISSA account.">
   <meta property="og:image" content="https://www.caissa-chess.org/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Play Chess Against Computer Free | CAISSA Chess">
-  <meta name="twitter:description" content="Play chess against the Fritz computer online for free. Choose your level and start directly in your browser with no download required.">
+  <meta name="twitter:title" content="Play Fritz Chess Online for Free | CAISSA Chess">
+  <meta name="twitter:description" content="Play Fritz online for free in the ChessBase board below. Choose a level and start a practice game in your browser without a CAISSA account.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#0b0f1a">
   <link rel="icon" href="/favicon.ico?v=4">
@@ -22,6 +22,43 @@
   <link rel="stylesheet" href="/css/caissa-standalone-sidebar.css?v=1.1.0">
   <link rel="stylesheet" href="/css/fritz.css?v=1.0.0">
   <script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Fritz Online",
+      "url": "https://www.caissa-chess.org/play-online/fritz",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Web browser",
+      "description": "Play Fritz online for free in the ChessBase board below. Choose a level and start a practice game in your browser without a CAISSA account.",
+      "provider": {
+        "@type": "Organization",
+        "name": "ChessBase GmbH",
+        "url": "https://fritz.chessbase.com/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "CAISSA Chess",
+          "item": "https://www.caissa-chess.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Fritz Online",
+          "item": "https://www.caissa-chess.org/play-online/fritz"
+        }
+      ]
+    }
+  ]
+}
+  </script>
 </head>
 <body class="fritz-page">
   <div class="caissa-standalone-layout">
@@ -36,14 +73,22 @@
           <a href="/academy">Explore CAISSA Chess</a>
         </aside>
         <header class="fritz-heading">
-          <h1>Play Chess Against Fritz</h1>
-          <p>Play chess against the Fritz computer online for free. Choose your level and start directly in your browser with no download required.</p>
+          <h1>Play Chess Against Fritz Online</h1>
+          <p>Play Fritz online for free in the ChessBase board below. Choose a level and start a practice game in your browser without a CAISSA account.</p>
         </header>
         <section class="fritz-embed-shell" aria-label="Fritz computer chess service">
           <iframe src="https://fritz.chessbase.com" title="Play chess against Fritz by ChessBase" referrerpolicy="no-referrer" loading="eager" allowfullscreen></iframe>
         </section>
         <section class="fritz-disclosure" aria-label="Fritz service attribution">
-          <p><strong>Service attribution:</strong> Fritz Online is operated and provided by ChessBase GmbH. CAISSA Chess provides this page as a convenient gateway and does not operate the Fritz engine or ChessBase service.</p>
+          <details class="practice-guide">
+          <summary>How should I practice against Fritz?</summary>
+          <p>Choose a level that gives you time to finish your development and reach a middlegame. A useful practice opponent punishes some mistakes while still giving you chances to recover. If you regularly lose a piece before move ten, lower the difficulty and repeat the opening with one specific goal.</p>
+          <p>For your first game, try to bring both knights out, move a central pawn and castle safely. Before moving, ask which piece Fritz attacked on its last turn. Look for checks and captures against your king before deciding whether to continue with your plan.</p>
+          <p>For a second game, try the same opening from the same side. Suppose your first attempt began 1.e4 e5 2.Nf3 Nc6 3.Bc4. Notice that the bishop attacks f7. Before adding another attacker, check whether your own e4 pawn is defended and whether your king can get to safety. Write down the first move where you had to change your plan.</p>
+          <p>After the game, set up that position in <a href="/analyze">CAISSA Analyze</a>. Try the move you played and one alternative. Compare the strongest reply to each move. A useful lesson might be as simple as moving a threatened piece with check, buying time to defend another target.</p>
+          <p>Fritz runs in an embedded ChessBase board. If it stays blank, use the official service link below to open a separate tab. To practice directly in CAISSA with selectable opponents, open <a href="/play/bots">CAISSA Bots</a>. The two boards run separately, so keep a record of positions you want to revisit.</p>
+        </details>
+        <p><strong>Service attribution:</strong> Fritz Online is operated and provided by ChessBase GmbH. CAISSA Chess provides this page as a convenient gateway and does not operate the Fritz engine or ChessBase service.</p>
           <p><a href="https://fritz.chessbase.com" target="_blank" rel="noopener noreferrer">Open the official ChessBase Fritz service</a></p>
           <p class="fritz-fallback">Fritz could not be displayed in this browser. <a href="https://fritz.chessbase.com" target="_blank" rel="noopener noreferrer">Open the official ChessBase Fritz service in a new tab.</a></p>
         </section>

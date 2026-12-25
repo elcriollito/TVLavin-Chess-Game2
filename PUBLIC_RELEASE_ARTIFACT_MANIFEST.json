@@ -4,7 +4,7 @@
   "files": [
     {
       "path": "about.html",
-      "sha256": "8ec22e4c81c6021aea15bd106c75d940e02b31a94fcfa08445d5b9648baad55f"
+      "sha256": "a6aa43bb006f4ecc557f9db3706f6c2a8f7766bad555e4dd0d6064fe345a7cfb"
     },
     {
       "path": "api/_lib/account-control.js",
@@ -120,7 +120,7 @@
     },
     {
       "path": "api/_lib/legacy-route-metadata.js",
-      "sha256": "33db91ef3434cc3379c62bcf36e91b2d66d3a372719b7692503e4ce95399cc7e"
+      "sha256": "a7830eb04530dc880bb191a102f8819aaaa0434aecac90c01a65c6c20bb8e2ae"
     },
     {
       "path": "api/_lib/lichess-board-policy.js",
@@ -144,11 +144,11 @@
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
-      "sha256": "978f97d0e8989dfe4a1633f3ac2b59405121c1802f4ebceb8dc3d3bed4d633c6"
+      "sha256": "3d95c00e9de44f7a5a4d9f02322884d250a47e1450c217217b120ccfa24bdcde"
     },
     {
       "path": "api/_lib/lichess-presentation.js",
-      "sha256": "3e6204d0fb6bdceeaf64ccf9e19e0609c43707ac524d158e275a1f4f6faae404"
+      "sha256": "a83080d133dce7f5a0670097695c8f2c31073ba16c0bdebac4fe75198ae62ece"
     },
     {
       "path": "api/_lib/lichess-store.js",
@@ -1551,8 +1551,20 @@
       "sha256": "6e45a1331e911d49881e12921d310f768fd40f04bca757cc381b1d6b053dd10d"
     },
     {
+      "path": "blog/free-chess-analysis-tools-beginners/index.html",
+      "sha256": "d0e1b3f421a6cc75b54f5acbf0b193586725340a6a1eaa4516d17b1b00fe2ae5"
+    },
+    {
       "path": "blog/index.html",
-      "sha256": "2e114fccbcf68d94ca66e11139940561700fe7ca11579f831a0b1f51c7754e1b"
+      "sha256": "535f6ab16c3eb963bf1db9497098552c7d508de751ebdb3e3f3377c410761c92"
+    },
+    {
+      "path": "blog/polyglot-bin-weights-validation/index.html",
+      "sha256": "0d5c8f8a765479f8bb3e0a124a037b296baa8ac52648aafcfd4348f70bb2f1c6"
+    },
+    {
+      "path": "blog/stockfish-cutechess-polyglot-book/index.html",
+      "sha256": "8a6512f7c7485d422a68c01673f8bcade7119d3eca1fd48a0ce3c76df2c25498"
     },
     {
       "path": "blog/what-is-a-polyglot-opening-book/index.html",
@@ -1628,7 +1640,7 @@
     },
     {
       "path": "config/caissa-public-route-inventory.json",
-      "sha256": "ae3ec002144c97130521512eff3dd7397a83495a3d57c3b67478ea0a075974be"
+      "sha256": "d017c12960610d47ef935117a0adc1a91d4e55e10a2ad8aa52789c0038118c9b"
     },
     {
       "path": "config/scanner-flags.js",
@@ -1772,7 +1784,7 @@
     },
     {
       "path": "css/home/mobile-home.css",
-      "sha256": "d217b7226c74d036bc5e98d8c3a81f4ae6ac649195cdaadbe83a5fa03653c896"
+      "sha256": "95363030b1e9dba683661185e2f194c6a2a5a61fd3bdf0e4e7f30cafae59ee02"
     },
     {
       "path": "css/insights-account.css",
@@ -1908,7 +1920,7 @@
     },
     {
       "path": "data/blog-articles.json",
-      "sha256": "3bfe41afb34778a5474acc9ca274d778419d946881c45e96422e9dfab7be8eb1"
+      "sha256": "e53a20882b424b2d240af2c359f48575ee62f7a1de23647e276070fb481f40b4"
     },
     {
       "path": "data/blogPosts.json",
@@ -1976,7 +1988,7 @@
     },
     {
       "path": "endgame-tablebase.html",
-      "sha256": "b083e91369016eb1497cc6b6ec034c900a13227e3230c9113281395bdc19f3e3"
+      "sha256": "06c3242e92a066c578f9c24e90b0968258994d0a19df6a9bbb374aaa3fe24082"
     },
     {
       "path": "endgame-trainer.html",
@@ -2024,7 +2036,7 @@
     },
     {
       "path": "fritz.html",
-      "sha256": "2a5b9bb88fd902f434dc7878ce7b83fdb19fe779270f7747106352c52a3578a6"
+      "sha256": "1fd9dffd004e33f16d04588a23bd5ed6a044d8289daed89f40cd093d138854df"
     },
     {
       "path": "game-library-champions.html",
@@ -2040,7 +2052,7 @@
     },
     {
       "path": "gif-maker.html",
-      "sha256": "667ac5293351df0f35a19c2ce6376b81b2a714060d272a3fe9b4db02cb1e3f70"
+      "sha256": "d18d8812deef17c91f4f1182283109f7e0fdc4c967968232feaa635a698f46bc"
     },
     {
       "path": "help.html",
@@ -2048,7 +2060,7 @@
     },
     {
       "path": "home.html",
-      "sha256": "c91adb635d2f33184c57c79308be547f44efe533706dc97bd3b683e4de465d51"
+      "sha256": "3367bd37af9860ea57d7205ba7a463ab05ca501458af7db91f4577ad9b003cff"
     },
     {
       "path": "icon-192.png",
@@ -2272,7 +2284,7 @@
     },
     {
       "path": "js/caissa-i18n.js",
-      "sha256": "357d95ae98382fd1d03a952a16f1c2220213c98654a7a9acf49d69d25ada91d4"
+      "sha256": "1240b9fced227d64cad1aab6362877156411aa52ec51b035ab5475105253d1d8"
     },
     {
       "path": "js/caissa-logger.js",
@@ -2300,7 +2312,7 @@
     },
     {
       "path": "js/caissa-primary-navigation.js",
-      "sha256": "a5b0874d0273cf55b6638ea0f5e797818bab6c8a7b8d3bc569a798cdc4d92cef"
+      "sha256": "07c6ba39b18d01efc44409972917ab8def235b0d0ba9cf79bea3af7f7beb04fe"
     },
     {
       "path": "js/caissa-standalone-auth-runtime.js",
@@ -2740,7 +2752,7 @@
     },
     {
       "path": "js/home/mobile-home.js",
-      "sha256": "09e095300e1cb59f474a66029737c2acccdcdc916567c951b224a6385ab7c2b0"
+      "sha256": "d7a06c153c33597f851389617c28a8d60f1d749ababb32015d34708a2175c9a8"
     },
     {
       "path": "js/identity-recovery-channel.js",
@@ -3560,7 +3572,7 @@
     },
     {
       "path": "js/play/play-route-metadata.js",
-      "sha256": "28449c6c70dde366b734ed41b5f7b23080bd8ef06a5a326908ee061b9dafbfb9"
+      "sha256": "5428c3519fffda3744c1c02958d581c2d81caf0a5c8b455319d3382408afddb4"
     },
     {
       "path": "js/play/play-share-dialog.js",
@@ -4292,7 +4304,7 @@
     },
     {
       "path": "middleware.js",
-      "sha256": "e7211f9ffe60f74b804f9d2858f1b304a2b22fd1a28b4a364c97883a7ef4d78d"
+      "sha256": "73c5903c5bc2ef3eef3b8adcb87a13f9cba41ed67832fb3b3a55a4788ab0c33d"
     },
     {
       "path": "online.html",
@@ -4300,7 +4312,7 @@
     },
     {
       "path": "opening-database.html",
-      "sha256": "79f2e54009c663ec9185b31b57af818e8986793f7344b4b1f4a4145e6e37dd6a"
+      "sha256": "20ffeff920c189ec5ec084957f14c6e8f03b94228d424bd7475ed70c80ca6cfe"
     },
     {
       "path": "opening-trainer.html",
@@ -4316,7 +4328,7 @@
     },
     {
       "path": "pgn-replayer.html",
-      "sha256": "38605eccd2e010d9ed21a757e83fb726fe2eeb17875f62822f707e8d03da9358"
+      "sha256": "6e7071ebc4c9e7388496b64960456e9919f5acb1e426c5405a18a286c1d596ea"
     },
     {
       "path": "pgn/DOWNLOAD_INSTRUCTIONS.md",
@@ -4484,11 +4496,11 @@
     },
     {
       "path": "polyglot-reader.html",
-      "sha256": "ed91b1cdfefb27d95ee0abf74b4688fa1a4bb9bbaea3b7e4693a12441ee78d48"
+      "sha256": "987b9e6fb915f48b2eb7aeff0656751e9a072417e2ba307f793536d8b2d899b3"
     },
     {
       "path": "polyglot.html",
-      "sha256": "c3ae86c84c7447898092d96a191e16cb271402b856f127b15ddf0c36a2ed9880"
+      "sha256": "1c5c9c40db62ea21e2d95b35ff4200db5f20644f4d61bc292df0fcc19119ef22"
     },
     {
       "path": "position-forge-ui.js",
@@ -5916,11 +5928,11 @@
     },
     {
       "path": "public/sitemap.xml",
-      "sha256": "bfcd65791bc3120df4abbba9a6b8408d0f3a4b54a8aadaab8bcafa8c43bfe2d7"
+      "sha256": "3e2e0513ef9e1c2f02409e913a02436a43d2439c082597881625663b245e0070"
     },
     {
       "path": "puzzles.html",
-      "sha256": "c60450753ec958b49f1c94569d7d5383f1097c2987beb3474b09467eca710997"
+      "sha256": "aac0487ded02e0c4491f7f06a791173c2849c7ad6fcffff89823fdd700189bbe"
     },
     {
       "path": "query-engine-ui.js",
@@ -5936,7 +5948,7 @@
     },
     {
       "path": "roadmap.html",
-      "sha256": "5cb471ba9c50f8905d4f8046a4e97d2fceafa6baa8357c388e09ce089bbea1dd"
+      "sha256": "6ea857e929e24e655614431b78fa6231c796a8e2a2a842e8660253474a6fc549"
     },
     {
       "path": "scanner/SCANNER_VISUAL_FREEZE.json",
@@ -5980,7 +5992,7 @@
     },
     {
       "path": "scanner/index.html",
-      "sha256": "a363b74f8517e9bf530f4cbe5dd6964acb9672e46ba1d339c981bce8344ac2ce"
+      "sha256": "74e500f6a667c4885044fc28183b56e5e45754e635f08cdca7be55f3ca29b877"
     },
     {
       "path": "scanner/orientation/scanner-orientation-inference.js",
@@ -6008,7 +6020,7 @@
     },
     {
       "path": "scanner/public/scanner-public.css",
-      "sha256": "434ede0daeb0ef0f63150e3b0a3e220408abf5a7d371b01ee8a7e7fef892136c"
+      "sha256": "03eabfda07b683937c05d01c950e848572c7ece730941981c1c50efa1ddd6f91"
     },
     {
       "path": "scanner/public/scanner-qr.svg",
@@ -7220,7 +7232,7 @@
     },
     {
       "path": "scanner/scanner-experience.css",
-      "sha256": "c2e1aee5fadfc1b6dd493e9af5f5e942b0c11910cb504913e6c46ee2817c3b0b"
+      "sha256": "e893e3b525830ec00d5287ca1658f727df14e38a3a9999d457eddd388e93219a"
     },
     {
       "path": "scanner/scanner-fen.js",
@@ -7276,7 +7288,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "d89dc6ca515fd2c6c250b7216d37b39694b52039566587091711fc20db354fe9"
+      "sha256": "79eda69cbd6ff9123dcf73bdbe19e8e882678800274bc116dd1508bdb2e0fcf9"
     },
     {
       "path": "worker/stats-worker.js",

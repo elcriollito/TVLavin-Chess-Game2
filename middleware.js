@@ -22,6 +22,13 @@ export const config = {
         '/lichess',
         '/play-hub',
         '/llms.txt',
+        '/tools/polyglot',
+        '/tools/polyglot-reader',
+        '/scanner',
+        '/pgn-replayer',
+        '/endgame-tablebase',
+        '/llms-full.txt',
+        '/.well-known/agent.json',
         '/index.md',
         '/sitemap.xml',
         '/public/sitemap.xml',
@@ -77,8 +84,9 @@ export default function middleware(request) {
         && (request.method === 'GET' || request.method === 'HEAD')) {
         return Response.redirect(new URL('/', url), 308);
     }
-    if (url.pathname === '/llms.txt' || url.pathname === '/index.md') {
-        return homeTextResponse(request.method, url);
+    if (url.pathname !== '/') {
+        const alternate = homeTextResponse(request.method, url, request.headers?.get('accept') || '');
+        if (alternate) return alternate;
     }
     if (url.pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
         if (url.searchParams.get('section') === 'yahooClassic') {
