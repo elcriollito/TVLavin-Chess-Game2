@@ -13,7 +13,7 @@ begin
   join (values
     ('caissa_online_private','apply_rating','531b9e1ec45917b3aa7faca22f8320f6'),
     ('caissa_online_private','daily_create_round','fc90d6eaa6783eaaf49e82822a5fa125'),
-    ('caissa_online_private','daily_process','b2b852b805da89be203cf8b3af079347'),
+    ('caissa_online_private','daily_process','e9ea0c67b8b7ed45cd78ab7740275e6e'),
     ('caissa_online_private','daily_reconcile_round','192a58292f269018fcf435115b8f197b'),
     ('caissa_online_private','daily_score_and_advance','5db32888809c2d54a93e7738aa8b7aa6'),
     ('public','caissa_online_daily_commit_move','e3612f8539c6cd7d627589d4bc3ed10c'),

@@ -248,6 +248,11 @@ AS $function$
 declare v_t record; v_game record; v_players uuid[]; v_count integer:=0; v_result text;
   v_timeout text:=current_setting('lock_timeout');
   v_busy uuid[]:='{}';
+  v_limit integer:=least(greatest(p_limit,1),500);
+  v_remaining integer:=v_limit;
+  v_after timestamp with time zone;
+  v_after_id uuid;
+  v_refill boolean;
 begin
   -- Same reentrant mutex as the public tick. A direct worker must not take
   -- tournament locks in the opposite order to another deadline batch.
@@ -264,38 +269,61 @@ begin
     else perform caissa_online_private.daily_create_round(v_t.id,1,v_players); end if;
   end loop;
   v_count:=0;
-  for v_game in select g.* from public.caissa_online_games g where g.play_category='daily' and g.status='active'
-    and g.move_deadline_at<=p_now order by g.move_deadline_at,g.id limit least(greatest(p_limit,1),500) for update skip locked loop
-    if v_game.tournament_id=any(v_busy) then continue; end if;
-    begin
-      if v_game.tournament_id is not null then
-        -- Keep an open finisher from starving other tournaments in this tick.
-        -- Never lengthen a caller's shorter timeout. Subtransaction rollback
-        -- also restores the setting when acquisition fails.
-        if v_timeout::interval=interval '0' or v_timeout::interval>interval '250 milliseconds' then
-          perform set_config('lock_timeout','250ms',true);
-        end if;
-        perform pg_advisory_xact_lock(hashtextextended(v_game.tournament_id::text,701305));
-        perform set_config('lock_timeout',v_timeout,true);
-      end if;
-      v_result:=caissa_online_private.timeout_result(v_game.turn,v_game.white_can_mate,v_game.black_can_mate);
-      update public.caissa_online_games set status='completed',result=v_result,termination='timeout',completed_at=p_now,
-        move_deadline_at=null,deadline_processed_at=p_now,version=version+1,updated_at=p_now where id=v_game.id and status='active';
-      insert into public.caissa_online_game_events(game_id,sequence,event_id,event_type,payload)
-        values(v_game.id,v_game.ply+1,'daily-timeout:'||v_game.id::text||':'||v_game.version::text,'game.result',
-          jsonb_build_object('result',v_result,'termination','timeout')) on conflict(game_id,event_id) do nothing;
-      perform caissa_online_private.apply_rating(v_game.id); perform caissa_online_private.daily_score_and_advance(v_game.id); v_count:=v_count+1;
-    exception
-      when lock_not_available then
+  -- A blocked tournament must not fill the entire oldest-deadlines page.
+  -- Resume strictly after its first blocked row and exclude it before LIMIT.
+  -- Bound refills by the batch size and use nonblocking probes after a deferral.
+  for v_pass in 1..(v_limit+1) loop
+    v_refill:=false;
+    for v_game in
+      select g.* from public.caissa_online_games g
+      where g.play_category='daily' and g.status='active' and g.move_deadline_at<=p_now
+        and (v_after is null or (g.move_deadline_at,g.id)>(v_after,v_after_id))
+        and (g.tournament_id is null or g.tournament_id<>all(v_busy))
+      order by g.move_deadline_at,g.id limit v_remaining for update skip locked
+    loop
+      begin
         if v_game.tournament_id is not null then
-          v_busy:=array_append(v_busy,v_game.tournament_id);
+          -- Keep an open finisher from starving other tournaments in this tick.
+          -- Never lengthen a caller's shorter timeout. Subtransaction rollback
+          -- also restores the setting when acquisition fails.
+          if v_timeout::interval=interval '0' or v_timeout::interval>interval '250 milliseconds' then
+            perform set_config('lock_timeout','250ms',true);
+          end if;
+          if cardinality(v_busy)=0 then
+            perform pg_advisory_xact_lock(hashtextextended(v_game.tournament_id::text,701305));
+          elsif not pg_try_advisory_xact_lock(hashtextextended(v_game.tournament_id::text,701305)) then
+            raise lock_not_available using message='Daily tournament busy';
+          end if;
+          perform set_config('lock_timeout',v_timeout,true);
         end if;
-        raise warning 'Daily deadline deferred: lock contention';
-      when sqlstate '55000' then
-        if sqlerrm<>'CAISSA_ACCOUNT_WRITE_BLOCKED' then raise; end if;
-        -- Never bypass an account hold. Leave this game active for a later tick.
-        raise warning 'Daily deadline deferred: account write blocked';
-    end;
+        v_result:=caissa_online_private.timeout_result(v_game.turn,v_game.white_can_mate,v_game.black_can_mate);
+        update public.caissa_online_games set status='completed',result=v_result,termination='timeout',completed_at=p_now,
+          move_deadline_at=null,deadline_processed_at=p_now,version=version+1,updated_at=p_now where id=v_game.id and status='active';
+        insert into public.caissa_online_game_events(game_id,sequence,event_id,event_type,payload)
+          values(v_game.id,v_game.ply+1,'daily-timeout:'||v_game.id::text||':'||v_game.version::text,'game.result',
+            jsonb_build_object('result',v_result,'termination','timeout')) on conflict(game_id,event_id) do nothing;
+        perform caissa_online_private.apply_rating(v_game.id); perform caissa_online_private.daily_score_and_advance(v_game.id); v_count:=v_count+1;
+      exception
+        when lock_not_available then
+          if v_game.tournament_id is not null then
+            v_busy:=array_append(v_busy,v_game.tournament_id);
+            v_refill:=true;
+          end if;
+          raise warning 'Daily deadline deferred: lock contention';
+        when sqlstate '55000' then
+          if sqlerrm<>'CAISSA_ACCOUNT_WRITE_BLOCKED' then raise; end if;
+          -- Never bypass an account hold. Leave this game active for a later tick.
+          raise warning 'Daily deadline deferred: account write blocked';
+      end;
+      if v_refill then
+        v_after:=v_game.move_deadline_at;
+        v_after_id:=v_game.id;
+        exit;
+      end if;
+      -- Account holds still consume one attempt and are never retried here.
+      v_remaining:=v_remaining-1;
+    end loop;
+    exit when not v_refill or v_remaining=0;
   end loop;
   return v_count;
 end;

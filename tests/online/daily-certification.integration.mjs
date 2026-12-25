@@ -132,6 +132,43 @@ async function loadBatch() {
     log({test:'100 concurrent deadlines + manual in one rated tournament',elapsed:ms(start),manualMs:wait,totals});
 }
 
+async function busyBatch() {
+    const busy = await fixture(null,24), other = await fixture();
+    const a = await client(), b = await client();
+    const oldest = busy.games.slice(0,100).map(g => g.id);
+    await a.query('begin');
+    await b.query('begin');
+    try {
+        // Hold only the tournament mutex, independently of any player lock.
+        await a.query('select pg_advisory_xact_lock(hashtextextended($1::text,701305))',[busy.id]);
+        await b.query("update caissa_online_games set move_deadline_at=clock_timestamp()-interval '1 minute' where id=any($1)",[oldest]);
+        await expire(b,other.games[0]);
+        const processed = async limit => (await b.query(
+            'select caissa_online_private.daily_process(clock_timestamp(),$1) n',[limit])).rows[0].n;
+        const scored = async ids => (await b.query(`select count(*)::int n from caissa_online_game_events
+            where game_id=any($1) and event_type='game.result'`,[ids])).rows[0].n;
+        assert.equal(await processed(100),1,'100 earlier busy games must not starve a different tournament');
+        assert.equal(await scored(oldest),0);
+        assert.equal(await scored([other.games[0].id]),1);
+        await expire(b,other.games[1],other.games[2]);
+        assert.equal(await processed(1),1,'one slot still advances one eligible game');
+        assert.equal(await scored(oldest),0);
+        assert.equal(await scored(other.games.map(g => g.id)),2);
+        assert.equal((await b.query('show lock_timeout')).rows[0].lock_timeout,'0');
+        await a.query('commit');
+        assert.equal(await processed(100),100);
+        assert.equal(await scored(oldest),100);
+        assert.equal(await processed(100),1);
+        assert.equal(await processed(100),0);
+        assert.equal(await scored(other.games.map(g => g.id)),3);
+        await b.query('commit');
+        log({test:'100 older deadlines blocked, independent tournament processed with limits 100 and 1',recovered:100,duplicates:0});
+    } catch (error) {
+        await Promise.all([a.query('rollback'),b.query('rollback')]);
+        throw error;
+    }
+}
+
 async function blockedByTournament(c,id) {
     for (let attempt=0; attempt<100; attempt++) {
         const row = await one(`select 1 from pg_locks where pid=$1 and locktype='advisory' and granted
@@ -143,6 +180,7 @@ async function blockedByTournament(c,id) {
 }
 
 async function main() {
+    if (process.argv.includes('--busy-batch')) return busyBatch();
     if (process.argv.includes('--cron')) return cronRace();
     if (process.argv.includes('--load')) return loadBatch();
     assert.equal((await one(`select count(*)::int n from pg_trigger where tgname='caissa_account_write_barrier'
