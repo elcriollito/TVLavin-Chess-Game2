@@ -89,6 +89,11 @@ test('dark, light, system, reduced motion, forced colors, zoom reflow, and Axe s
     expect(proof).toMatchObject({
         theme: 'caissa-light', reduced: true, outline: 'solid', bounded: true
     });
+    // WebKit can expose the new theme attribute before it paints the light palette.
+    // Confirm both sides of the contrast pair before Axe samples the whole shell.
+    await expect(page.locator('.caissa-simplified-shell__board-stage')).toHaveCSS('background-color', 'rgb(217, 207, 191)');
+    for (const name of ['#playerWhiteName', '#playerBlackName'])
+        await expect(page.locator(name)).toHaveCSS('color', 'rgb(33, 29, 24)');
     const results = await new AxeBuilder({ page }).include('[data-caissa-simplified-shell]').analyze();
     expect(results.violations.filter(item => ['critical', 'serious'].includes(item.impact))).toEqual([]);
     await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active', colorScheme: 'light' });
@@ -104,9 +109,17 @@ test('promotion semantics and canonical Play, FICS, and Analyze isolation remain
     await expect(page.locator('#promotionModal')).toHaveAttribute('aria-labelledby', 'promotion-title');
     await expect(page.locator('#chessboard .caissa-board')).toHaveAttribute('aria-description', /read only/i);
     await page.goto('/');
+    await expect(page).toHaveURL('/');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.caissa-chess.org/');
+    await expect(page.locator('#home-title')).toBeVisible();
+    const launch = page.locator('a.text-link[data-tool="play"]');
+    await expect(launch).toHaveAttribute('href', '/play');
+    await launch.focus();
+    await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/play$/);
     await expect(page.locator('#playSection')).toHaveClass(/active/);
-    for (const selector of ['#yahooClassicSection', '#ficsSection', '#analyzeSection'])
+    await expect(page.locator('#analyzeSection, [data-caissa-analyze-v2]')).toHaveCount(0);
+    for (const selector of ['#yahooClassicSection', '#ficsSection'])
         await expect(page.locator(selector)).not.toHaveAttribute('data-caissa-accessibility-owner');
     await page.goto('/play/games');
     await expect(page.locator('[data-caissa-simplified-shell]')).toBeVisible();
