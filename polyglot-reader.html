@@ -36,7 +36,67 @@
   </script>
   <script type="module" src="/js/polyglot-reader/polyglot-reader.js?v=0.2.3"></script>
   <link rel="stylesheet" href="/css/polyglot-reader.css?v=0.2.3">
-  <link rel="stylesheet" href="/css/polyglot-reader-integration.css?v=0.2.3">
+  <link rel="stylesheet" href="/css/polyglot-reader-integration.css?v=0.2.4">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "CAISSA Chess",
+      "item": "https://www.caissa-chess.org/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Polyglot BIN Book Reader & Validator",
+      "item": "https://www.caissa-chess.org/tools/polyglot-reader"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why does a BIN file fail the size check?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Each standard Polyglot record occupies 16 bytes. A file with a partial final record may be truncated or use another format. Keep the original, obtain a fresh copy and compare file sizes. Passing this check alone cannot establish that every entry is valid."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why are there no moves for my position?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Check the side to move, castling rights and en passant information in the FEN. A book can contain entries for a particular opening without covering the starting position. Try a position you know was included and inspect the matching moves in the Reader."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does a successful structural check prove every move is legal?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Structural validation checks how records are stored. To check moves in context, load the exact position on the board and compare the legal moves with the matching entries. Export the validation report if you need to reproduce the result on another device."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I recover the original PGN games from a BIN book?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A Polyglot book stores moves by position. Different move orders may lead to the same entry, so the lines you replay can combine continuations from several games. Keep the original PGN for player names, dates, comments and a reliable record of the moves played."
+      }
+    }
+  ]
+}
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#workspace-body">Skip to book explorer</a>
@@ -151,6 +211,11 @@
       <p><strong>Book Lines</strong> are deterministic variants reconstructed from the positions and legal moves available in the BIN. They are not the original games used to build the book, and their count does not reveal how many PGN games were imported.</p>
       <p>Original players, events, results and game boundaries require a separate original PGN file. Version 0.2.3 does not infer or invent that information.</p>
       <p>Files stay on your device. CAISSA reads slices of large books with File and Blob APIs instead of uploading them or loading the entire file into memory.</p>
+      <h2>Polyglot validation FAQ</h2>
+      <details><summary>Why does a BIN file fail the size check?</summary><p>Each standard Polyglot record occupies 16 bytes. A file with a partial final record may be truncated or use another format. Keep the original, obtain a fresh copy and compare file sizes. Passing this check alone cannot establish that every entry is valid.</p></details>
+      <details><summary>Why are there no moves for my position?</summary><p>Check the side to move, castling rights and en passant information in the FEN. A book can contain entries for a particular opening without covering the starting position. Try a position you know was included and inspect the matching moves in the Reader.</p></details>
+      <details><summary>Does a successful structural check prove every move is legal?</summary><p>Structural validation checks how records are stored. To check moves in context, load the exact position on the board and compare the legal moves with the matching entries. Export the validation report if you need to reproduce the result on another device.</p></details>
+      <details><summary>Can I recover the original PGN games from a BIN book?</summary><p>A Polyglot book stores moves by position. Different move orders may lead to the same entry, so the lines you replay can combine continuations from several games. Keep the original PGN for player names, dates, comments and a reliable record of the moves played.</p></details>
       <nav class="reader-related" aria-label="Related Polyglot resources">
         <a href="/tools/polyglot">Create a Polyglot BIN book from PGN</a>
         <p><a href="/blog/polyglot-bin-weights-validation">How to validate move weights</a> · <a href="/blog/stockfish-cutechess-polyglot-book">Using a book with Stockfish and Cute Chess</a></p>

@@ -6,7 +6,7 @@ import { homeTextResponse, lichessPresentationResponse } from '../api/_lib/liche
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const origin = 'https://www.caissa-chess.org';
-const tools = ['/tools/polyglot', '/tools/polyglot-reader', '/scanner', '/pgn-replayer', '/endgame-tablebase'];
+const tools = ['/analyze', '/gif-maker', '/about', '/tools/polyglot', '/tools/polyglot-reader', '/scanner', '/pgn-replayer', '/endgame-tablebase'];
 
 for (const [route, section] of Object.entries({analyze:'analyze', arena:'arena', fics:'fics', 'spectator-tv':'spectator'})) {
   test('One primary workspace on /' + route, () => {

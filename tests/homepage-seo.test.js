@@ -296,7 +296,7 @@ test('Home only returns Markdown when specifically preferred and retains redirec
   for (const accept of ['text/markdown', 'text/markdown, */*;q=0.1', 'text/html;q=0.2, TEXT/MARKDOWN;q=0.8']) {
     const response = get(accept);
     assert.equal(response.headers.get('vary'), 'Accept');
-    assert.match(response.headers.get('cache-control'), /no-store/);
+    assert.equal(response.headers.get('cache-control'), 'public, max-age=300, stale-while-revalidate=3600');
     assert.equal(await response.text(), expected);
     assert.equal(get(accept, '', 'HEAD').body, null);
   }

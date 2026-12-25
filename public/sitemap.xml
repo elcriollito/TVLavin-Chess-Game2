@@ -272,7 +272,7 @@
   <url><loc>https://www.caissa-chess.org/blog/ajedrez-rapido-vs-blitz</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.caissa-chess.org/blog/el-peso-de-la-corona-ajedrez</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.caissa-chess.org/blog/caissa-opening-explorer-free-chess-analysis</loc><lastmod>2026-11-07</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://www.caissa-chess.org/blog/caissa-scanner-image-to-chess-analysis</loc><lastmod>2026-10-28</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.caissa-chess.org/blog/caissa-scanner-image-to-chess-analysis</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.caissa-chess.org/blog/caissa-chess-online-community</loc><lastmod>2026-10-28</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.caissa-chess.org/blog/yahoo-chess-spirit-caissa-classic</loc><lastmod>2026-07-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.caissa-chess.org/blog/what-is-a-polyglot-opening-book</loc><lastmod>2026-07-23</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -280,6 +280,7 @@
   <url><loc>https://www.caissa-chess.org/blog/polyglot-bin-weights-validation</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.caissa-chess.org/blog/stockfish-cutechess-polyglot-book</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.caissa-chess.org/blog/free-chess-analysis-tools-beginners</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.caissa-chess.org/blog/pgn-to-chess-gif</loc><lastmod>2026-12-24</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <!-- BLOG_ARTICLES_END -->
   <url>
     <loc>https://www.caissa-chess.org/lichess</loc>

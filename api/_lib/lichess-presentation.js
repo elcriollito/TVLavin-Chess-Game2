@@ -52,6 +52,21 @@ function wantsMarkdown(accept) {
 }
 
 const toolGuides = new Map(Object.entries({
+    "/analyze": [
+        "Analyze a chess game with Stockfish",
+        "Import a PGN to review a game or set up a position from FEN. Check whose turn it is and confirm castling rights. Try your candidate move before comparing the engine lines.",
+        "For example, play 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4. Compare 4.Nxd4 with 4.Nxe5 Qg5 and look for threats against e5 and g2. Use the [PGN Reader](https://www.caissa-chess.org/pgn-replayer) for collections."
+    ],
+    "/gif-maker": [
+        "Convert PGN to an animated chess GIF",
+        "Paste one game and select Load PGN. To animate a single position, load its FEN and record the moves. Preview the range and adjust playback speed.",
+        "Choose Create GIF, then Download GIF. Check the loop on a small screen. Keep the PGN if you need comments, alternative moves or an editable score."
+    ],
+    "/about": [
+        "About CAISSA Chess",
+        "CAISSA Chess is a browser-based chess platform for playing games, solving puzzles and studying openings and endgames. Its tools include Stockfish analysis, Syzygy tablebases and Polyglot book utilities.",
+        "[CAISSA Chess Editorial](https://www.caissa-chess.org/blog) publishes chess guides. Send corrections and questions to caissachess@caissa-chess.org. Include a public page URL and a sample position when reporting an issue."
+    ],
     "/tools/polyglot": [
         "PGN to Polyglot BIN converter",
         "Choose a PGN collection in CAISSA Book Creator. Select the opening depth, generate the book and save the BIN file. A ply is one move by one side. A depth of 12 plies reaches six full moves when both sides play.",
@@ -104,7 +119,7 @@ export function homeTextResponse(method, url, accept = '') {
     if (!guide && url.pathname !== '/index.md' && !((root || tool) && wantsMarkdown(accept))) return;
     const headers = {
         'Content-Type': (guide ? 'text/plain' : 'text/markdown') + '; charset=utf-8',
-        'Cache-Control': root || tool ? 'private, no-store' : 'public, max-age=300, stale-while-revalidate=3600',
+        'Cache-Control': tool || (root && url.search) ? 'private, no-store' : 'public, max-age=300, stale-while-revalidate=3600',
         'X-Content-Type-Options': 'nosniff'
     };
     if (root || tool) headers.Vary = 'Accept';
