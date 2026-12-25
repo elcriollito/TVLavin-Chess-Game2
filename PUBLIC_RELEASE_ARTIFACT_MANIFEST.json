@@ -144,7 +144,7 @@
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
-      "sha256": "bd51db96ac9a4af9e5fa5bb3f396743a72fa7ce86b7c4f92e8d9221b0a62a7ec"
+      "sha256": "ae5793bb9e5981d820819662d88f21cbf9869b956419bdbd528bf2a6be7827ee"
     },
     {
       "path": "api/_lib/lichess-presentation.js",
@@ -1399,6 +1399,10 @@
       "sha256": "b5e9c33149fece9631c2f0463698099df804438f4e75cf579608dbf891c94056"
     },
     {
+      "path": "assets/blog/estambul-rapidas-blitz-2026.webp",
+      "sha256": "a149092b670e2d7430ac1e166815426ea66d1f0526c8af1316110d17a3ae53f4"
+    },
+    {
       "path": "assets/blog/polyglot-opening-book-chess-engine.webp",
       "sha256": "49968c1ff34566c607c193ff2d797ab00953aec530075579895cab54187909e1"
     },
@@ -1556,7 +1560,11 @@
     },
     {
       "path": "blog/index.html",
-      "sha256": "576258710b1b80a6bf516880c5b3913fee61e3cda7eb9b889dead67d1ac4330f"
+      "sha256": "b6d902d026ddee0fbab63c672756861811587270085f2e559eb47f8c2677df7d"
+    },
+    {
+      "path": "blog/mundial-ajedrez-rapidas-blitz-estambul-2026/index.html",
+      "sha256": "7dd78d2a22c72c81102b6a2ea38aa8493e7dc81a18109af4c538c8f03578877d"
     },
     {
       "path": "blog/pgn-to-chess-gif/index.html",
@@ -1924,7 +1932,7 @@
     },
     {
       "path": "data/blog-articles.json",
-      "sha256": "d1a809ab405887dec23206f81c8f8bb8c56cb62075c0f130685409dac6e8a8af"
+      "sha256": "31bcccad074d0e80a801401a4124d52d1b12d14cd16b8a9904b6068282498c10"
     },
     {
       "path": "data/blogPosts.json",
@@ -5932,7 +5940,7 @@
     },
     {
       "path": "public/sitemap.xml",
-      "sha256": "924309392ad776499af326ee2204b123d0b53a9f034780f8cb790f997a63edba"
+      "sha256": "0223b81f837ae04327ac584a8c0b1a8d82b2adab03c72f5bedc7e35f54c6860e"
     },
     {
       "path": "puzzles.html",
