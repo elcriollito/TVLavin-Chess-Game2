@@ -138,6 +138,8 @@
 /blog/el-peso-de-la-corona-ajedrez/*
 !/blog/free-chess-analysis-tools-beginners
 /blog/free-chess-analysis-tools-beginners/*
+!/blog/pgn-to-chess-gif
+/blog/pgn-to-chess-gif/*
 !/blog/polyglot-bin-weights-validation
 /blog/polyglot-bin-weights-validation/*
 !/blog/stockfish-cutechess-polyglot-book
@@ -887,6 +889,7 @@
 !/blog/el-peso-de-la-corona-ajedrez/index.html
 !/blog/free-chess-analysis-tools-beginners/index.html
 !/blog/index.html
+!/blog/pgn-to-chess-gif/index.html
 !/blog/polyglot-bin-weights-validation/index.html
 !/blog/stockfish-cutechess-polyglot-book/index.html
 !/blog/what-is-a-polyglot-opening-book/index.html

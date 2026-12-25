@@ -13,7 +13,7 @@ const routePolicy = read('js/legacy-canonical-section-route-policy.js');
 const section = html.match(/<!-- SECTION: Spectator TV -->([\s\S]*?)<!-- SECTION: FICS/)[1];
 
 test('visible identity is Chess TV while the spectator-tv contract remains canonical', () => {
-    assert.match(section, /<h1 class="spectator-title">[\s\S]*?Chess TV<\/h1>/);
+    assert.match(section, /<h1 class="spectator-title">[\s\S]*?Watch Live Chess on FICS<\/h1>/);
     assert.match(section, /aria-label="Chess TV controls"/);
     assert.doesNotMatch(section, /aria-label="Spectator TV/);
 
