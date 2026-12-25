@@ -104,6 +104,13 @@ test('promotion semantics and canonical Play, FICS, and Analyze isolation remain
     await expect(page.locator('#promotionModal')).toHaveAttribute('aria-labelledby', 'promotion-title');
     await expect(page.locator('#chessboard .caissa-board')).toHaveAttribute('aria-description', /read only/i);
     await page.goto('/');
+    await expect(page).toHaveURL('/');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.caissa-chess.org/');
+    await expect(page.locator('#home-title')).toBeVisible();
+    const launch = page.locator('a.text-link[data-tool="play"]');
+    await expect(launch).toHaveAttribute('href', '/play');
+    await launch.focus();
+    await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/play$/);
     await expect(page.locator('#playSection')).toHaveClass(/active/);
     for (const selector of ['#yahooClassicSection', '#ficsSection', '#analyzeSection'])

@@ -32,13 +32,17 @@ test('Fritz gateway exposes exact SEO, embed, attribution, and fallback', () => 
   assert.doesNotMatch(page('.fritz-banner').text(), /countdown|register now|join tournament|participants?|players? registered|\b20\d{2}\b/i);
 });
 
-test('Fritz is fifth exactly once and its route owners are deterministic', () => {
+test('Fritz ends the Play group exactly once and its route owners are deterministic', () => {
   const window = {};
   vm.runInNewContext(read('js/caissa-primary-navigation.js'), { window, document: { querySelectorAll: () => [] } });
   const playGroup = window.CaissaPrimaryNavigation.inventory.groups[0];
-  assert.deepEqual(Array.from(playGroup, item => item.label), ['Play', 'CAISSA Classic', 'FICS', 'Playchess', 'Fritz']);
+  assert.deepEqual(Array.from(playGroup, item => item.label), [
+    'Play', 'CAISSA Online', 'CAISSA Classic', 'FICS', 'Lichess Connect', 'Playchess', 'Fritz'
+  ]);
   assert.equal(window.CaissaPrimaryNavigation.inventory.all.filter(item => item.label === 'Fritz').length, 1);
-  assert.equal(playGroup[4].route, '/play-online/fritz');
+  assert.equal(playGroup[1].route, '/online');
+  assert.equal(playGroup[4].feature, 'lichess');
+  assert.equal(playGroup[6].route, '/play-online/fritz');
   const vercel = JSON.parse(read('vercel.json'));
   assert.ok(vercel.rewrites.some(rule => rule.source === '/play-online/fritz' && rule.destination === '/fritz.html'));
   assert.match(read('server.js'), /pathname === '\/play-online\/fritz'/);
