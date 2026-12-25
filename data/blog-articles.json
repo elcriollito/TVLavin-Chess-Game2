@@ -529,7 +529,7 @@
       ],
       "author": "CAISSA Chess Editorial",
       "publishedDate": "2026-10-28",
-      "modifiedDate": "2026-10-28",
+      "modifiedDate": "2026-12-24",
       "featuredImage": "/assets/blog/caissa-scanner-public-beta.jpg",
       "featuredImageAlt": "CAISSA Scanner public beta showing an editable recognized chess position and Stockfish analysis controls",
       "featuredImageWidth": 1440,
@@ -573,6 +573,15 @@
             "Review the pieces, board orientation, and side to move.",
             "Correct anything necessary, then apply and confirm the position.",
             "Switch on Stockfish to explore the evaluation and candidate continuations."
+          ]
+        },
+        {
+          "heading": "How do I turn a chess screenshot into FEN?",
+          "subheading": "Check the diagram against a known position",
+          "paragraphs": [
+            "Try a screenshot after 1.e4 e5 2.Nf3 Nc6 3.Bb5. The white bishop should be on b5, the black knight on c6 and Black should be next to move. In [CAISSA Scanner](/scanner), correct the board and confirm it. Open Export and select FEN Text. For a board you can reproduce, enter the same moves in the [Opening Explorer](/opening-database).",
+            "For this exact move sequence, the complete FEN is r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3. The first field gives the pieces, and the next letter, b, gives the turn. The castling flags and the move counters come from the game history. An image alone cannot establish them.",
+            "Load the position in [CAISSA Analyze](/analyze) and compare 3...a6 with 3...Nf6. The first move attacks the bishop. The second puts pressure on e4. Before turning on Stockfish, predict where you would move the bishop and how you would defend the pawn."
           ]
         },
         {
@@ -1195,6 +1204,110 @@
       "ctaHeading": "Analyze a position",
       "ctaText": "Compare CAISSA, Lichess and Chess.com using one short game. Learn when to use a PGN reader, a position editor or a chess engine.",
       "ctaLabel": "Analyze a position",
+      "status": "published",
+      "comparison": {
+        "caption": "Which chess analysis tool fits your starting point?",
+        "columns": [
+          "Tool",
+          "Start with",
+          "First exercise",
+          "Watch for"
+        ],
+        "rows": [
+          [
+            "CAISSA Chess",
+            "A PGN collection or a photo of a diagram",
+            "Replay a game in PGN Reader or correct a position in Scanner before using Stockfish.",
+            "Use a phone for Scanner. Confirm the side to move and any missing history."
+          ],
+          [
+            "Lichess",
+            "A move sequence you want to test",
+            "Play a candidate move on the analysis board, go back one turn and compare a second reply.",
+            "Check the board orientation before interpreting an evaluation."
+          ],
+          [
+            "Chess.com",
+            "A game score or a PGN you want to edit",
+            "Load the moves on the analysis board and trace the first missed tactic.",
+            "Check your account allowance for automated Game Review."
+          ]
+        ]
+      },
+      "faq": [
+        {
+          "question": "Which free analysis tool should I use for my first game?",
+          "answer": "Start with a board that accepts your game score. If you have a PGN file, open it in CAISSA PGN Reader. If you remember only a few moves, try the Lichess analysis board. For games already on Chess.com, start with its analysis board."
+        },
+        {
+          "question": "Should I turn on Stockfish immediately?",
+          "answer": "First stop at a move you found difficult. Write down two possible moves and the best reply you expect to each. Then turn on Stockfish and follow the engine line until you find the first reply you missed. That reply gives you a specific idea to practice."
+        },
+        {
+          "question": "Can I analyze a screenshot without a PGN file?",
+          "answer": "Yes. Choose a clear picture of the whole board in CAISSA Scanner on your phone. Correct any misplaced pieces and confirm whose turn it is. A still image may leave castling and en passant rights uncertain. Check the original game before relying on those moves."
+        },
+        {
+          "question": "How do I choose between PGN and FEN?",
+          "answer": "Use PGN to replay a sequence of moves, study comments or compare variations. Use FEN to share one precise starting position, including which side moves next. Keep the PGN when you want to explain how a mistake happened several moves before the final diagram."
+        }
+      ]
+    },
+    {
+      "slug": "pgn-to-chess-gif",
+      "title": "How to Turn a Chess PGN into a GIF, One Move at a Time",
+      "seoTitle": "How to Turn a Chess PGN into a GIF | CAISSA Chess",
+      "description": "Turn a PGN into a short chess GIF with a Ruy Lopez example. Select moves, adjust playback speed and check the exported loop on a phone.",
+      "excerpt": "Make a five-move Ruy Lopez animation from a PGN, then compare it with a clip that starts from a single position.",
+      "category": "CAISSA Tools",
+      "tags": [
+        "PGN",
+        "Chess GIF",
+        "Ruy Lopez"
+      ],
+      "author": "CAISSA Chess Editorial",
+      "publishedDate": "2026-12-24",
+      "modifiedDate": "2026-12-24",
+      "featuredImage": "/assets/blog/caissa-opening-explorer-v23-ruy-lopez.webp",
+      "featuredImageAlt": "CAISSA Opening Explorer showing the C60 Ruy Lopez position, Popularity and Engine controls, and color-coded game statistics",
+      "featuredImageWidth": 1440,
+      "featuredImageHeight": 960,
+      "introduction": [
+        "Open [CAISSA GIF Maker](/gif-maker), paste one game and choose Load PGN. Select the moves that explain your idea, preview the sequence and choose Create GIF. When the animation is ready, use Download GIF to save the file."
+      ],
+      "body": [
+        {
+          "heading": "Which moves make a good first clip?",
+          "subheading": "Five full moves from the Ruy Lopez",
+          "paragraphs": [
+            "Try this short score in the PGN field. The asterisk marks an unfinished game, so the sequence can stop as soon as the teaching point appears.",
+            "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 *",
+            "Replay the moves once before exporting. On move three, the bishop attacks the knight on c6. Black challenges the bishop with a pawn, White retreats and both sides continue developing. Look for the white king on g1 and the black bishop on e7 at the end."
+          ]
+        },
+        {
+          "heading": "Where should the animation begin?",
+          "paragraphs": [
+            "For a lesson on the opening, start from the initial position. To explain the bishop retreat, begin just before 3...a6 and stop after 4.Ba4. A viewer should be able to see the threat before the bishop responds.",
+            "If you only have a diagram, choose Load FEN & record moves. Confirm the side to move, play the continuation on the board and replay it. FEN describes the starting position. The moves you add create the animation."
+          ]
+        },
+        {
+          "heading": "How can I make the loop easier to follow?",
+          "paragraphs": [
+            "Preview the clip at the size your audience will see on a phone. If the pawn move and bishop retreat seem simultaneous, slow the playback. Check the jump from the last frame back to the first. Trim moves after the main idea if the reset feels confusing.",
+            "Open the saved GIF before sharing it. If a platform rejects the file size, shorten the sequence and export again. Keep a copy of the PGN so a student can explore alternative replies in [PGN Reader](/pgn-replayer)."
+          ]
+        }
+      ],
+      "relatedArticleSlugs": [
+        "free-chess-analysis-tools-beginners",
+        "caissa-scanner-image-to-chess-analysis"
+      ],
+      "relatedCaissaRoute": "/gif-maker",
+      "ctaHeading": "Make your own opening clip",
+      "ctaText": "Try the Ruy Lopez score above, then shorten it to the bishop retreat.",
+      "ctaLabel": "Open GIF Maker",
       "status": "published"
     }
   ]

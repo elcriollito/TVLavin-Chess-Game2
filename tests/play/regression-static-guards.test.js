@@ -5,8 +5,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const root = process.cwd();
-// Published main through #187, including the routing changes in #184.
-const productionBaseline = 'be0482bd565981e9ba36ea9d3cb244be8dea5e2e';
+// Published main through #188, including its Vary headers for Markdown.
+const productionBaseline = 'ca156d071304417875d04fdc561a25ec0571df17';
 const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
     entry.isDirectory() && !['node_modules', '.git', '.vercel'].includes(entry.name)
         ? walk(path.join(dir, entry.name)) : entry.isFile() ? [path.join(dir, entry.name)] : []);

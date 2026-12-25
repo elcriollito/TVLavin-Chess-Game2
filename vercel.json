@@ -195,6 +195,9 @@
     { "source": "/favicon-test.html", "destination": "/public/favicon-test.html" }
   ], 
   "headers": [
+    { "source": "/analyze", "headers": [{ "key": "Vary", "value": "Accept" }] },
+    { "source": "/gif-maker", "headers": [{ "key": "Vary", "value": "Accept" }] },
+    { "source": "/about", "headers": [{ "key": "Vary", "value": "Accept" }] },
     { "source": "/tools/polyglot", "headers": [{ "key": "Vary", "value": "Accept" }] },
     { "source": "/tools/polyglot-reader", "headers": [{ "key": "Vary", "value": "Accept" }] },
     { "source": "/scanner", "headers": [{ "key": "Vary", "value": "Accept" }] },

@@ -59,7 +59,7 @@ const guide = [
     '- [Help](/help): Guidance on using CAISSA tools.', ''
 ].join('\n').replaceAll('](/', '](' + origin + '/');
 const sources = {
-    homeGuide: guide + '\n## Optional\n\n- [Home and FAQ](' + origin + '/index.md): Read the homepage in Markdown.\n- [Full tool guide](' + origin + '/llms-full.txt): Read the homepage and five tool guides.\n',
+    homeGuide: guide + '\n## Optional\n\n- [Home and FAQ](' + origin + '/index.md): Read the homepage in Markdown.\n- [Full tool guide](' + origin + '/llms-full.txt): Read the homepage and eight page guides.\n',
     homeMarkdown: guide + '\n## Frequently asked questions\n\n'
         + faq.mainEntity.map(q => '### ' + q.name + '\n\n' + q.acceptedAnswer.text).join('\n\n') + '\n',
     shippingHeaders: Object.fromEntries(headers.map(({ key, value }) => [key, value])),
