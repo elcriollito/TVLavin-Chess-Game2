@@ -89,6 +89,11 @@ test('dark, light, system, reduced motion, forced colors, zoom reflow, and Axe s
     expect(proof).toMatchObject({
         theme: 'caissa-light', reduced: true, outline: 'solid', bounded: true
     });
+    // WebKit can expose the new theme attribute before it paints the light palette.
+    // Confirm both sides of the contrast pair before Axe samples the whole shell.
+    await expect(page.locator('.caissa-simplified-shell__board-stage')).toHaveCSS('background-color', 'rgb(217, 207, 191)');
+    for (const name of ['#playerWhiteName', '#playerBlackName'])
+        await expect(page.locator(name)).toHaveCSS('color', 'rgb(33, 29, 24)');
     const results = await new AxeBuilder({ page }).include('[data-caissa-simplified-shell]').analyze();
     expect(results.violations.filter(item => ['critical', 'serious'].includes(item.impact))).toEqual([]);
     await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active', colorScheme: 'light' });
