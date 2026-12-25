@@ -4,7 +4,7 @@
   "files": [
     {
       "path": "about.html",
-      "sha256": "104d67ebe4503b7bb0dc7f7f34fa54af688d25640a6f4d7d5d5ecb2e78cd8169"
+      "sha256": "a6aa43bb006f4ecc557f9db3706f6c2a8f7766bad555e4dd0d6064fe345a7cfb"
     },
     {
       "path": "api/_lib/account-control.js",
@@ -144,7 +144,7 @@
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
-      "sha256": "37c8c91e3408dedd30acd3fd6452fb1e6a5f7b2072d1b4cedf89284c7fcf52f2"
+      "sha256": "3d95c00e9de44f7a5a4d9f02322884d250a47e1450c217217b120ccfa24bdcde"
     },
     {
       "path": "api/_lib/lichess-presentation.js",
@@ -2060,7 +2060,7 @@
     },
     {
       "path": "home.html",
-      "sha256": "ef4319a9bfabb42ecae04ebe73ad8d7d0ac25efc5542ef3fa218308c6637813f"
+      "sha256": "3367bd37af9860ea57d7205ba7a463ab05ca501458af7db91f4577ad9b003cff"
     },
     {
       "path": "icon-192.png",
