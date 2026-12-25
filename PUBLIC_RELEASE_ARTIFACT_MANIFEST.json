@@ -4320,11 +4320,11 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "760c63e90cbf926ea92d5610a47d95072b53e42c257df6f8045fd7abb1f7afaf"
+      "sha256": "8bc9e06917b9481548dee1a92c3cba1bb53ce0ff45e522ef57677a637d143bc3"
     },
     {
       "path": "package.json",
-      "sha256": "5ad08a98f7dd6e6e386691b9f0cb74dbfe8cb53b31b2cbfaa47c55de85487bd5"
+      "sha256": "543936a72d3f41be87bdf799605bc0ad7f9eafaf1aa9d80a0f05cb477e15b537"
     },
     {
       "path": "pgn-replayer.html",
