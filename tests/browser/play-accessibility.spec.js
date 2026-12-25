@@ -113,7 +113,8 @@ test('promotion semantics and canonical Play, FICS, and Analyze isolation remain
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/play$/);
     await expect(page.locator('#playSection')).toHaveClass(/active/);
-    for (const selector of ['#yahooClassicSection', '#ficsSection', '#analyzeSection'])
+    await expect(page.locator('#analyzeSection, [data-caissa-analyze-v2]')).toHaveCount(0);
+    for (const selector of ['#yahooClassicSection', '#ficsSection'])
         await expect(page.locator(selector)).not.toHaveAttribute('data-caissa-accessibility-owner');
     await page.goto('/play/games');
     await expect(page.locator('[data-caissa-simplified-shell]')).toBeVisible();
