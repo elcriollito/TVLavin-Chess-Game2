@@ -18,11 +18,11 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 
 - Primary navigation entries: 41
 - Internal primary pages: 37
-- Public canonical routes not in primary navigation: 22
+- Public canonical routes not in primary navigation: 25
 - External destinations: 4
 - Redirects: 34
 - Protected route families: 5
-- Total inventoried records: 102
+- Total inventoried records: 105
 
 ## Primary navigation
 
@@ -65,7 +65,7 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 | 35 | more | Blog | /blog | internal-page | CaissaPrimaryNavigation |
 | 36 | more | Help | /help | internal-page | CaissaPrimaryNavigation |
 | 37 | more | About | /about | internal-page | CaissaPrimaryNavigation |
-| 38 | more | Share an Idea / Contact & Feedback | mailto:tvlavin1978@gmail.com?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%5B%20%5D%20Feature%20Request%0A%5B%20%5D%20Improvement%20Suggestion%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A | external-destination | CaissaPrimaryNavigation |
+| 38 | more | Share an Idea / Contact & Feedback | mailto:caissachess@caissa-chess.org?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%5B%20%5D%20Feature%20Request%0A%5B%20%5D%20Improvement%20Suggestion%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A | external-destination | CaissaPrimaryNavigation |
 | 39 | social-footer | Facebook | https://www.facebook.com/CaissaChessOrg/ | external-destination | CaissaPrimaryNavigation |
 | 40 | social-footer | CAISSA Chess YouTube | https://www.youtube.com/@CaissaChessOrg | external-destination | CaissaPrimaryNavigation |
 | 41 | social-footer | CAISSA Discord | https://discord.gg/TM7GJPUVfr | external-destination | CaissaPrimaryNavigation |
@@ -82,6 +82,9 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 | Caissa Polyglot Book Creator V031 | /blog/caissa-polyglot-book-creator-v031 | public/sitemap.xml | public |
 | Caissa Scanner Image To Chess Analysis | /blog/caissa-scanner-image-to-chess-analysis | public/sitemap.xml | public |
 | El Peso De La Corona Ajedrez | /blog/el-peso-de-la-corona-ajedrez | public/sitemap.xml | public |
+| Free Chess Analysis Tools Beginners | /blog/free-chess-analysis-tools-beginners | public/sitemap.xml | public |
+| Polyglot Bin Weights Validation | /blog/polyglot-bin-weights-validation | public/sitemap.xml | public |
+| Stockfish Cutechess Polyglot Book | /blog/stockfish-cutechess-polyglot-book | public/sitemap.xml | public |
 | What Is A Polyglot Opening Book | /blog/what-is-a-polyglot-opening-book | public/sitemap.xml | public |
 | Who Is Caissa Goddess Of Chess | /blog/who-is-caissa-goddess-of-chess | public/sitemap.xml | public |
 | Yahoo Chess Spirit Caissa Classic | /blog/yahoo-chess-spirit-caissa-classic | public/sitemap.xml | public |
@@ -150,7 +153,7 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 
 | Label | URL | Target | Rel | Explicit click |
 | --- | --- | --- | --- | --- |
-| Share an Idea / Contact & Feedback | mailto:tvlavin1978@gmail.com?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%5B%20%5D%20Feature%20Request%0A%5B%20%5D%20Improvement%20Suggestion%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A | _self | — | true |
+| Share an Idea / Contact & Feedback | mailto:caissachess@caissa-chess.org?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%5B%20%5D%20Feature%20Request%0A%5B%20%5D%20Improvement%20Suggestion%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A | _self | — | true |
 | Facebook | https://www.facebook.com/CaissaChessOrg/ | _blank | noopener noreferrer | true |
 | CAISSA Chess YouTube | https://www.youtube.com/@CaissaChessOrg | _blank | noopener noreferrer | true |
 | CAISSA Discord | https://discord.gg/TM7GJPUVfr | _blank | noopener noreferrer | true |

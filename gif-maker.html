@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#0b111b">
   <meta name="robots" content="index, follow">
   <meta name="description" content="Make an animated chess GIF from any valid PGN, or a custom FEN, with position editing, legal moves and animation controls. Free CAISSA GIF Studio.">
-  <title>CAISSA GIF Studio — Create Animated Chess Games</title>
+  <title>Free Chess GIF Maker | PGN to GIF with CAISSA</title>
   <link rel="canonical" href="https://www.caissa-chess.org/gif-maker">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.caissa-chess.org/gif-maker">
-  <meta property="og:title" content="CAISSA GIF Studio — Create Animated Chess Games">
+  <meta property="og:title" content="Free Chess GIF Maker | PGN to GIF with CAISSA">
   <meta property="og:description" content="Turn a PGN or custom chess position into an animated GIF with legal move editing and playback controls.">
   <meta property="og:image" content="https://www.caissa-chess.org/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="CAISSA GIF Studio — Create Animated Chess Games">
+  <meta name="twitter:title" content="Free Chess GIF Maker | PGN to GIF with CAISSA">
   <meta name="twitter:description" content="Turn a PGN or custom chess position into an animated GIF with legal move editing and playback controls.">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/styles.css">
@@ -26,6 +26,38 @@
   <script src="/js/caissa-primary-navigation.js?v=1.22.0" defer></script>
   <script src="/js/caissa-standalone-sidebar.js?v=1.2.0" defer></script>
   <script type="module" src="/js/gif-studio/studio-page.js?v=1.1.0"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "CAISSA Chess GIF Maker",
+      "url": "https://www.caissa-chess.org/gif-maker",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Web browser",
+      "description": "Make an animated chess GIF from any valid PGN, or a custom FEN, with position editing, legal moves and animation controls. Free CAISSA GIF Studio."
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "CAISSA Chess",
+          "item": "https://www.caissa-chess.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "CAISSA Chess GIF Maker",
+          "item": "https://www.caissa-chess.org/gif-maker"
+        }
+      ]
+    }
+  ]
+}
+  </script>
 </head>
 <body class="gif-studio-page">
   <a class="gif-skip" href="#gif-studio-main">Skip to GIF Studio</a>
@@ -35,8 +67,8 @@
       <header class="gif-page-header">
         <div>
           <p class="gif-kicker">CAISSA Tools · Create &amp; share</p>
-          <h1>GIF Studio <span>1.1</span></h1>
-          <p class="gif-tagline">Create a custom position or turn any game into an animated GIF.</p>
+          <h1>Free Chess GIF Maker <span>PGN to GIF</span></h1>
+          <p class="gif-tagline">Load a PGN or set up a FEN, preview the moves and export an animated chess GIF.</p>
         </div>
         <span class="gif-private"><i class="fas fa-lock" aria-hidden="true"></i> PGN &amp; FEN stay in your browser</span>
       </header>
@@ -173,7 +205,15 @@
         <h2>Make every chess game shareable</h2>
         <p>Import a PGN or FEN, build a custom position, record moves, and export an animated GIF — free, with no registration or uploads. Created by CAISSA Chess.</p>
       </section>
-    </main>
+    <details class="practice-guide">
+          <summary>How do I turn a PGN into a chess GIF?</summary>
+          <p>Paste one game into the PGN field and choose Load PGN. Use the replay controls to make sure the board reaches the position you remember. If the score contains several variations, start with a copy that contains only the line you want viewers to follow. Keep the original file for later analysis.</p>
+          <p>For a short tactics clip, start one move before the mistake. For example, play 1.f3 e5 2.g4 Qh4# from the starting position. Watch the diagonal from h4 to e1 open when the white pawns advance. If the animation begins on the final board, viewers see the checkmate but miss the two moves that made it possible.</p>
+          <p>If you have a puzzle diagram instead of a game score, enter its FEN or set up the pieces manually. Verify the side to move before adding the solution. FEN supplies a single position. It cannot recover earlier moves or player names from a diagram.</p>
+          <p>Select the range of moves and adjust the animation speed. Preview the entire sequence twice. On the second pass, look away from the moving piece and check whether a viewer has enough time to notice the threat. A short combination often benefits from slower playback.</p>
+          <p>Create the GIF and download it. Open the saved file on a phone to check the loop, especially where the last frame jumps back to the first. If the file is too large, trim quiet opening moves and export again. Share the original PGN alongside the image when readers need to explore alternatives or review annotations.</p>
+        </details>
+        </main>
   </div>
 </body>
 </html>

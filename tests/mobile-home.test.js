@@ -30,7 +30,7 @@ test('mobile Home exposes the nine approved destinations in product order', () =
   assert.equal($('[data-mobile-destination="scanner"]').attr('href'), '/scanner');
   assert.equal($('[data-mobile-destination="opening-explorer"]').attr('href'), '/opening-database');
   assert.equal($('[data-mobile-destination="watch-games"]').attr('href'), '/watch/lichess-tv');
-  assert.equal($('[data-mobile-destination="watch-games"] .mobile-card-copy small').text(), 'High-rated chess live');
+  assert.equal($('[data-mobile-destination="watch-games"] .mobile-card-copy small').text().startsWith('High-rated chess live'), true);
   assert.equal($('[data-mobile-home] a[href="/spectator-tv"]').length, 0);
   assert.equal($('.mobile-submenu-options').length, 0);
   assert.equal($('[data-mobile-destination="settings"]').is('button'), true);

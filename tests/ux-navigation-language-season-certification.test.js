@@ -19,7 +19,7 @@ function inventory() {
 }
 
 const expected = [
-    ['play', '/play'], ['online', '/online'], ['yahooClassic', '/yahoo-classic'], ['fics', '/fics'],
+    ['play', '/play'], ['online', '/online'], ['yahooClassic', '/yahoo-classic'], ['fics', '/fics'], ['lichess', '/lichess'],
     ['playchess', '/play-online/playchess'], ['fritz', '/play-online/fritz'],
     ['puzzles', '/puzzles'], ['chess-gym', '/chess-gym'], ['opening-trainer', '/opening-trainer'],
     ['academy', '/academy'], ['mentor', '/mentor'], ['endgame-trainer', '/endgame-trainer'],
@@ -28,22 +28,21 @@ const expected = [
     ['spectator', '/spectator-tv'], ['lichess-tv', '/watch/lichess-tv'],
     ['live-blitz', '/watch/live-blitz'], ['live-tournaments', '/watch/live-tournaments'],
     ['arena', '/arena'], ['scanner', '/scanner'], ['cheater-insight', '/cheater-insight'],
-    ['polyglot', '/tools/polyglot'], ['gif-studio', '/gif-maker'], ['opening-database', '/opening-database'], ['eco', '/eco'],
+    ['polyglot', '/tools/polyglot'], ['polyglot-reader', '/tools/polyglot-reader'], ['gif-studio', '/gif-maker'], ['opening-database', '/opening-database'], ['eco', '/eco'],
     ['world-champions', '/game-library/champions'], ['history', '/history'], ['dosChess', '/dos-chess'],
     ['vault', '/downloads'], ['blog', '/blog'], ['help', '/help'], ['about', '/about'],
-    ['feedback', 'mailto:tvlavin1978@gmail.com?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%0A%5B%20%5D%20Feature%20Request%0A%0A%5B%20%5D%20Improvement%20Suggestion%0A%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A'],
+    ['feedback', 'mailto:caissachess@caissa-chess.org?subject=CAISSA%20Feedback&body=Hello%20CAISSA%20Team%2C%0A%0AI%20would%20like%20to%20report%3A%0A%0A%5B%20%5D%20Bug%0A%5B%20%5D%20Feature%20Request%0A%5B%20%5D%20Improvement%20Suggestion%0A%5B%20%5D%20General%20Feedback%0A%0ADetails%3A%0A'],
     ['facebook', 'https://www.facebook.com/CaissaChessOrg/'],
     ['youtube', 'https://www.youtube.com/@CaissaChessOrg'],
     ['discord', 'https://discord.gg/TM7GJPUVfr']
 ];
 
-test('UX-001 route and ID inventory remains unchanged through UX-007', () => {
+test('Public navigation IDs and destinations match the approved inventory', () => {
     const all = Array.from(inventory().all, item => [item.id, item.route]);
     assert.deepEqual(all.map(([id]) => id), expected.map(([id]) => id));
     for (const [id, route] of expected) {
         const actual = all.find(([candidate]) => candidate === id)?.[1];
-        if (id === 'feedback') assert.ok(actual.startsWith('mailto:tvlavin1978@gmail.com?subject=CAISSA%20Feedback'));
-        else assert.equal(actual, route, id);
+        assert.equal(actual, route, id);
     }
 });
 
