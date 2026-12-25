@@ -1640,7 +1640,7 @@
     },
     {
       "path": "config/caissa-public-route-inventory.json",
-      "sha256": "ae3ec002144c97130521512eff3dd7397a83495a3d57c3b67478ea0a075974be"
+      "sha256": "d017c12960610d47ef935117a0adc1a91d4e55e10a2ad8aa52789c0038118c9b"
     },
     {
       "path": "config/scanner-flags.js",
@@ -2312,7 +2312,7 @@
     },
     {
       "path": "js/caissa-primary-navigation.js",
-      "sha256": "a5b0874d0273cf55b6638ea0f5e797818bab6c8a7b8d3bc569a798cdc4d92cef"
+      "sha256": "07c6ba39b18d01efc44409972917ab8def235b0d0ba9cf79bea3af7f7beb04fe"
     },
     {
       "path": "js/caissa-standalone-auth-runtime.js",
@@ -5948,7 +5948,7 @@
     },
     {
       "path": "roadmap.html",
-      "sha256": "5cb471ba9c50f8905d4f8046a4e97d2fceafa6baa8357c388e09ce089bbea1dd"
+      "sha256": "6ea857e929e24e655614431b78fa6231c796a8e2a2a842e8660253474a6fc549"
     },
     {
       "path": "scanner/SCANNER_VISUAL_FREEZE.json",
