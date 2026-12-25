@@ -13,11 +13,11 @@
   "counts": {
     "primaryNavigationEntries": 41,
     "internalPrimaryPages": 37,
-    "publicCanonicalRoutesNotInPrimaryNavigation": 25,
+    "publicCanonicalRoutesNotInPrimaryNavigation": 26,
     "externalDestinations": 4,
     "redirects": 34,
     "protectedRouteFamilies": 5,
-    "totalInventoriedRecords": 105
+    "totalInventoriedRecords": 106
   },
   "primaryNavigation": [
     {
@@ -809,6 +809,21 @@
       "navigationPosition": null,
       "visibleInPrimaryNavigation": false,
       "activeIdentity": "blog-free-chess-analysis-tools-beginners",
+      "owner": "public/sitemap.xml",
+      "target": "_self",
+      "rel": null,
+      "status": "public"
+    },
+    {
+      "id": "blog-pgn-to-chess-gif",
+      "label": "Pgn To Chess Gif",
+      "canonicalPath": "/blog/pgn-to-chess-gif",
+      "absoluteUrl": "https://www.caissa-chess.org/blog/pgn-to-chess-gif",
+      "type": "internal-page",
+      "group": null,
+      "navigationPosition": null,
+      "visibleInPrimaryNavigation": false,
+      "activeIdentity": "blog-pgn-to-chess-gif",
       "owner": "public/sitemap.xml",
       "target": "_self",
       "rel": null,

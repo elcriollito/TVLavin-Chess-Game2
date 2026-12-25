@@ -14,6 +14,21 @@ export function createOnlineService(options = {}) {
         const decorated = decorateTournamentIdentities(state, await tournamentIdentities(state));
         return projectOnlineArenaState(decorated, clerkIds => resolveIdentityMap(db, clerkIds));
     };
+    // Different games may share a player. Account Control intentionally fails
+    // fast on a concurrent writer. Retry the entire rolled-back RPC, retaining
+    // the event ID and all checks, never the projection or an ambiguous failure.
+    async function dailyWrite(name, args) {
+        const delays = [15, 45, 120];
+        for (let attempt = 0; ; attempt++) {
+            try {
+                return await rpc(db, name, args);
+            } catch (error) {
+                if (attempt >= delays.length || error.cause?.code !== '55000'
+                    || error.cause.message !== 'CAISSA_ACCOUNT_WRITE_BLOCKED') throw error;
+                await sleep(delays[attempt]);
+            }
+        }
+    }
     const safeDailyState = async state => {
         if (state && (options.env || process.env).CAISSA_ONLINE_DAILY_OFFERS !== '1') {
             const { offers, liveQueue, ...tournaments } = state;
@@ -236,7 +251,7 @@ export function createOnlineService(options = {}) {
             }));
         },
         async commitDailyMove({ clerkId, gameId, eventId, expectedVersion, projection }) {
-            return safeDailyState(await rpc(db, 'caissa_online_daily_commit_move', {
+            return safeDailyState(await dailyWrite('caissa_online_daily_commit_move', {
                 p_clerk_id: clerkId,
                 p_game_id: gameId,
                 p_event_id: eventId,
@@ -257,7 +272,7 @@ export function createOnlineService(options = {}) {
             }));
         },
         async finishDailyGame({ clerkId, gameId, eventId, reason }) {
-            return safeDailyState(await rpc(db, 'caissa_online_daily_finish_game', {
+            return safeDailyState(await dailyWrite('caissa_online_daily_finish_game', {
                 p_clerk_id: clerkId,
                 p_game_id: gameId,
                 p_event_id: eventId,

@@ -98,6 +98,10 @@
         grid-template-rows:50px auto 50px;
     }
     .online-layout{gap:14px}
+    /* Keep offers above the idle board on phones, without moving an active game. */
+    .play-workspace:has(#panel-lobby:not([hidden]) #lobby-panel-offers:not([hidden])):has(#return-to-game[hidden]){
+        grid-row:1;
+    }
     .play-workspace{
         width:100%;
         height:clamp(500px,calc(100dvh - 72px),640px);

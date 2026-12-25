@@ -601,3 +601,23 @@ test('a non-participant cannot use rematch to challenge either player', async ()
     assert.equal(res.statusCode, 403);
     assert.equal(res.body.code, 'NOT_A_PARTICIPANT');
 });
+
+test('a replayed Daily result reconciles the same game and event without reapplying a move', async () => {
+    const game = { id: gameId, status: 'completed', pool: 'daily', version: 3,
+        white_clerk_id: 'user_white', black_clerk_id: 'user_black' };
+    const req = command('game.move', { payload: { from: 'e2', to: 'e4', expectedVersion: 2 } });
+    let seen;
+    const service = {
+        getGame: async () => game,
+        getEvent: async () => ({ event_type: 'game.result' }),
+        finishDailyGame: async args => { seen = args; return { game }; },
+        getState: async () => ({})
+    };
+    const res = response();
+    await handler(req, res, { env: { ...env, CAISSA_ONLINE_DAILY: '1', CAISSA_ONLINE_TOURNAMENTS: '1' },
+        service, authenticate: allow, rateLimit });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.data.replayed, true);
+    assert.equal(res.body.eventType, 'game.result');
+    assert.deepEqual(seen, { clerkId: 'user_white', gameId, eventId: req.body.eventId, reason: 'reconcile' });
+});

@@ -228,7 +228,7 @@
     },
     {
       "path": "api/_lib/online-service.js",
-      "sha256": "1d971f0de1f84e59f43ce94860935a88c11d64716457556acf3e7d8ec152f344"
+      "sha256": "3d3f0a1b58bc7ba672f62001d040c7b52303e2e99103b3e0c2fe6ab1947bd8d2"
     },
     {
       "path": "api/_lib/online-tournament-chronicles-projection.js",
@@ -844,7 +844,7 @@
     },
     {
       "path": "api/online.js",
-      "sha256": "4621a9d630e6708d7d4cfee5ae188f086b192e5ce78e74abde56e33877fb93ee"
+      "sha256": "b6908e8b373d564aa1eebe4e475bda80da4a45e245b0963dbd1e401014edf482"
     },
     {
       "path": "api/opening-trainer/repertoires.js",
@@ -1644,7 +1644,7 @@
     },
     {
       "path": "config/caissa-public-route-inventory.json",
-      "sha256": "b501a6477801122cb00db815628c6767a73ac53fa23139ddd4108d06cbde24d2"
+      "sha256": "d6e95805c1ecc7903a6d9d5cca5324d8df4c47f64b392b5b1fae6c30bc97a528"
     },
     {
       "path": "config/scanner-flags.js",
@@ -1828,7 +1828,7 @@
     },
     {
       "path": "css/online.css",
-      "sha256": "fc2a5e0d6ab667e54f82b7176afba128770867acc3206e943a119ef0b9fc7c8f"
+      "sha256": "cbb7e68cb65f0d94bf22b9f72870ecf9ac0640fd739edcc0e6588cc960aac8dc"
     },
     {
       "path": "css/opening-book.css",
@@ -3084,7 +3084,7 @@
     },
     {
       "path": "js/online/online-page.js",
-      "sha256": "b0251a0ec0e0136c37da3aa9b6c4d71399d9688ebefc68d22a909b206802a862"
+      "sha256": "51c072130b84750f93d5a93c0d25003427ef3a024d089ca800de7a09627fbe4d"
     },
     {
       "path": "js/online/online-protocol.js",
@@ -4324,11 +4324,11 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "760c63e90cbf926ea92d5610a47d95072b53e42c257df6f8045fd7abb1f7afaf"
+      "sha256": "8bc9e06917b9481548dee1a92c3cba1bb53ce0ff45e522ef57677a637d143bc3"
     },
     {
       "path": "package.json",
-      "sha256": "5ad08a98f7dd6e6e386691b9f0cb74dbfe8cb53b31b2cbfaa47c55de85487bd5"
+      "sha256": "543936a72d3f41be87bdf799605bc0ad7f9eafaf1aa9d80a0f05cb477e15b537"
     },
     {
       "path": "pgn-replayer.html",

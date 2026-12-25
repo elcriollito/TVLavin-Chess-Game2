@@ -1,6 +1,6 @@
 {
-  "baseline": "0dccf5b6c447dbf0968ee0fc37b98a51cc5294f5",
-  "indexChange": "css/play-simplified-shell.css?v=1.50.1 -> 1.50.2",
+  "baseline": "ca156d071304417875d04fdc561a25ec0571df17",
+  "indexChange": "Published #188 Chess TV heading and lede, retaining the #175 Play shell",
   "files": {
     "js/engine-registry.js": {
       "bytes": 25509,
@@ -23,8 +23,8 @@
       "sha256": "5c923ae348fbe3d12939fb5fcacde64cb78471421bf84c942795516fe2f78e06"
     },
     "index.html": {
-      "bytes": 418572,
-      "sha256": "2372a093e3190419e885a0841ca04d28fdc01c1929065d52ffd44e9f15b01c97"
+      "bytes": 418587,
+      "sha256": "50ab84f787137b87f93fd099c833f8ff3fe12145bf31db348bc11afa9966ed26"
     }
   }
 }
