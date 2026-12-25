@@ -1640,7 +1640,7 @@
     },
     {
       "path": "config/caissa-public-route-inventory.json",
-      "sha256": "d017c12960610d47ef935117a0adc1a91d4e55e10a2ad8aa52789c0038118c9b"
+      "sha256": "b501a6477801122cb00db815628c6767a73ac53fa23139ddd4108d06cbde24d2"
     },
     {
       "path": "config/scanner-flags.js",

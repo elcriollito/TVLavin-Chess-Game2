@@ -13,11 +13,11 @@
   "counts": {
     "primaryNavigationEntries": 41,
     "internalPrimaryPages": 37,
-    "publicCanonicalRoutesNotInPrimaryNavigation": 22,
+    "publicCanonicalRoutesNotInPrimaryNavigation": 25,
     "externalDestinations": 4,
     "redirects": 34,
     "protectedRouteFamilies": 5,
-    "totalInventoriedRecords": 102
+    "totalInventoriedRecords": 105
   },
   "primaryNavigation": [
     {
@@ -794,6 +794,51 @@
       "navigationPosition": null,
       "visibleInPrimaryNavigation": false,
       "activeIdentity": "blog-el-peso-de-la-corona-ajedrez",
+      "owner": "public/sitemap.xml",
+      "target": "_self",
+      "rel": null,
+      "status": "public"
+    },
+    {
+      "id": "blog-free-chess-analysis-tools-beginners",
+      "label": "Free Chess Analysis Tools Beginners",
+      "canonicalPath": "/blog/free-chess-analysis-tools-beginners",
+      "absoluteUrl": "https://www.caissa-chess.org/blog/free-chess-analysis-tools-beginners",
+      "type": "internal-page",
+      "group": null,
+      "navigationPosition": null,
+      "visibleInPrimaryNavigation": false,
+      "activeIdentity": "blog-free-chess-analysis-tools-beginners",
+      "owner": "public/sitemap.xml",
+      "target": "_self",
+      "rel": null,
+      "status": "public"
+    },
+    {
+      "id": "blog-polyglot-bin-weights-validation",
+      "label": "Polyglot Bin Weights Validation",
+      "canonicalPath": "/blog/polyglot-bin-weights-validation",
+      "absoluteUrl": "https://www.caissa-chess.org/blog/polyglot-bin-weights-validation",
+      "type": "internal-page",
+      "group": null,
+      "navigationPosition": null,
+      "visibleInPrimaryNavigation": false,
+      "activeIdentity": "blog-polyglot-bin-weights-validation",
+      "owner": "public/sitemap.xml",
+      "target": "_self",
+      "rel": null,
+      "status": "public"
+    },
+    {
+      "id": "blog-stockfish-cutechess-polyglot-book",
+      "label": "Stockfish Cutechess Polyglot Book",
+      "canonicalPath": "/blog/stockfish-cutechess-polyglot-book",
+      "absoluteUrl": "https://www.caissa-chess.org/blog/stockfish-cutechess-polyglot-book",
+      "type": "internal-page",
+      "group": null,
+      "navigationPosition": null,
+      "visibleInPrimaryNavigation": false,
+      "activeIdentity": "blog-stockfish-cutechess-polyglot-book",
       "owner": "public/sitemap.xml",
       "target": "_self",
       "rel": null,

@@ -18,11 +18,11 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 
 - Primary navigation entries: 41
 - Internal primary pages: 37
-- Public canonical routes not in primary navigation: 22
+- Public canonical routes not in primary navigation: 25
 - External destinations: 4
 - Redirects: 34
 - Protected route families: 5
-- Total inventoried records: 102
+- Total inventoried records: 105
 
 ## Primary navigation
 
@@ -82,6 +82,9 @@ This document and [the machine-readable inventory](../../config/caissa-public-ro
 | Caissa Polyglot Book Creator V031 | /blog/caissa-polyglot-book-creator-v031 | public/sitemap.xml | public |
 | Caissa Scanner Image To Chess Analysis | /blog/caissa-scanner-image-to-chess-analysis | public/sitemap.xml | public |
 | El Peso De La Corona Ajedrez | /blog/el-peso-de-la-corona-ajedrez | public/sitemap.xml | public |
+| Free Chess Analysis Tools Beginners | /blog/free-chess-analysis-tools-beginners | public/sitemap.xml | public |
+| Polyglot Bin Weights Validation | /blog/polyglot-bin-weights-validation | public/sitemap.xml | public |
+| Stockfish Cutechess Polyglot Book | /blog/stockfish-cutechess-polyglot-book | public/sitemap.xml | public |
 | What Is A Polyglot Opening Book | /blog/what-is-a-polyglot-opening-book | public/sitemap.xml | public |
 | Who Is Caissa Goddess Of Chess | /blog/who-is-caissa-goddess-of-chess | public/sitemap.xml | public |
 | Yahoo Chess Spirit Caissa Classic | /blog/yahoo-chess-spirit-caissa-classic | public/sitemap.xml | public |
