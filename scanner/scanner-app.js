@@ -168,6 +168,9 @@
   let viewFocusSequence = 0;
   let recognitionRuntime = null;
   let publicClient = null;
+  let resultsAvailable = false;
+  let photosAvailable = false;
+  const canContribute = () => resultsAvailable || photosAvailable;
   let publicRecognition = null;
   let publicFailureContext = null;
   let publicFailureError = null;
@@ -185,7 +188,7 @@
   let publicRecognitionController = null;
 
   async function loadPublicClient() {
-    publicClient ||= await import('/scanner/public/scanner-public-client.js?v=1.0.2');
+    publicClient ||= await import('/scanner/public/scanner-public-client.js?v=1.0.3');
     return publicClient;
   }
 
@@ -742,8 +745,8 @@
     restoredFeedbackDraft = true;
     pendingFeedbackOwnerUserId = auth?.isSignedIn ? auth.userId : draft.ownerUserId;
     feedbackNeedsReauthentication = auth?.isSignedIn !== true;
-    els.shareCorrection.checked = draft.shareResults;
-    els.shareImage.checked = draft.shareImage;
+    els.shareCorrection.checked = resultsAvailable && draft.shareResults;
+    els.shareImage.checked = photosAvailable && draft.shareImage;
     els.sourceImageRights.checked = false;
     els.feedbackStatus.textContent = draft.shareImage
       ? 'Your position and choices were restored. Reselect the original photo, review the choices, and confirm again.'
@@ -777,6 +780,7 @@
   }
 
   function openFeedback(type = 'AUTO', trigger = document.activeElement, { continueToAnalysis = false } = {}) {
+    if (!canContribute()) return;
     if (type === 'SCAN_FAILURE' ? !publicFailureContext : !publicRecognition?.snapshot) {
       toast('There is no scan available to share.');
       return;
@@ -800,12 +804,15 @@
       : type === 'SCAN_FAILURE'
         ? 'Share this failed attempt for private owner review. The image remains optional.'
         : 'Did we recognize your chess position correctly? You can optionally share the recognition results and any corrections to help us improve future scans. Sharing your original photo is a separate choice.';
+    if (!resultsAvailable) els.feedbackDescription.textContent = 'You can share the original photo for private review. Your recognition results will not be saved.';
+    else if (!photosAvailable) els.feedbackDescription.textContent = 'You can share results and corrections for private review. Photo sharing is unavailable.';
     openSheet(els.feedbackSheet, trigger);
     updateFeedbackEligibility();
   }
 
   async function sendPublicFeedback() {
-    if (!pendingFeedbackType || feedbackSubmissionPending) return;
+    if (!pendingFeedbackType || feedbackSubmissionPending || !canContribute()) return;
+    if ((els.shareCorrection.checked && !resultsAvailable) || (els.shareImage.checked && !photosAvailable)) return;
     const shareResults = els.shareCorrection.checked;
     const shareImage = els.shareImage.checked;
     if (!shareResults && !shareImage) {
@@ -1061,7 +1068,7 @@
       selectedCaptureType = source;
       publicFailureContext = failureContext;
       publicFailureError = error;
-      els.reportFailure.hidden = !failureContext;
+      els.reportFailure.hidden = !failureContext || !canContribute();
       const message = client.publicErrorMessage(error);
       els.publicServiceStatus.textContent = message;
       toast(message);
@@ -1144,7 +1151,7 @@
     if (!confirmed) return;
     selectedSquare = null;
     els.confirmed.textContent = confirmed.fen;
-    const requiresConsentStep = Boolean(publicRecognition?.snapshot);
+    const requiresConsentStep = canContribute() && Boolean(publicRecognition?.snapshot);
     els.handoff.hidden = requiresConsentStep;
     els.confirmBar.hidden = true;
     els.recognitionSummary.hidden = true;
@@ -1307,7 +1314,7 @@
       const confirmed = state.confirm(result.fen);
       if (!confirmed) return;
       els.confirmed.textContent = confirmed.fen;
-      const requiresConsentStep = recognitionReview && Boolean(publicRecognition?.snapshot);
+      const requiresConsentStep = canContribute() && recognitionReview && Boolean(publicRecognition?.snapshot);
       els.handoff.hidden = requiresConsentStep;
       els.confirmBar.hidden = true;
       els.recognitionSummary.hidden = true;
@@ -1808,7 +1815,6 @@
 
   updateAuthMenu();
   resetAll(true);
-  restoreFeedbackHandoff();
   $('copyScannerUrlBtn')?.addEventListener('click', async () => {
     const value = $('scannerCanonicalUrl').value;
     if (!value) return;
@@ -1822,6 +1828,17 @@
     }
   });
   loadPublicClient().then(client => client.publicStatus()).then(status => {
+    if (status.known && status.available === true) {
+      resultsAvailable = status.resultsSharingAvailable === true;
+      photosAvailable = status.imageSharingAvailable === true;
+      els.shareImage.disabled = !photosAvailable;
+      els.shareImage.closest('label').hidden = !photosAvailable;
+      els.shareCorrection.disabled = !resultsAvailable;
+      els.shareCorrection.closest('label').hidden = !resultsAvailable;
+      els.helpImprove.hidden = !canContribute();
+      els.localizationWrong.hidden = !resultsAvailable;
+      if (canContribute()) restoreFeedbackHandoff();
+    }
     if (!status.known || status.available) return;
     els.homeScan.disabled = true;
     els.publicServiceStatus.textContent = 'Scanner is temporarily paused. The mobile guide remains available while service is restored.';

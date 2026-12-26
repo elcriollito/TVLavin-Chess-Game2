@@ -1,11 +1,29 @@
+import { getSupabaseServerKey, getSupabaseUrl } from './supabase.js';
+
+const stagingUrl = 'https://aqizagaskicotorfpwfn.supabase.co';
+const isolatedUrl = 'https://imtwlzicxaaqjyvrkdsv.supabase.co';
+const testIssuer = 'https://cheerful-mantis-9523.clerk.accounts.dev';
+
 export function insightsConfiguration(env = process.env) {
+    const url = getSupabaseUrl(env);
+    const requestedLab = env.CAISSA_INSIGHTS_QA === 'isolated';
     const preview = env.VERCEL_ENV === 'preview';
-    const url = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || '';
-    let staging = false;
-    try { staging = new URL(url).hostname === 'aqizagaskicotorfpwfn.supabase.co'; } catch { /* Missing configuration. */ }
+    const staging = url === stagingUrl;
+    let serverKey = false;
+    try { serverKey = Boolean(getSupabaseServerKey(env)); } catch { /* Wrong key class. */ }
+
+    // Isolated test credentials must never enable writes to another project.
+    // Some private Preview projects do not expose automatic system variables.
+    const isolated = requestedLab && (!env.VERCEL_ENV || preview)
+        && url === isolatedUrl && env.CAISSA_CLERK_ISSUER?.replace(/\/+$/, '') === testIssuer
+        && String(env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || '').startsWith('pk_test_')
+        && Boolean(env.CLERK_JWT_KEY);
+    // Keep the existing legacy-key requirement for non-Preview environments.
+    const allowed = requestedLab || url === isolatedUrl ? isolated
+        : preview ? staging : Boolean(env.SUPABASE_SERVICE_ROLE_KEY);
     return {
         authConfigured: Boolean(env.CLERK_JWT_KEY || env.CLERK_SECRET_KEY),
-        storageConfigured: Boolean(url && env.SUPABASE_SERVICE_ROLE_KEY && (!preview || staging)),
-        previewUsesStaging: preview ? staging : null
+        storageConfigured: Boolean(url && serverKey && allowed),
+        previewUsesStaging: preview || requestedLab ? staging : null
     };
 }

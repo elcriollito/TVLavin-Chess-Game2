@@ -31,6 +31,8 @@ function response() {
 function configuredEnvironment() {
   return {
     CAISSA_SCANNER_PUBLIC_STAGE: 'public-beta',
+    NODE_ENV: 'test', CAISSA_SCANNER_GOVERNANCE_EXPORT: 'enabled',
+    CAISSA_SCANNER_RESULTS_ENABLED: 'enabled', CAISSA_SCANNER_PHOTOS_ENABLED: 'enabled',
     CAISSA_SCANNER_IMAGE_GRANT_TTL_SECONDS: '900',
     CAISSA_SCANNER_IMAGE_USER_MAX_ACTIVE_UPLOADS: '3',
     CAISSA_SCANNER_IMAGE_USER_MAX_BYTES: '24000000',
@@ -176,7 +178,7 @@ test('database quota codes remain sanitized and actionable instead of collapsing
   assert.match(publicErrorMessage({ code: 'IMAGE_USER_COUNT_QUOTA_EXCEEDED' }), /upload is still in progress/i);
 });
 
-test('expired in-flight uploads are cleanup candidates while completed photo-only evidence is retained', () => {
+test('expired in-flight uploads require reconciliation while completed photo-only evidence is retained', () => {
   const plan = planScannerImageLifecycle({
     now: '2026-10-28T03:00:00Z',
     orphanGraceMs: 60_000,
@@ -189,7 +191,7 @@ test('expired in-flight uploads are cleanup candidates while completed photo-onl
     feedbackIds: []
   });
   assert.deepEqual(plan.candidates, [{
-    action: 'delete-expired-upload',
+    action: 'hold-uncertain-write',
     uploadId: UPLOAD_ID,
     objectKey: 'partial',
     reason: 'upload-completion-not-recorded'
@@ -261,7 +263,10 @@ test('physical iPhone black-bottom feedback is revalidated against the canonical
   await service.feedback({
     method: 'POST',
     headers: requestHeaders,
-    body: { feedback, imageUploadId: UPLOAD_ID }
+    body: {
+    resultsConsentVersion: 'caissa-scanner-results-consent/1',
+    consentSource: 'scanner-review-consent-panel', resultsPurpose: 'scanner-recognition-improvement-review',
+    feedback, imageUploadId: UPLOAD_ID }
   }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(persisted.feedback.originalFEN, CANONICAL_BLACK_BOTTOM_FEN);

@@ -26,6 +26,38 @@
   <script src="/js/caissa-standalone-sidebar.js?v=1.2.0" defer></script>
 <script src="/js/external-fair-play-gate.js?v=1.0.0"></script>
 <script type="module" src="/js/tablebase/page.js?v=0.3.0"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "CAISSA Endgame Tablebase",
+      "url": "https://www.caissa-chess.org/endgame-tablebase",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Web browser",
+      "description": "Analyze chess endgames with Syzygy tablebases, inspect winning, drawing, and losing moves, and explore exact play for positions with seven pieces or fewer."
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "CAISSA Chess",
+          "item": "https://www.caissa-chess.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "CAISSA Endgame Tablebase",
+          "item": "https://www.caissa-chess.org/endgame-tablebase"
+        }
+      ]
+    }
+  ]
+}
+  </script>
 </head>
 <body class="tablebase-page">
   <a class="skip-link" href="#tablebase-board">Skip to board</a>
@@ -49,7 +81,19 @@
           </div>
           <nav class="tb-replay" aria-label="Line navigation"><button id="line-first" type="button" aria-label="First position" title="First position">⏮</button><button id="line-prev" type="button" aria-label="Previous position" title="Previous position">‹</button><button id="line-play" type="button" aria-label="Replay line" title="Replay line">▶</button><button id="line-next" type="button" aria-label="Next position" title="Next position">›</button><button id="line-last" type="button" aria-label="Last position" title="Last position">⏭</button></nav>
         </section>
-        <p class="tb-credit">Tablebase data provided by <a href="https://lichess.org/api#tag/Tablebase" target="_blank" rel="noopener noreferrer">Lichess</a> using Syzygy. A result may be unavailable when the service is busy.</p>
+        <div class="tb-credit"><details class="practice-guide">
+          <summary>How do I read a Syzygy tablebase result?</summary>
+          <p>Enter a FEN or arrange a legal position with seven pieces or fewer, counting both kings. Check the player to move. A tablebase tells you the result with best play for a supported position. Before trying to shorten a win, check which moves keep it winning.</p>
+          <p>Try White king on e6, white pawn on e5 and Black king on e8. The FEN is 4k3/8/4K3/4P3/8/8/8/8 w - - 0 1. Predict where the white king should go to clear the path for the pawn. Compare the legal moves, then change the side to move and examine the opposition again.</p>
+          <h3>How do I win a Lucena position?</h3>
+          <p>Start with a central pawn on the seventh rank, its king on the promotion square and the defending king cut off. Try lifting the attacking rook to the fourth rank. When the king steps out under checks, look for the moment the rook can interpose and shelter it. Compare the result before and after each check.</p>
+          <h3>How can the weaker side draw with the Philidor defense?</h3>
+          <p>Keep the defending king in front of the pawn. While the pawn is still on its fifth rank, use the defending rook on the defender’s third rank to keep the attacking king out. Once the pawn advances to the sixth rank, try checking from behind. Use the tablebase to test what happens if you leave the third rank too soon.</p>
+          <p>Next try king and rook against a lone king. Practice using the rook to cut off a rank before bringing your king closer. Watch for stalemate when the defending king reaches a corner. A move that leaves the other side without a legal move only wins if the king is in check.</p>
+          <p>For a seven-piece exercise, use two kings, two rooks and three pawns. Remove one pawn at a time to isolate which passed pawn changes the result. Compare a rook trade with keeping both rooks on the board. A winning pawn ending may be easier to play than a faster rook ending.</p>
+          <p>WDL describes win, draw or loss. DTZ measures distance in plies to a move that resets the fifty-move counter, such as a capture or pawn move, with special conventions for mate and rule-dependent results. One ply is one turn by one player. Check the halfmove clock before applying the result to an actual game.</p>
+        </details>
+        <p>Tablebase data provided by <a href="https://lichess.org/api#tag/Tablebase" target="_blank" rel="noopener noreferrer">Lichess</a> using Syzygy. A result may be unavailable when the service is busy.</p></div>
       </main>
     </div>
   </div>

@@ -9,6 +9,7 @@ document.getElementById('run').addEventListener('click', async () => {
         const passed = report.analysisStatus === 'complete' && report.aggregate.coverage.evaluated === 2
             && report.aggregate.wld.losses === 1 && report.aggregate.wld.wins === 0
             && report.searchedPositions === 5 && report.engine?.identityValidated === true
+            && report.engine.providerId === 'stockfish-19-lite' && report.engine.reportedUciName === 'Stockfish 19 Lite WASM'
             && report.analyses[0].evaluations.every(e => e.status === 'complete' && e.depth >= 12);
         result.textContent = JSON.stringify({ passed, coverage: report.aggregate.coverage, wld: report.aggregate.wld,
             searchedPositions: report.searchedPositions, analysisStatus: report.analysisStatus, engine: report.engine,

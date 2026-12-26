@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { scannerBoardImage } from './fixtures/scanner-board-image.js';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/scanner/public/status', route => route.fulfill({
+    json: { available: true, resultsSharingAvailable: true, imageSharingAvailable: true }
+  }));
+});
+
 test.use({ viewport: { width: 390, height: 844 } });
 
 test('Scanner image sharing requires a distinct source-rights attestation', async ({ page }) => {

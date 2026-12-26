@@ -44,6 +44,7 @@
     let _lastSyncUserId = null;
     let _lastSyncFailedAt = 0;
     let _syncWarningShown = false;
+    let walletRevision = 0;
 
     // ========================================
     // BACKEND API HELPERS
@@ -119,9 +120,12 @@
     async function _fetchWallet() {
         const auth = window.CAISSA_AUTH || {};
         if (!auth.isSignedIn || !auth.userId) return;
+        const owner = auth.userId, revision = walletRevision;
+        const current = () => revision === walletRevision &&
+            window.CAISSA_AUTH?.isSignedIn && window.CAISSA_AUTH.userId === owner;
 
         const headers = await _getAuthHeaders();
-        if (!headers) return;
+        if (!headers || !current()) return;
 
         try {
             const resp = await fetch('/api/wallet', {
@@ -131,6 +135,7 @@
 
             if (resp.ok) {
                 const data = await resp.json();
+                if (!current()) return;
                 _backendAvailable = true;
 
                 // Update local cache
@@ -379,8 +384,48 @@
         },
 
         /**
-         * Force refresh wallet from backend
+         * Wait for the owner-bound receipt before notifying the wallet UI.
          */
+        async consumeInsightOperation(owner, operationId) {
+            const current = () => owner && window.CAISSA_AUTH?.isSignedIn &&
+                window.CAISSA_AUTH.userId === owner;
+            if (!current()) return false;
+            const headers = await _getAuthHeaders();
+            if (!headers || !current()) return false;
+            const response = await fetch('/api/credits/consume', {
+                method: 'POST', headers,
+                // A rolled-back handler must reject this request before charging.
+                body: JSON.stringify({ feature: 'insight_v2', operationId })
+            });
+            if (!current()) return false;
+            if (response.status === 402) {
+                const { credits } = await response.json();
+                if (!current()) return false;
+                if (!Number.isSafeInteger(credits) || credits < 0 || credits >= FEATURE_RULES.insight.cost) {
+                    throw new Error('INSIGHT_DEBIT_UNCONFIRMED');
+                }
+                walletRevision++;
+                _updateWallet({ credits });
+                // The cached membership or balance may still be stale in this tab.
+                if (current()) window.dispatchEvent(new CustomEvent('caissa-feature-locked', {
+                    detail: { feature: 'insight', locked: true, action: 'buy_credits',
+                        reason: 'Insufficient credits',
+                        message: `CAISSA Insight requires ${FEATURE_RULES.insight.cost} credits. You have ${credits}.` }
+                }));
+                return false;
+            }
+            if (!response.ok) throw new Error('INSIGHT_DEBIT_UNCONFIRMED');
+            const result = await response.json();
+            if (!current()) return false;
+            if (result.success !== true || result.operationId !== operationId ||
+                !Number.isSafeInteger(result.credits) || result.credits < 0) {
+                throw new Error('INSIGHT_DEBIT_UNCONFIRMED');
+            }
+            walletRevision++;
+            _updateWallet({ credits: result.credits });
+            return true;
+        },
+
         refreshWallet: function() {
             return _fetchWallet();
         },
@@ -449,6 +494,8 @@
          * Returns false if insufficient credits.
          */
         consumeCredits: function(featureName) {
+            // Insights requires an acknowledged owner-bound operation.
+            if (featureName === 'insight') return false;
             const rule = FEATURE_RULES[featureName];
             if (!rule || rule.type !== 'credits') return true; // not a credit feature
 
@@ -585,6 +632,7 @@
     // ========================================
 
     window.addEventListener('caissa-auth-change', async function(e) {
+        walletRevision++;
         if (e.detail && e.detail.isSignedIn && e.detail.userId) {
             // Ensure local wallet exists
             getWallet();

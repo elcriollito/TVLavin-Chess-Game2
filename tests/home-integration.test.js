@@ -93,7 +93,9 @@ test('All tools is sourced from the existing primary navigation contract', () =>
   const owned = new Set(vercel.rewrites.map(rule => rule.source));
   const shellRoutes = new Set(['/fics', '/analyze', '/spectator-tv', '/arena', '/cheater-insight', '/history', '/dos-chess', '/academy']);
 
-  assert.equal(internal.length, 33);
+  assert.equal(internal.length, 34);
+  assert.equal(new Set(internal.map(item => item.route)).size, internal.length);
+  assert.ok(internal.some(item => item.route === "/tools/polyglot-reader"));
   assert.equal(navigation.inventory.primary.filter(item => item.route === '/online').length, 1);
   assert.equal(navigation.inventory.primary.filter(item => item.route === '/scanner').length, 1);
   const scanner = navigation.inventory.primary.find(item => item.id === 'scanner');

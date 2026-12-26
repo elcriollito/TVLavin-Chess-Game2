@@ -5,6 +5,12 @@ import {
   scannerPlainImage
 } from './fixtures/scanner-board-image.js';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/scanner/public/status', route => route.fulfill({
+    json: { available: true, resultsSharingAvailable: true, imageSharingAvailable: true }
+  }));
+});
+
 async function openScanner(page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/scanner/index.html');

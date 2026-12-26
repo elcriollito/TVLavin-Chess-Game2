@@ -160,6 +160,12 @@ En lugar de mostrar el workspace moderno V2 se abría la estructura visual hered
 
 **Limitación UX conocida:** BFCache puede restaurar el postgame anterior al pulsar Back; una recarga fresca sin BFCache vuelve al modo correcto pero con configuración limpia e inactiva. No prometer restauración exacta universal del estado final sin un trabajo independiente.
 
+### Contrato de regresión de #175 sobre `0dccf5b6` · 2026-12-24
+
+`/play/games?simplified=1` sirve el mismo documento oficial de Play. La regresión móvil verifica una navegación de documento, un único registro de sesión, el mate y la posición completa en V2. Comprueba la terminación del worker de Play y un único propietario en Analyzer. Mentor se prueba con su acción nativa antes de salir. Atrás restaura el resultado si se recupera el documento de Play. En un documento nuevo, Play arranca inactivo. Adelante debe volver a cargar el mismo resultado en ambos casos.
+
+El identificador opaco se emite una vez por salida. `AnalyzeSection` usa `resolve`, que permite volver en la misma pestaña mientras siga vigente el registro (30 minutos). No se destruye en la primera lectura. Una pestaña independiente sin copia de la sesión no debe obtener el registro a partir de la URL. El smoke no cambia el transporte, los motores ni la navegación. La recuperación conserva el documento canónico y el despliegue anterior aprobado. Esta revisión no publica cambios.
+
 ## 5. Mapa de archivos — qué tocar y qué proteger
 
 ### Analyzer moderno: proteger

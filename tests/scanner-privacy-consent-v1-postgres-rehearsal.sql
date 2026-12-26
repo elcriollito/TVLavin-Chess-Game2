@@ -30,6 +30,14 @@ begin
     raise exception 'SCAN_SUBMISSION_ASSERTION_FAILED';
   end if;
 
+  begin
+    perform public.submit_scanner_public_scan('32222222-2222-4222-8222-222222222222',
+      s.snapshot, s.snapshot_hash) from public.scanner_public_scans s
+      where s.scan_id='33333333-3333-4333-8333-333333333333';
+    raise exception 'CROSS_ACCOUNT_SNAPSHOT_ACCEPTED';
+  exception when others then
+    if sqlerrm <> 'SCAN_OWNER_OR_HASH_INVALID' then raise; end if;
+  end;
   -- Photo-only consent: no feedback ID is needed and no feedback row is made.
   select * into photo_reservation from public.reserve_scanner_public_image_upload_v03(
     '31111111-1111-4111-8111-111111111111',
@@ -47,6 +55,12 @@ begin
     raise exception 'PHOTO_ONLY_RESERVATION_ASSERTION_FAILED';
   end if;
 
+  begin
+    perform public.claim_scanner_public_image_upload(null,photo_reservation.upload_id,repeat('A',64),2048,'image/jpeg');
+    raise exception 'NULL_CLAIM_ACCEPTED';
+  exception when others then
+    if sqlerrm <> 'IMAGE_UPLOAD_GRANT_MISMATCH' then raise; end if;
+  end;
   select * into photo_claim from public.claim_scanner_public_image_upload(
     '31111111-1111-4111-8111-111111111111',
     photo_reservation.upload_id, repeat('A', 64), 2048, 'image/jpeg'
@@ -151,6 +165,27 @@ begin
       'localizationVersion', 'caissa-scanner-board-localizer/4'
     )
   );
+  begin
+    perform public.submit_scanner_public_feedback_v03(
+      '32222222-2222-4222-8222-222222222222',feedback,repeat('C',64),null,
+      repeat('D',64),'caissa-scanner-results-consent/1','scanner-review-consent-panel');
+    raise exception 'CROSS_ACCOUNT_FEEDBACK_ACCEPTED';
+  exception when others then
+    if sqlerrm <> 'SCAN_OWNER_OR_HASH_INVALID' then raise; end if;
+  end;
+  begin
+    perform public.submit_scanner_public_contribution_v1(s.submitted_by,
+      feedback || jsonb_build_object('scanId','aaaaaaaa-1111-4111-8111-111111111111'),
+      repeat('C',64), null, repeat('D',64),null,'scanner-review-consent-panel',
+      s.snapshot || jsonb_build_object('scanId','aaaaaaaa-1111-4111-8111-111111111111'),
+      repeat('F',64),'{"localizationVersion":"caissa-scanner-board-localizer/4"}') from public.scanner_public_scans s
+      where s.scan_id='33333333-3333-4333-8333-333333333333';
+    raise exception 'NULL_CONSENT_ACCEPTED';
+  exception when others then
+    if sqlerrm <> 'RESULTS_CONSENT_REQUIRED' then raise; end if;
+  end;
+  if exists(select from public.scanner_public_scans where scan_id='aaaaaaaa-1111-4111-8111-111111111111')
+    then raise exception 'ORPHAN_RESULT'; end if;
   select * into results_submission from public.submit_scanner_public_feedback_v03(
     '31111111-1111-4111-8111-111111111111', feedback, repeat('C', 64), null,
     repeat('D', 64), 'caissa-scanner-results-consent/1', 'scanner-review-consent-panel'
@@ -158,6 +193,16 @@ begin
   if not results_submission.accepted or results_submission.duplicate then
     raise exception 'RESULTS_ONLY_SUBMISSION_ASSERTION_FAILED';
   end if;
+  begin
+    perform public.reserve_scanner_public_image_upload_v04(
+      '31111111-1111-4111-8111-111111111111',gen_random_uuid(),gen_random_uuid(),
+      '35555555-5555-4555-8555-555555555555','scanner-photo-improvement-review',
+      'caissa-scanner-image-review-consent/1','scanner-review-consent-panel',
+      'I_HAVE_RIGHTS_TO_SHARE_FOR_PRIVATE_REVIEW',repeat('A',64),2048,'image/jpeg',900,4,12000000,24000000);
+    raise exception 'RESULTS_ID_REUSED';
+  exception when others then
+    if sqlerrm <> 'IMAGE_UPLOAD_IMMUTABLE_CONFLICT' then raise; end if;
+  end;
   if (select count(*) from public.scanner_public_consent_records
       where permission = 'recognition-results'
         and feedback_id = '35555555-5555-4555-8555-555555555555') <> 1 then
@@ -251,6 +296,15 @@ begin
         where scan_id = '36666666-6666-4666-8666-666666666666') <> 2 then
     raise exception 'RETRY_IDEMPOTENCY_ASSERTION_FAILED';
   end if;
+  select * into reservation from public.reserve_scanner_public_image_upload_v04(
+    '32222222-2222-4222-8222-222222222222',gen_random_uuid(),
+    '36666666-6666-4666-8666-666666666666','38888888-8888-4888-8888-888888888888',
+    'scanner-photo-improvement-review','caissa-scanner-image-review-consent/1',
+    'scanner-review-consent-panel','I_HAVE_RIGHTS_TO_SHARE_FOR_PRIVATE_REVIEW',
+    repeat('E',64),4096,'image/png',900,4,12000000,24000000);
+  if not reservation.duplicate or reservation.expires_at is not null
+     or reservation.upload_id<>'37777777-7777-4777-8777-777777777777'
+     then raise exception 'BOUND_RECEIPT_MISSING'; end if;
 end $$;
 
 do $$
@@ -346,6 +400,16 @@ begin
       and status = 'revoked' and storage_reference is null)
     or exists (select 1 from public.scanner_public_consent_records where consent_id = results_id and withdrawn_at is not null)
     then raise exception 'WITHDRAWAL_HOLD'; end if;
+  begin
+    perform public.record_scanner_feedback_review_event(raw_id,other_id,'CASE_OPENED');
+    raise exception 'WITHDRAWN_REVIEW_ACCEPTED';
+  exception when others then
+    if sqlerrm<>'SCANNER_REVIEW_HELD' then raise; end if;
+  end;
+  if has_table_privilege('service_role','public.scanner_public_feedback_raw','select,insert')
+     or has_table_privilege('service_role','public.scanner_public_consent_records','insert,update,delete')
+     or has_table_privilege('service_role','public.scanner_public_image_upload_grants','insert,update,delete')
+     then raise exception 'DIRECT_ACCESS'; end if;
   if public.withdraw_scanner_consent(owner_id,results_id,'account-request-verified') <> 'HOLD_RESULTS'
     then raise exception 'RESULTS_HOLD'; end if;
 end $$;

@@ -50,14 +50,6 @@ function mapRaw(row) {
 
 export function createScannerPublicSupabaseStore(client = getSupabase()) {
   return Object.freeze({
-    async putScan({ userId, snapshot, snapshotHash, metadata }) {
-      return checked(await client.rpc('submit_scanner_public_scan', {
-        p_user_id: userId || null,
-        p_snapshot: snapshot,
-        p_snapshot_hash: snapshotHash,
-        p_metadata: metadata
-      }), 'SCANNER_PUBLIC_SCAN');
-    },
     async getScan(scanId) {
       return checked(await client.from('scanner_public_scans')
         .select('scan_id,submitted_by,snapshot,snapshot_hash')
@@ -69,10 +61,14 @@ export function createScannerPublicSupabaseStore(client = getSupabase()) {
       payloadHash,
       imageUploadId,
       evidenceFingerprint,
+      snapshot, snapshotHash, metadata,
       resultsConsentVersion,
       consentSource
     }) {
-      return checked(await client.rpc('submit_scanner_public_feedback_v03', {
+      return checked(await client.rpc('submit_scanner_public_contribution_v1', {
+        p_snapshot: snapshot || null,
+        p_snapshot_hash: snapshotHash || null,
+        p_metadata: metadata || {},
         p_user_id: userId,
         p_feedback: feedback,
         p_payload_hash: payloadHash,
@@ -118,6 +114,12 @@ export function createScannerPublicSupabaseStore(client = getSupabase()) {
       });
       if (result.error && String(result.error.statusCode) !== '409') {
         throw new Error(`SCANNER_PUBLIC_IMAGE_${result.error.statusCode || 'ERROR'}`);
+      }
+      if (result.error) {
+        // A previous write may have succeeded before its acknowledgement was lost.
+        const prior = await client.storage.from('scanner-public-feedback-images').download(objectKey);
+        if (prior.error || prior.data?.size !== bytes.length || prior.data.type !== contentType
+          || !bytes.equals(Buffer.from(await prior.data.arrayBuffer()))) throw new Error('IMAGE_STORAGE_MISMATCH');
       }
       return `supabase://scanner-public-feedback-images/${objectKey}`;
     },
@@ -177,11 +179,16 @@ export function createScannerPublicSupabaseStore(client = getSupabase()) {
     async signedImage(reference, expiresIn = 60, feedbackId) {
       const match = String(reference || '').match(/^supabase:\/\/scanner-public-feedback-images\/(.+)$/);
       if (!match) throw new Error('IMAGE_REFERENCE_INVALID');
-      const active = checked(await client.from('scanner_reviewable_feedback').select('feedback_id')
+      if (!Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > 60) throw new Error('IMAGE_EXPIRY_INVALID');
+      async function verifyActive() {
+        const active = checked(await client.from('scanner_reviewable_feedback').select('feedback_id')
         .eq('feedback_id', feedbackId).eq('image_storage_reference', reference).maybeSingle(), 'SCANNER_PUBLIC_REVIEW_READ');
-      if (!active || !feedbackId || active.feedback_id !== feedbackId) throw new Error('IMAGE_CONSENT_INACTIVE');
+        if (!active || !feedbackId || active.feedback_id !== feedbackId) throw new Error('IMAGE_CONSENT_INACTIVE');
+      }
+      await verifyActive();
       const result = await client.storage.from('scanner-public-feedback-images').createSignedUrl(match[1], expiresIn);
       if (result.error) throw new Error('SCANNER_PUBLIC_IMAGE_ACCESS');
+      await verifyActive();
       return { signedUrl: result.data.signedUrl, expiresIn };
     }
   });

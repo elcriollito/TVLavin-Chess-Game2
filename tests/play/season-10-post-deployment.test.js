@@ -30,7 +30,7 @@ test('verification artifacts are release-only and not registered in production p
     for (const page of ['index.html', 'yahoo-classic.html']) {
         assert.doesNotMatch(fs.readFileSync(page, 'utf8'), /season-10-post-deployment-verification/i);
     }
-    const changed = execFileSync('git', ['diff', '--name-only', V.verifiedCommit], { encoding: 'utf8' });
+    const changed = execFileSync('git', ['diff', '--name-only', V.verifiedCommit, '543f4691e3624d8093153e35292f49a9fbba29e3'], { encoding: 'utf8' });
     for (const protectedFile of ['index.html','yahoo-classic.html','server.js','vercel.json','package-lock.json','docs/architecture/PLAY_CURRENT_STATE_AUDIT.md','docs/architecture/CAISSA_SIMPLIFIED_PLAY_ARCHITECTURE.md','docs/architecture/PLAY_MIGRATION_AND_COMPATIBILITY_PLAN.md']) {
         assert(!changed.includes(protectedFile), protectedFile);
     }

@@ -44,6 +44,7 @@ export async function streamAccountExport({
     userId,
     bindingId,
     now = () => new Date(),
+    scannerGovernance = process.env.CAISSA_SCANNER_GOVERNANCE_EXPORT === 'enabled',
     workLimits = DEFAULT_EXPORT_WORK_LIMITS
 }) {
     if (!db || typeof db.rpc !== 'function' || typeof res.write !== 'function') {
@@ -103,10 +104,12 @@ export async function streamAccountExport({
         await writeList('scannerPublicCertifications');
         await write(',"reviewEvents":');
         await writeList('scannerPublicReviewEvents');
-        await write(',"imageGrants":');
-        await writeList('scannerImageGrants');
-        await write(',"consentRecords":');
-        await writeList('scannerConsentRecords');
+        if (scannerGovernance) {
+            await write(',"imageGrants":');
+            await writeList('scannerImageGrants');
+            await write(',"consentRecords":');
+            await writeList('scannerConsentRecords');
+        }
         await write('},"mentor":{"results":');
         await writeList('mentorResults');
         await write('},"betaActivity":');

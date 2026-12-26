@@ -85,7 +85,7 @@ test('export preserves the v1 contract while every database response stays bound
     const observed = { bytes: 0, writes: 0, headers: {}, ended: false, chunks: [] };
     const res = response(observed);
 
-    await streamAccountExport({ res, db, userId: owner, bindingId: binding, now: () => generatedAt });
+    await streamAccountExport({ scannerGovernance: true, res, db, userId: owner, bindingId: binding, now: () => generatedAt });
 
     const serialized = observed.chunks.join('');
     const payload = JSON.parse(serialized);
@@ -228,6 +228,8 @@ test('export honors response backpressure without duplicating a page', async () 
     await streamAccountExport({ res, db, userId: owner, bindingId: binding, now: () => generatedAt });
     assert.equal(JSON.parse(observed.chunks.join('')).account.id, owner);
     assert.equal(observed.drains, 1);
+    assert.equal('imageGrants' in JSON.parse(observed.chunks.join('')).scanner, false);
+    assert.equal('consentRecords' in JSON.parse(observed.chunks.join('')).scanner, false);
 });
 
 function response(observed, { backpressureOnce = false } = {}) {

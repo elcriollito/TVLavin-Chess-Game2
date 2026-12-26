@@ -212,3 +212,18 @@ test('concurrent first-use provisioning tolerates one unique conflict and verifi
     const service = createOnlineService({ db });
     assert.deepEqual(await service.ensureGuestIdentity(selected.clerk_id), selected);
 });
+
+test('Daily writes retry only the account barrier and never override a persistent hold', async () => {
+    const calls = [], waits = [];
+    const error = { code: '55000', message: 'CAISSA_ACCOUNT_WRITE_BLOCKED' };
+    const db = { async rpc(name, args) { calls.push({ name, args }); return { error }; } };
+    const service = createOnlineService({ db, sleep: async delay => waits.push(delay) });
+    const finish = () => service.finishDailyGame({ clerkId: 'user_a', gameId: 'g', eventId: 'same', reason: 'resignation' });
+    await assert.rejects(finish, { code: 'ONLINE_STORE_FAILED' });
+    assert.deepEqual(waits, [15,45,120]);
+    assert.equal(calls.length, 4);
+    assert.ok(calls.every(c => c.name === 'caissa_online_daily_finish_game' && c.args === calls[0].args));
+    error.message = 'other failure';
+    await assert.rejects(finish, { code: 'ONLINE_STORE_FAILED' });
+    assert.equal(calls.length, 5);
+});

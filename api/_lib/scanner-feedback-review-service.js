@@ -1,5 +1,5 @@
 import { createScannerFeedbackReviewAuthorizer } from './scanner-feedback-review-auth.js';
-import { publicHeaders, sameOrigin } from './scanner-public-policy.js';
+import { governanceEnabled, publicHeaders, sameOrigin } from './scanner-public-policy.js';
 import { createScannerPublicSupabaseStore } from './scanner-public-store.js';
 import {
   TARGET_CORPORA,
@@ -100,9 +100,11 @@ function assertDecisionMatchesEvidence(decision, record) {
   }
 }
 
-export function createScannerFeedbackReviewService({ store = null, authorize = null } = {}) {
+export function createScannerFeedbackReviewService({ store = null, authorize = null, env = process.env } = {}) {
   const data = () => store || createScannerPublicSupabaseStore();
-  const guard = authorize || createScannerFeedbackReviewAuthorizer();
+  const verify = authorize || createScannerFeedbackReviewAuthorizer({ env });
+  const guard = req => governanceEnabled(env, 'CAISSA_SCANNER_REVIEW_ENABLED')
+    ? verify(req) : { ok: false, status: 403, code: 'REVIEWER_ACCESS_DENIED' };
   return Object.freeze({
     async list(req, res) {
       if (req.method !== 'GET') return reply(res, 405, { error: 'METHOD_NOT_ALLOWED' });
@@ -135,6 +137,7 @@ export function createScannerFeedbackReviewService({ store = null, authorize = n
         const record = await data().getFeedback(decision.feedbackId);
         if (!record) throw new Error('FEEDBACK_NOT_FOUND');
         assertDecisionMatchesEvidence(decision, record);
+        if (decision.trainingEligible) throw new Error('SCANNER_TRAINING_DISABLED');
         const saved = await data().addCertification(decision);
         return reply(res, 201, { accepted: true, decision: saved });
       } catch (error) {

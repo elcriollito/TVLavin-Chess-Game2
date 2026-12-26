@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { scannerBoardImage } from './fixtures/scanner-board-image.js';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/scanner/public/status', route => route.fulfill({
+    json: { available: true, resultsSharingAvailable: true, imageSharingAvailable: true }
+  }));
+});
+
 const contributionEndpoints = [
   '/api/scanner/public/scan',
   '/api/scanner/public/feedback',
@@ -19,7 +25,7 @@ async function mockContributionEndpoints(page, requests) {
   });
   await page.route('**/api/scanner/public/image-consent', async (route) => {
     requests.push({ endpoint: 'image-consent', method: route.request().method(), body: route.request().postDataJSON(), authorization: route.request().headers().authorization });
-    await route.fulfill({ status: 201, json: { accepted: true, duplicate: false, expiresAt: '2026-10-28T02:00:00Z' } });
+    await route.fulfill({ status: 201, json: { accepted: true, duplicate: false, expiresAt: new Date(Date.now() + 900000).toISOString(), uploadId: route.request().postDataJSON().uploadId } });
   });
   await page.route('**/api/scanner/public/image', async (route) => {
     requests.push({ endpoint: 'image', method: route.request().method(), body: null, authorization: route.request().headers().authorization });
@@ -143,6 +149,12 @@ test.describe('Scanner Privacy Consent v1.0', () => {
     await expect(page.locator('#sourceImageRightsConsent')).not.toBeChecked();
     await expect(page.locator('#sourceImageRightsConsent')).toBeDisabled();
     await expect(page.locator('#feedbackImageReselectBtn')).toBeVisible();
+    await page.locator('#feedbackImageInput').setInputFiles({
+      name: 'different.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71, 1])
+    });
+    await expect(page.locator('#feedbackStatus')).toContainText('not the original photo');
+    await expect(page.locator('#sourceImageRightsConsent')).toBeDisabled();
+    expect(requests).toEqual([]);
     await page.locator('#feedbackImageInput').setInputFiles(scannerBoardImage);
     await expect(page.locator('#sourceImageRightsConsent')).toBeEnabled();
     await page.locator('#sourceImageRightsConsent').check();
@@ -254,7 +266,7 @@ test.describe('Scanner Privacy Consent v1.0', () => {
       if (attempts === 1) {
         await route.fulfill({ status: 429, json: { error: 'IMAGE_USER_COUNT_QUOTA_EXCEEDED' } });
       } else {
-        await route.fulfill({ status: 201, json: { accepted: true, duplicate: false, uploadId: route.request().postDataJSON().uploadId } });
+        await route.fulfill({ status: 201, json: { accepted: true, duplicate: false, expiresAt: new Date(Date.now() + 900000).toISOString(), uploadId: route.request().postDataJSON().uploadId } });
       }
     });
     await page.route('**/api/scanner/public/image', async (route) => {
@@ -288,7 +300,7 @@ test.describe('Scanner Privacy Consent v1.0', () => {
       reservedUploadId ||= body.uploadId;
       await route.fulfill({
         status: 201,
-        json: { accepted: true, duplicate: body.uploadId !== reservedUploadId, uploadId: reservedUploadId }
+        json: { accepted: true, duplicate: body.uploadId !== reservedUploadId, uploadId: reservedUploadId, expiresAt: new Date(Date.now() + 900000).toISOString() }
       });
     });
     await page.route('**/api/scanner/public/image', async (route) => {
@@ -315,11 +327,13 @@ test.describe('Scanner Privacy Consent v1.0', () => {
 
   test('feedback response failure retries one stable feedback identity without losing corrections', async ({ page }) => {
     const feedbackIds = [];
+    const submissions = [];
     let feedbackAttempts = 0;
     await page.route('**/api/scanner/public/scan', async (route) => {
       await route.fulfill({ json: { accepted: true, duplicate: feedbackAttempts > 0 } });
     });
     await page.route('**/api/scanner/public/feedback', async (route) => {
+      submissions.push(route.request().postDataJSON());
       feedbackIds.push(route.request().postDataJSON().feedback.feedbackId);
       feedbackAttempts += 1;
       if (feedbackAttempts === 1) await route.fulfill({ status: 503, json: { error: 'SCANNER_PUBLIC_FEEDBACK_UNAVAILABLE' } });
@@ -338,6 +352,8 @@ test.describe('Scanner Privacy Consent v1.0', () => {
     await expect(page.locator('#handoffCard')).toBeVisible();
     expect(feedbackIds).toHaveLength(2);
     expect(new Set(feedbackIds).size).toBe(1);
+    expect(submissions[1]).toEqual(submissions[0]);
+    expect(submissions[1].snapshot.scanId).toBe(submissions[1].feedback.scanId);
   });
 
   test('the panel has no horizontal overflow and exposes keyboard-focusable independent choices', async ({ page }) => {
@@ -355,4 +371,40 @@ test.describe('Scanner Privacy Consent v1.0', () => {
 
 test('consent endpoint list remains narrow and explicit', () => {
   expect(contributionEndpoints).toHaveLength(4);
+});
+
+for (const width of [390, 1440]) {
+  test('disabled sharing preserves direct analysis at ' + width, async ({ page }) => {
+    const requests = [];
+    await mockContributionEndpoints(page, requests);
+    await page.route('**/api/scanner/public/status', route => route.fulfill({
+      json: { available: true, resultsSharingAvailable: false, imageSharingAvailable: false }
+    }));
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/scanner');
+    await page.locator('#galleryInput').setInputFiles(scannerBoardImage);
+    await expect(page.locator('#reviewEditView')).toBeVisible({ timeout: 30000 });
+    await page.locator('#applyEditBtn').click();
+    await expect(page.locator('#handoffCard')).toBeVisible();
+    await expect(page.locator('#feedbackSheet')).toBeHidden();
+    await expect(page.locator('#helpImproveBtn')).toBeHidden();
+    expect(requests).toEqual([]);
+  });
+}
+
+test('expired photo grants stop before PUT and can be declined with the keyboard', async ({ page }) => {
+  const requests = [];
+  await mockContributionEndpoints(page, requests);
+  await page.route('**/api/scanner/public/image-consent', route => route.fulfill({
+    status: 201, json: { accepted: true, uploadId: route.request().postDataJSON().uploadId,
+      expiresAt: new Date(Date.now() - 10000).toISOString() }
+  }));
+  await reachConsent(page, { width: 1280, height: 800 });
+  await page.locator('#shareImageConsent').check();
+  await page.locator('#sourceImageRightsConsent').check();
+  await page.locator('#submitFeedbackBtn').press('Enter');
+  await expect(page.locator('#feedbackStatus')).toContainText('expired');
+  await page.locator('#cancelFeedbackBtn').press('Enter');
+  await expect(page.locator('#handoffCard')).toBeVisible();
+  expect(requests).toEqual([]);
 });

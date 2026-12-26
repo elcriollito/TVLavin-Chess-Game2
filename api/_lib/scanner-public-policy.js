@@ -76,15 +76,26 @@ function requiredPositiveInteger(value, maximum = Number.MAX_SAFE_INTEGER) {
   return Number.isSafeInteger(number) && number > 0 && number <= maximum ? number : null;
 }
 
+// No collection or review in Production, even with inherited Preview variables.
+export function governanceEnabled(env, flag) {
+  const isolated = env.VERCEL_ENV === 'preview' || (!env.VERCEL_ENV && env.NODE_ENV === 'test');
+  return isolated && publicScannerEnabled(env) && env.CAISSA_SCANNER_GOVERNANCE_EXPORT === 'enabled'
+    && env[flag] === 'enabled';
+}
+
+export function resultsEnabled(env) {
+  return governanceEnabled(env, 'CAISSA_SCANNER_RESULTS_ENABLED');
+}
+
 export function imageGovernanceConfig(env = process.env) {
-  if (env.VERCEL_ENV === 'production') return null;
+  if (!governanceEnabled(env, 'CAISSA_SCANNER_PHOTOS_ENABLED')) return null;
   const config = {
     ttlSeconds: requiredPositiveInteger(env.CAISSA_SCANNER_IMAGE_GRANT_TTL_SECONDS, 3600),
     userMaxActiveUploads: requiredPositiveInteger(env.CAISSA_SCANNER_IMAGE_USER_MAX_ACTIVE_UPLOADS, 100),
     userMaxBytes: requiredPositiveInteger(env.CAISSA_SCANNER_IMAGE_USER_MAX_BYTES),
     projectMaxBytes: requiredPositiveInteger(env.CAISSA_SCANNER_IMAGE_PROJECT_MAX_BYTES)
   };
-  return Object.values(config).every(value => value !== null) ? Object.freeze(config) : null;
+  return config.ttlSeconds >= 60 && Object.values(config).every(value => value !== null) ? Object.freeze(config) : null;
 }
 
 export function publicHeaders(target) {

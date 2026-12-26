@@ -4,17 +4,49 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="index,follow">
-  <meta name="description" content="Scan a 2D chess position from your phone, review it, and continue analysis in CAISSA.">
+  <meta name="description" content="Scan a chess position from a screenshot or photo of a 2D board on your phone. Correct the pieces and analyze the position with Stockfish.">
   <link rel="canonical" href="https://www.caissa-chess.org/scanner">
   <meta name="theme-color" content="#071521">
-  <title>CAISSA Scanner</title>
+  <title>Chess Position Scanner from Screenshots &amp; Photos | CAISSA</title>
   <link rel="icon" href="/favicon.ico?v=4">
   <link rel="stylesheet" href="/assets/vendor/font-awesome/css/all-6.4.0.min.css">
   <link rel="stylesheet" href="/scanner/scanner.css?v=0.2.1">
   <link rel="stylesheet" href="/scanner/scanner-geometry.css?v=0.2.2">
   <link rel="stylesheet" href="/scanner/scanner-analysis.css?v=0.4.0">
-  <link rel="stylesheet" href="/scanner/scanner-experience.css?v=0.6.0">
-  <link rel="stylesheet" href="/scanner/public/scanner-public.css?v=1.0.1">
+  <link rel="stylesheet" href="/scanner/scanner-experience.css?v=0.6.1">
+  <link rel="stylesheet" href="/scanner/public/scanner-public.css?v=1.0.2">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "CAISSA Chess Position Scanner",
+      "url": "https://www.caissa-chess.org/scanner",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Web browser",
+      "description": "Scan a chess position from a screenshot or photo of a 2D board on your phone. Correct the pieces and analyze the position with Stockfish."
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "CAISSA Chess",
+          "item": "https://www.caissa-chess.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "CAISSA Chess Position Scanner",
+          "item": "https://www.caissa-chess.org/scanner"
+        }
+      ]
+    }
+  ]
+}
+  </script>
 </head>
 <body>
   <header class="scanner-topbar app-topbar">
@@ -35,8 +67,8 @@
     <section class="desktop-scanner-hero">
       <div class="desktop-hero-copy">
         <span class="desktop-beta-pill">Public Beta</span>
-        <h1 id="desktopScannerTitle">Scan a chess position from your phone.</h1>
-        <p>Turn screenshots, chess websites, broadcasts, and photos of 2D chessboards into editable positions in seconds.</p>
+        <h2 id="desktopScannerTitle" aria-level="1">Scan a chess position from a screenshot</h2>
+        <p>Open Scanner on your phone. Capture all 64 squares of a flat diagram, check orientation and correct any missing pieces before analyzing with Stockfish.</p>
         <div class="desktop-hero-actions"><a class="desktop-primary-cta" id="scannerMobileCta" href="#mobile-handoff" aria-disabled="true">Use CAISSA Scanner on your phone</a><span>Review the position before continuing.</span></div>
       </div>
       <div class="desktop-handoff-card" id="mobile-handoff">
@@ -68,8 +100,8 @@
     <section class="scanner-home" id="homeView" data-principal-view="capture" aria-labelledby="captureTitle">
       <div class="home-hero">
         <div class="home-mark"><i class="fas fa-chess-board"></i></div>
-        <h1 id="captureTitle" tabindex="-1">Scan a chess position</h1>
-        <p>Capture a board, review the position, and explore it with Stockfish 18.</p>
+        <h1 id="captureTitle" tabindex="-1">Chess Position Scanner</h1>
+        <p>Choose a screenshot or photo of a 2D board. Check the pieces and side to move, then analyze with Stockfish.</p>
       </div>
       <div class="home-actions" id="dropZone">
         <button class="home-scan-launch" id="homeScanBtn" type="button" aria-label="Start a new scan" aria-describedby="scannerImageRequirements"><i class="fas fa-camera" aria-hidden="true"></i></button>
@@ -84,7 +116,7 @@
 
     <section class="scanner-reading" id="readingView" data-principal-view="reading" aria-labelledby="readingTitle" hidden inert aria-hidden="true">
       <div class="reading-indicator" aria-hidden="true"><i class="fas fa-chess-board"></i></div>
-      <h1 id="readingTitle" tabindex="-1">Reading position…</h1>
+      <h2 id="readingTitle" tabindex="-1">Reading position…</h2>
       <p>Preparing the board for review.</p>
     </section>
 
@@ -170,7 +202,7 @@
         <button class="new-scan-button" id="newScanBtn" type="button" aria-label="Start a new scan"><i class="fas fa-camera"></i></button>
         <span>New Scan</span>
       </div>
-      <button class="help-improve-action" id="helpImproveBtn" type="button"><i class="fas fa-comment-medical" aria-hidden="true"></i> Help improve Scanner</button>
+      <button class="help-improve-action" id="helpImproveBtn" hidden type="button"><i class="fas fa-comment-medical" aria-hidden="true"></i> Help improve Scanner</button>
       <code id="confirmedFen" hidden></code>
     </section>
 
@@ -232,7 +264,7 @@
             <span id="publicStructuralMessage"></span>
             <label id="publicStructuralAcknowledgeRow" hidden><input id="publicStructuralAcknowledge" type="checkbox"> I reviewed this unusual position.</label>
           </section>
-          <button class="localization-wrong-action" id="publicLocalizationWrongBtn" type="button">Board Detection Wrong</button>
+          <button class="localization-wrong-action" id="publicLocalizationWrongBtn" hidden type="button">Board Detection Wrong</button>
           <div class="edit-palette black-palette" id="blackPiecePalette" role="group" aria-label="Black pieces">
             <button type="button" data-piece="k" aria-label="Select black king" aria-pressed="false"><img src="/img/chesspieces/wikipedia/bK.png" alt=""></button>
             <button type="button" data-piece="q" aria-label="Select black queen" aria-pressed="false"><img src="/img/chesspieces/wikipedia/bQ.png" alt=""></button>
@@ -304,7 +336,7 @@
       <button class="feedback-reselect" id="feedbackImageReselectBtn" type="button" hidden>Reselect photo to share</button>
       <input id="feedbackImageInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
       <p class="feedback-privacy"><i class="fas fa-lock" aria-hidden="true"></i> Choices are independent. Nothing is selected by default. Declining does not block Stockfish analysis.</p>
-      <details class="feedback-privacy-details"><summary>Privacy details</summary><p>Recognition is processed to provide Scanner. Optional results enter the private Raw Feedback Vault as raw-unverified. Optional photos use private storage. Neither choice authorizes automatic training. To withdraw optional consent or request deletion where available, contact <a href="mailto:privacy@caissa-chess.org">privacy@caissa-chess.org</a>. The final Privacy Policy remains subject to its separate publication approval.</p></details>
+      <details class="feedback-privacy-details"><summary>Privacy details</summary><p>Recognition is processed to provide Scanner. Optional results enter the private Raw Feedback Vault as raw-unverified. Optional photos use private storage. Neither choice authorizes automatic training. To withdraw optional consent or request deletion where available, contact <a href="mailto:privacy@caissa-chess.org">privacy@caissa-chess.org</a>. Withdrawal stops further review. A link already issued may work for up to 60 seconds. Deletion requires a separate check. The final Privacy Policy remains subject to its separate publication approval.</p></details>
       <button class="feedback-submit" id="submitFeedbackBtn" type="button">Continue</button>
       <p class="feedback-status" id="feedbackStatus" role="status" aria-live="polite"></p>
     </section>
@@ -337,7 +369,7 @@
   <script src="/scanner/recognition/scanner-recognition-runtime.js?v=0.2.0"></script>
   <script src="/scanner/public/scanner-handoff.js?v=0.1.0"></script>
   <script src="/scanner/public/scanner-feedback-auth-handoff.js?v=1.0.0"></script>
-  <script src="/scanner/scanner-app.js?v=1.1.1"></script>
+  <script src="/scanner/scanner-app.js?v=1.1.2"></script>
   <script src="/scanner/scanner-geometry.js?v=0.2.2"></script>
 </body>
 </html>

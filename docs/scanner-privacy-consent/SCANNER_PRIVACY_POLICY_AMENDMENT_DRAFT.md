@@ -27,11 +27,11 @@ Contributed source images are stored in a private Supabase Storage bucket. They 
 
 ## Retention, withdrawal and deletion
 
-CAISSA currently retains accepted optional contributions for governed human review unless they are withdrawn, deleted under an applicable request, excluded under governance rules or removed through an approved lifecycle operation. A final fixed retention duration has not yet been approved and must not be invented in the published policy.
+Collection must remain off until retention periods and an operational deletion process are approved. The proposal limits optional contributions to the selected purposes. A final fixed retention duration has not yet been approved and must not be invented in the published policy.
 
-Users may request withdrawal of optional Scanner consent or deletion where available by contacting `privacy@caissa-chess.org` from an address that can be authenticated to the relevant account. Withdrawal will stop future optional use where applicable and technically enforceable. CAISSA may retain minimal append-only audit information needed to document the request, preserve security or meet applicable obligations. Backup propagation and previously completed authorized uses may limit immediate universal deletion. CAISSA must not promise instant removal from every backup or from a use already completed before withdrawal.
+Users may request withdrawal of optional Scanner consent or deletion where available by contacting `privacy@caissa-chess.org` from an address that can be authenticated to the relevant account. The proposed withdrawal hold stops new review for that purpose. A previously issued link may still work until its short expiry, currently capped at 60 seconds in this candidate. A hold does not certify physical deletion. CAISSA may retain minimal append-only audit information needed to document the request, preserve security or meet applicable obligations. Backup propagation and previously completed authorized uses may limit immediate universal deletion. CAISSA must not promise instant removal from every backup or from a use already completed before withdrawal.
 
-No real user data is to be deleted during staging or certification.
+Any physical action requires independent verification of ownership, references, active uploads, legal holds and protected backups. No real user data is to be deleted during staging or certification.
 
 ## Release gate
 

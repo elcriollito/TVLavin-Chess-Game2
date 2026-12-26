@@ -56,7 +56,9 @@ test('server records the complete purpose-bound image grant before accepting byt
   const service = createScannerPublicService({
     env: {
       CAISSA_SCANNER_PUBLIC_STAGE: 'public-beta',
-      CAISSA_SCANNER_IMAGE_GRANT_TTL_SECONDS: '900',
+      NODE_ENV: 'test', CAISSA_SCANNER_GOVERNANCE_EXPORT: 'enabled',
+    CAISSA_SCANNER_RESULTS_ENABLED: 'enabled', CAISSA_SCANNER_PHOTOS_ENABLED: 'enabled',
+    CAISSA_SCANNER_IMAGE_GRANT_TTL_SECONDS: '900',
       CAISSA_SCANNER_IMAGE_USER_MAX_ACTIVE_UPLOADS: '3',
       CAISSA_SCANNER_IMAGE_USER_MAX_BYTES: '24000000',
       CAISSA_SCANNER_IMAGE_PROJECT_MAX_BYTES: '240000000'

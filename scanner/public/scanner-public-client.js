@@ -20,7 +20,26 @@ const IMAGE_CONSENT_VERSION = 'caissa-scanner-image-review-consent/1';
 const IMAGE_RIGHTS_ATTESTATION = 'I_HAVE_RIGHTS_TO_SHARE_FOR_PRIVATE_REVIEW';
 const CONSENT_SOURCE = 'scanner-review-consent-panel';
 const MAX_IMAGE_BYTES = 12_000_000;
+const resultsReceipt = Object.freeze({
+  resultsConsentVersion: RESULTS_CONSENT_VERSION, consentSource: CONSENT_SOURCE, resultsPurpose: RESULTS_PURPOSE
+});
 const feedbackIdsByScan = new Map();
+const receiptTimes = new Map();
+
+function submissionTime(id) {
+  if (!receiptTimes.has(id)) receiptTimes.set(id, new Date().toISOString());
+  return receiptTimes.get(id);
+}
+
+function currentOwner() {
+  const auth = globalThis.CAISSA_AUTH;
+  if (!auth?.isSignedIn || !auth.userId) throw typedError('AUTH_REQUIRED');
+  return auth.userId;
+}
+
+function checkOwner(owner) {
+  if (owner && currentOwner() !== owner) throw typedError('AUTH_ACCOUNT_CHANGED');
+}
 
 function feedbackIdForScan(scanId) {
   if (!feedbackIdsByScan.has(scanId)) feedbackIdsByScan.set(scanId, randomUuid());
@@ -107,10 +126,11 @@ async function requestHeaders(required) {
   return headers;
 }
 
-async function jsonRequest(endpoint, { method = 'POST', body, signal, authenticated = false } = {}) {
+async function jsonRequest(endpoint, { method = 'POST', body, signal, authenticated = false, owner } = {}) {
   let response;
   try {
     const authorization = await requestHeaders(authenticated);
+    checkOwner(owner);
     response = await fetch(endpoint, {
       method,
       credentials: 'omit',
@@ -123,7 +143,7 @@ async function jsonRequest(endpoint, { method = 'POST', body, signal, authentica
     });
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
-    if (error?.code === 'AUTH_REQUIRED') throw error;
+    if (error?.code?.startsWith('AUTH_')) throw error;
     throw typedError('NETWORK_FAILURE');
   }
   const value = await responseBody(response);
@@ -197,8 +217,8 @@ export async function createPublicFailureContext(file, captureType, orientation 
   });
 }
 
-async function persistFeedbackScan(snapshot, captureType) {
-  return jsonRequest('/api/scanner/public/scan', { body: {
+async function validateFeedbackScan(snapshot, captureType, owner) {
+  const context = {
     snapshot,
     metadata: {
       platform: null,
@@ -206,12 +226,15 @@ async function persistFeedbackScan(snapshot, captureType) {
       localizationVersion: LOCALIZATION_VERSION,
       clientMetadata: { viewport: { width: innerWidth, height: innerHeight }, persistencePurpose: 'optional-feedback' }
     }
-  }, authenticated: true });
+  };
+  await jsonRequest('/api/scanner/public/scan', { body: context, authenticated: true, owner });
+  return context;
 }
 
-async function uploadConsentedImage(file, imageHash, scanId, feedbackId, sourceImageRightsConfirmed) {
+async function uploadConsentedImage(file, imageHash, scanId, feedbackId, sourceImageRightsConfirmed, owner = currentOwner()) {
   if (sourceImageRightsConfirmed !== true) throw typedError('IMAGE_RIGHTS_ATTESTATION_REQUIRED');
   const selected = resolvePublicImage(file);
+  if (await publicImageHash(file) !== imageHash) throw typedError('IMAGE_RESELECT_MISMATCH');
   const uploadId = randomUuid();
   const grant = await jsonRequest('/api/scanner/public/image-consent', { body: {
     uploadId,
@@ -224,9 +247,15 @@ async function uploadConsentedImage(file, imageHash, scanId, feedbackId, sourceI
     consentVersion: IMAGE_CONSENT_VERSION,
     consentSource: CONSENT_SOURCE,
     rightsAttestation: IMAGE_RIGHTS_ATTESTATION
-  }, authenticated: true });
-  const grantedUploadId = grant.uploadId || uploadId;
+  }, authenticated: true, owner });
+  checkOwner(owner);
+  if (!grant.accepted || !grant.uploadId) throw typedError('IMAGE_UPLOAD_UNCONFIRMED');
+  const grantedUploadId = grant.uploadId;
+  if (grant.alreadyBound === true) return Object.freeze({ uploadId: grantedUploadId, scanId, feedbackId });
+  const expiresAt = Date.parse(grant.expiresAt);
   const authorization = await requestHeaders(true);
+  checkOwner(owner);
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) throw typedError('IMAGE_UPLOAD_GRANT_EXPIRED');
   let response;
   try {
     response = await fetch('/api/scanner/public/image', {
@@ -241,10 +270,12 @@ async function uploadConsentedImage(file, imageHash, scanId, feedbackId, sourceI
       body: selected.blob
     });
   } catch (_) {
-    throw typedError('NETWORK_FAILURE');
+    throw typedError('IMAGE_UPLOAD_UNCONFIRMED');
   }
   const value = await responseBody(response);
   if (!response.ok) throw responseError(response, value);
+  if (value.accepted !== true) throw typedError('IMAGE_UPLOAD_UNCONFIRMED');
+  checkOwner(owner);
   return Object.freeze({ uploadId: grantedUploadId, scanId, feedbackId });
 }
 
@@ -303,11 +334,14 @@ export async function submitPublicFeedback({
   shareImageForImprovement,
   sourceImageRightsConfirmed = false
 }) {
+  const owner = currentOwner();
+  if (shareCorrectionForImprovement !== true) throw typedError('RESULTS_CONSENT_REQUIRED');
   const consent = { shareCorrectionForImprovement, shareImageForImprovement };
   const feedbackSnapshot = canonicalFeedbackSnapshot(snapshot, orientationInference);
   const feedbackId = feedbackIdForScan(snapshot.scanId);
   const record = createPublicFeedbackRecord({
     feedbackId,
+    createdAt: submissionTime(feedbackId),
     snapshot: feedbackSnapshot,
     feedbackType,
     correctedFEN: feedbackType === 'LOCALIZATION_FAILURE' ? null : correctedFEN,
@@ -343,13 +377,13 @@ export async function submitPublicFeedback({
       consentSource: CONSENT_SOURCE
     }
   });
-  await persistFeedbackScan(snapshot, captureType);
+  const context = await validateFeedbackScan(snapshot, captureType, owner);
   const imageUpload = shareImageForImprovement
-    ? await uploadConsentedImage(file, snapshot.imageHash, snapshot.scanId, feedbackId, sourceImageRightsConfirmed)
+    ? await uploadConsentedImage(file, snapshot.imageHash, snapshot.scanId, feedbackId, sourceImageRightsConfirmed, owner)
     : null;
   try {
     return await jsonRequest('/api/scanner/public/feedback', {
-      body: { feedback: record, imageUploadId: imageUpload?.uploadId || null },
+      owner, body: { ...context, ...resultsReceipt, feedback: record, imageUploadId: imageUpload?.uploadId || null },
       authenticated: true
     });
   } catch (error) {
@@ -360,12 +394,14 @@ export async function submitPublicFeedback({
 
 export async function submitPublicFailure({ context, error, file, shareCorrectionForImprovement, shareImageForImprovement, sourceImageRightsConfirmed = false }) {
   const normalized = normalizeFailure(error);
+  const owner = currentOwner();
+  if (shareCorrectionForImprovement !== true) throw typedError('RESULTS_CONSENT_REQUIRED');
   const consent = { shareCorrectionForImprovement, shareImageForImprovement };
   const feedbackId = feedbackIdForScan(context.scanId);
   const record = createPublicScanFailureRecord({
     feedbackId,
     scanId: context.scanId,
-    createdAt: new Date().toISOString(),
+    createdAt: submissionTime(feedbackId),
     imageHash: context.imageHash,
     modelVersion: MODEL.version,
     modelChecksum: MODEL.checksum,
@@ -379,10 +415,10 @@ export async function submitPublicFailure({ context, error, file, shareCorrectio
     errorCode: normalized.code
   });
   const imageUpload = shareImageForImprovement
-    ? await uploadConsentedImage(file, context.imageHash, context.scanId, feedbackId, sourceImageRightsConfirmed)
+    ? await uploadConsentedImage(file, context.imageHash, context.scanId, feedbackId, sourceImageRightsConfirmed, owner)
     : null;
   return jsonRequest('/api/scanner/public/failure', {
-    body: { failure: record, imageUploadId: imageUpload?.uploadId || null },
+    owner, body: { ...resultsReceipt, failure: record, imageUploadId: imageUpload?.uploadId || null },
     authenticated: true
   });
 }
@@ -407,6 +443,11 @@ export function publicErrorMessage(error) {
   if (code === 'RATE_LIMITED') return 'Too many scan attempts. Wait a moment, then try again.';
   if (code === 'IMAGE_USER_COUNT_QUOTA_EXCEEDED') return 'Another private photo upload is still in progress. Wait a moment, retry, or continue without sharing.';
   if (code === 'IMAGE_USER_BYTES_QUOTA_EXCEEDED' || code === 'IMAGE_PROJECT_BYTES_QUOTA_EXCEEDED') return 'The private photo storage limit is currently reached. Continue without sharing or contact privacy@caissa-chess.org for help.';
+  if (code === 'AUTH_ACCOUNT_CHANGED') return 'Your account changed. Restart this scan before sharing.';
+  if (code === 'IMAGE_RESELECT_MISMATCH') return 'Reselect the original photo. This file does not match your scan.';
+  if (code === 'IMAGE_UPLOAD_GRANT_EXPIRED') return 'This photo permission expired. Check your choices before retrying.';
+  if (code === 'IMAGE_UPLOAD_GRANT_INACTIVE' || code === 'RESULTS_CONSENT_BINDING_CONFLICT') return 'This permission was withdrawn or is inactive. No new review is allowed.';
+  if (code === 'IMAGE_UPLOAD_UNCONFIRMED' || code === 'IMAGE_UPLOAD_INTERRUPTED') return 'The upload was interrupted. A private copy may exist. Retry this submission or contact privacy@caissa-chess.org.';
   if (code === 'AUTH_REQUIRED') return 'Sign in to send optional Scanner feedback.';
   if (code === 'PUBLIC_BETA_DISABLED') return 'Scanner is temporarily paused. Please try again later.';
   if (error?.photoUploaded === true) return 'The photo was stored privately, but the feedback record could not be completed. Keep this panel open and try again, or choose Not now to continue without sharing.';

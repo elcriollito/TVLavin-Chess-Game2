@@ -71,8 +71,8 @@ const installLongPlayerNames = page => page.evaluate(() => {
 test('Chess TV identity keeps the canonical route and one accessible navigation link', async ({ page, request }) => {
   const response = await page.goto('/spectator-tv');
   expect(response.status()).toBe(200);
-  await expect(page).toHaveTitle('Chess TV | CAISSA Chess');
-  await expect(page.getByRole('heading', { name: 'Chess TV', exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('Watch Live Chess on FICS | CAISSA Chess TV');
+  await expect(page.getByRole('heading', { level: 1, name: 'Watch Live Chess on FICS', exact: true })).toBeVisible();
 
   const navigationLink = page.locator('#mainNav a[href="/spectator-tv"]');
   await expect(navigationLink).toHaveCount(1);
@@ -341,7 +341,7 @@ test('native Chrome zoom matrix keeps White, FOOT, board, and aligned columns fu
       bodyScrollOwner: true,
       footFixed: true,
       controlsPresent: true,
-      heading: 'Chess TV',
+      heading: 'Watch Live Chess on FICS',
       route: '/spectator-tv',
       boardRoots: 1
     });

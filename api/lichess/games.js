@@ -10,6 +10,13 @@ export default async function handler(req, res) {
         return res.status(405).json({ success: false, error: 'Method not allowed' });
     }
 
-    const result = await fetchLichessGames(req.query || {});
-    return res.status(result.status).json(result.body);
+    const client = new AbortController();
+    const disconnect = () => client.abort();
+    res.once?.('close', disconnect);
+    try {
+        const result = await fetchLichessGames(req.query || {}, { signal: client.signal });
+        if (!client.signal.aborted) return res.status(result.status).json(result.body);
+    } finally {
+        res.off?.('close', disconnect);
+    }
 }

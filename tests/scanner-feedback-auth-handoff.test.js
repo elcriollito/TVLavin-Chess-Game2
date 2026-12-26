@@ -85,7 +85,7 @@ test('protected contribution requests use bearer auth while recognition remains 
   const client = read('scanner/public/scanner-public-client.js');
   assert.match(client, /Authorization: `Bearer \$\{token\.trim\(\)\}`/);
   assert.match(client, /await requestHeaders\(true\)/);
-  assert.match(client, /persistFeedbackScan[\s\S]*authenticated: true/);
+  assert.match(client, /validateFeedbackScan[\s\S]*authenticated: true/);
   assert.match(client, /image-consent[\s\S]*authenticated: true/);
   assert.match(client, /scanner\/public\/feedback[\s\S]*authenticated: true/);
   assert.match(client, /recognizeCanonicalBoard[\s\S]*jsonRequest\('\/api\/scanner\/public\/recognize', \{ body: request, signal/);

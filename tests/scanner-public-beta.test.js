@@ -115,7 +115,8 @@ test('governed export requires every certification, consent, image, routing, and
   assert.equal(eligiblePublicExport(record, [{ action: 'DUPLICATE' }, ...history]), false);
   const exported = buildPublicFeedbackExport([{ record, certifications: history }]);
   assert.equal(exported.dryRun, true);
-  assert.equal(exported.eligible.length, 1);
+  assert.equal(exported.eligible.length, 0);
+  assert.deepEqual(exported.rejected, [{ reason: 'SCANNER_EXPORT_DISABLED' }]);
 });
 
 test('orientation corrections are high-priority localization review and never classifier-training truth', () => {
@@ -215,19 +216,27 @@ test('Scanner public client omits ambient cookies and uses only an explicit curr
 
 test('review authorizer fails closed and beta entitlement alone is denied', async () => {
   const authenticate = async () => ({ authenticated: true, userId: 'clerk-1' });
-  const authorizer = createScannerFeedbackReviewAuthorizer({ authenticate, store: {
+  const authorizer = createScannerFeedbackReviewAuthorizer({ env: rehearsalEnv, authenticate, store: {
     async getUserByClerkId() { return { authenticated: true, id: UUIDS[0], role: 'member', entitlements: ['beta_tester'] }; }
   } });
   assert.equal((await authorizer({})).code, 'REVIEWER_ACCESS_DENIED');
-  const reviewer = createScannerFeedbackReviewAuthorizer({ authenticate, store: {
+  const reviewer = createScannerFeedbackReviewAuthorizer({ env: rehearsalEnv, authenticate, store: {
     async getUserByClerkId() { return { authenticated: true, id: UUIDS[0], role: 'member', entitlements: [REVIEWER_ENTITLEMENT] }; }
   } });
   assert.equal((await reviewer({})).ok, true);
 });
 
+const rehearsalEnv = {
+  CAISSA_SCANNER_PUBLIC_STAGE: 'public-beta', NODE_ENV: 'test', CAISSA_SCANNER_GOVERNANCE_EXPORT: 'enabled',
+  CAISSA_SCANNER_RESULTS_ENABLED: 'enabled', CAISSA_SCANNER_PHOTOS_ENABLED: 'enabled',
+  CAISSA_SCANNER_REVIEW_ENABLED: 'enabled', CAISSA_SCANNER_IMAGE_GRANT_TTL_SECONDS: '900',
+  CAISSA_SCANNER_IMAGE_USER_MAX_ACTIVE_UPLOADS: '2', CAISSA_SCANNER_IMAGE_USER_MAX_BYTES: '24000000',
+  CAISSA_SCANNER_IMAGE_PROJECT_MAX_BYTES: '240000000'
+};
+
 test('public submission rejects invalid credentials and cross-account scan attribution', async () => {
   const invalidCredentialService = createScannerPublicService({
-    env: { CAISSA_SCANNER_PUBLIC_STAGE: 'public-beta' },
+    env: rehearsalEnv,
     authenticate: async () => ({ authenticated: false, code: 'INVALID_TOKEN' })
   });
   const invalid = response();
@@ -238,7 +247,7 @@ test('public submission rejects invalid credentials and cross-account scan attri
 
   const raw = feedback();
   const ownershipService = createScannerPublicService({
-    env: { CAISSA_SCANNER_PUBLIC_STAGE: 'public-beta' },
+    env: rehearsalEnv,
     authenticate: async () => ({ authenticated: true, userId: 'clerk-1' }),
     userStore: { async getUserByClerkId() { return { id: UUIDS[0] }; } },
     store: { async getScan() { return { snapshot: prediction(), submitted_by: UUIDS[1] }; } }
@@ -253,7 +262,7 @@ test('public submission rejects invalid credentials and cross-account scan attri
 
 test('public mutation endpoints are throttled before accepting evidence', async () => {
   const service = createScannerPublicService({
-    env: { CAISSA_SCANNER_PUBLIC_STAGE: 'public-beta' },
+    env: rehearsalEnv,
     authenticate: async () => ({ authenticated: true, userId: 'clerk-1' }),
     userStore: { async getUserByClerkId() { return { id: UUIDS[0] }; } },
     rateLimit: () => ({ allowed: false, remaining: 0, retryAfter: 27 })
@@ -268,7 +277,7 @@ test('public mutation endpoints are throttled before accepting evidence', async 
 test('feedback images must match both their declared format and source scan hash', async () => {
   const user = { authenticated: true, id: UUIDS[0], role: 'member', entitlements: [] };
   const common = {
-    env: { CAISSA_SCANNER_PUBLIC_STAGE: 'public-beta' },
+    env: rehearsalEnv,
     authenticate: async () => ({ authenticated: true, userId: 'clerk-1' }),
     userStore: { async getUserByClerkId() { return user; } },
     rateLimit: () => ({ allowed: true, remaining: 5 })
@@ -294,6 +303,8 @@ test('feedback images must match both their declared format and source scan hash
   await feedbackService.feedback({ method: 'POST', headers: {
     host: 'caissa.test', origin: 'https://caissa.test'
   }, body: {
+    resultsConsentVersion: 'caissa-scanner-results-consent/1',
+    consentSource: 'scanner-review-consent-panel', resultsPurpose: 'scanner-recognition-improvement-review',
     feedback: feedback(),
     imageStorageReference: `supabase://scanner-public-feedback-images/${UUIDS[0]}/BB/${'B'.repeat(64)}`
   } }, mismatched);
@@ -309,10 +320,15 @@ test('review actions append history and reject classifier/localization cross-con
     async addCertification(value) { saved = value; return value; }
   };
   const authorize = async () => ({ ok: true, user: { authenticated: true, id: UUIDS[0], role: 'owner', entitlements: [] } });
-  const service = createScannerFeedbackReviewService({ store, authorize });
+  const service = createScannerFeedbackReviewService({ env: rehearsalEnv, store, authorize });
   const req = { method: 'POST', url: '/api/scanner/feedback-review/action', headers: { host: 'caissa.test', origin: 'https://caissa.test' },
     body: { feedbackId: UUIDS[1], action: 'CERTIFY_CLASSIFIER_CORRECTION', trainingEligible: true } };
-  const res = response(); await service.action(req, res);
+  const training = response(); await service.action(req, training);
+  assert.equal(training.statusCode, 400);
+  assert.equal(training.body.error, 'SCANNER_TRAINING_DISABLED');
+  assert.equal(saved, null);
+  const res = response();
+  await service.action({ ...req, body: { ...req.body, trainingEligible: false } }, res);
   assert.equal(res.statusCode, 201); assert.equal(saved.targetCorpus, TARGET_CORPORA[0]);
   const wrong = response(); await service.action({ ...req, body: { ...req.body, action: 'CERTIFY_LOCALIZATION_FAILURE', trainingEligible: false } }, wrong);
   assert.equal(wrong.statusCode, 400); assert.equal(wrong.body.error, 'LOCALIZATION_ROUTING_INVALID');
@@ -350,6 +366,7 @@ test('review actions append history and reject classifier/localization cross-con
 test('review case-open audit is privileged, same-origin, and explicitly bounded', async () => {
   let event = null;
   const service = createScannerFeedbackReviewService({
+    env: rehearsalEnv,
     authorize: async () => ({ ok: true, user: { authenticated: true, id: UUIDS[0], role: 'owner', entitlements: [] } }),
     store: { async recordReviewEvent(value) { event = value; return value; } }
   });
