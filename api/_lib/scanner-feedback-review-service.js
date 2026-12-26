@@ -1,5 +1,5 @@
 import { createScannerFeedbackReviewAuthorizer } from './scanner-feedback-review-auth.js';
-import { publicHeaders, sameOrigin } from './scanner-public-policy.js';
+import { governanceEnabled, publicHeaders, sameOrigin } from './scanner-public-policy.js';
 import { createScannerPublicSupabaseStore } from './scanner-public-store.js';
 import {
   TARGET_CORPORA,
@@ -60,7 +60,6 @@ function matches(record, filters) {
     captureType: record.captureType,
     feedbackType: record.feedbackType,
     modelVersion: record.modelVersion,
-    duplicate: String(record.duplicateSuspected),
     imageConsent: String(payload.consent?.shareImageForImprovement === true),
     warningType: (payload.warningCodes || []).join(',')
   };
@@ -100,9 +99,11 @@ function assertDecisionMatchesEvidence(decision, record) {
   }
 }
 
-export function createScannerFeedbackReviewService({ store = null, authorize = null } = {}) {
+export function createScannerFeedbackReviewService({ store = null, authorize = null, env = process.env } = {}) {
   const data = () => store || createScannerPublicSupabaseStore();
-  const guard = authorize || createScannerFeedbackReviewAuthorizer();
+  const verify = authorize || createScannerFeedbackReviewAuthorizer({ env });
+  const guard = req => governanceEnabled(env, 'CAISSA_SCANNER_REVIEW_ENABLED')
+    ? verify(req) : { ok: false, status: 403, code: 'REVIEWER_ACCESS_DENIED' };
   return Object.freeze({
     async list(req, res) {
       if (req.method !== 'GET') return reply(res, 405, { error: 'METHOD_NOT_ALLOWED' });
@@ -110,19 +111,24 @@ export function createScannerFeedbackReviewService({ store = null, authorize = n
       if (!access.ok) return reply(res, access.status || 403, { error: access.code || 'REVIEWER_ACCESS_DENIED' });
       try {
         const url = new URL(req.url, 'https://www.caissa-chess.org');
-        const filters = Object.fromEntries(['status', 'platform', 'captureType', 'feedbackType', 'modelVersion', 'duplicate', 'imageConsent', 'warningType',
+        const filters = Object.fromEntries(['status', 'platform', 'captureType', 'feedbackType', 'modelVersion', 'imageConsent', 'warningType',
           'dateFrom', 'dateTo', 'minCorrections', 'highConfidenceError']
           .map(key => [key, url.searchParams.get(key) || '']));
         const all = await data().listFeedback({ limit: Number(url.searchParams.get('limit') || 100) });
         const rows = all.filter(record => matches(record, filters)).map(record => ({
-          ...record,
+          feedbackId: record.feedbackId, submittedAt: record.submittedAt,
+          feedbackType: record.feedbackType, modelVersion: record.modelVersion,
+          captureType: record.captureType, platform: record.platform,
+          payload: record.payload,
+          certifications: (record.certifications || []).map(({ action, certifiedAt, certificationVersion }) =>
+            ({ action, certifiedAt, certificationVersion })),
           priority: feedbackPriority(record),
           currentStatus: currentStatus(record)
         })).sort((left, right) => ({ high: 0, medium: 1, low: 2 }[left.priority])
           - ({ high: 0, medium: 1, low: 2 }[right.priority]));
         return reply(res, 200, { records: rows, counters: counters(all), bulkCertification: false });
       } catch (error) {
-        return reply(res, 503, { error: String(error?.message || 'REVIEW_UNAVAILABLE') });
+        return reply(res, 503, { error: 'REVIEW_UNAVAILABLE' });
       }
     },
     async action(req, res) {
@@ -131,10 +137,13 @@ export function createScannerFeedbackReviewService({ store = null, authorize = n
       const access = await guard(req);
       if (!access.ok) return reply(res, access.status || 403, { error: access.code || 'REVIEWER_ACCESS_DENIED' });
       try {
-        const decision = validateCertificationDecision(bodyOf(req), access.user);
+        const body = bodyOf(req);
+        if (body.action === 'DUPLICATE' || body.duplicateOf) throw new Error('SCANNER_COMPARISON_DISABLED');
+        const decision = validateCertificationDecision(body, access.user);
         const record = await data().getFeedback(decision.feedbackId);
         if (!record) throw new Error('FEEDBACK_NOT_FOUND');
         assertDecisionMatchesEvidence(decision, record);
+        if (decision.trainingEligible) throw new Error('SCANNER_TRAINING_DISABLED');
         const saved = await data().addCertification(decision);
         return reply(res, 201, { accepted: true, decision: saved });
       } catch (error) {
@@ -173,9 +182,9 @@ export function createScannerFeedbackReviewService({ store = null, authorize = n
         if (!record?.imageStorageReference || record.payload?.consent?.shareImageForImprovement !== true) {
           throw new Error('IMAGE_NOT_AVAILABLE');
         }
-        return reply(res, 200, await data().signedImage(record.imageStorageReference, 60));
+        return reply(res, 200, await data().signedImage(record.imageStorageReference, 60, feedbackId));
       } catch (error) {
-        return reply(res, 404, { error: String(error?.message || 'IMAGE_NOT_AVAILABLE') });
+        return reply(res, 404, { error: 'IMAGE_NOT_AVAILABLE' });
       }
     }
   });

@@ -1,11 +1,21 @@
 import { test, expect } from '@playwright/test';
 import { scannerBoardImage } from './fixtures/scanner-board-image.js';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/scanner/public/status', route => route.fulfill({
+    json: { available: true, resultsSharingAvailable: true, imageSharingAvailable: true }
+  }));
+});
+
 async function selectAndConfirm(page) {
   await page.goto('/scanner/index.html');
   await page.locator('#galleryInput').setInputFiles(scannerBoardImage);
   await expect(page.locator('#reviewEditView')).toBeVisible();
   await page.locator('#applyEditBtn').click();
+  await expect(page.locator('#feedbackSheet')).toBeVisible();
+  await expect(page.locator('#shareImageConsent')).not.toBeChecked();
+  await page.locator('#cancelFeedbackBtn').click();
+  await expect(page.locator('#feedbackSheet')).toBeHidden();
   await expect(page.locator('#handoffCard')).toBeVisible();
 }
 

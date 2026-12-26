@@ -5,6 +5,12 @@ import {
   scannerPlainImage
 } from './fixtures/scanner-board-image.js';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/scanner/public/status', route => route.fulfill({
+    json: { available: true, resultsSharingAvailable: true, imageSharingAvailable: true }
+  }));
+});
+
 async function openScanner(page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/scanner/index.html');
@@ -106,8 +112,11 @@ test.describe('CAISSA Scanner board localization and homography Worker', () => {
       }
     });
     expect(candidate.localization.corners).toHaveLength(4);
+    // Recognition is ephemeral. The durable scan endpoint is reserved for a
+    // later, explicit feedback submission so merely scanning never persists
+    // board or image-derived evidence.
     expect(nonGetRequests.map(request => new URL(request.url).pathname)).toEqual([
-      '/api/scanner/public/recognize', '/api/scanner/public/scan'
+      '/api/scanner/public/recognize'
     ]);
   });
 

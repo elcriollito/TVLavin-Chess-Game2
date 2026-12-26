@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createAuthenticateRequest } from '../api/_lib/auth.js';
 import {
     accountControlEnvironment,
     createAccountControlHandlers,
+    createRouteHandler,
     freshReverification
 } from '../api/_lib/account-control.js';
 
@@ -123,7 +125,7 @@ function fixture({
         status: 'active',
         userId: authResult.userId
     }));
-    const handlers = createAccountControlHandlers({
+    const dependencies = {
         env: environment(envOverrides),
         verifyAuth: async () => authResult,
         getSupabase: () => { dbAccesses += 1; return db; },
@@ -148,15 +150,108 @@ function fixture({
             res.end();
         }),
         log: { warn() {} }
-    });
+    };
     return {
-        handlers,
+        handlers: createAccountControlHandlers(dependencies),
+        prepareDeletionRoute: createRouteHandler('prepareDeletion', dependencies),
         calls,
         sessionCalls,
         rateLimitInputs,
         metrics: () => ({ dbAccesses, rateLimitCalls, ownershipCalls })
     };
 }
+
+function isolatedEnvironment() {
+    const issuer = 'teaching-racer-2450.clerk.accounts.dev';
+    return environment({
+        CAISSA_ACCOUNT_CONTROL_MODE: 'isolated_preview', VERCEL_ENV: 'preview', VERCEL_TARGET_ENV: 'preview',
+        VERCEL_PROJECT_ID: 'prj_lfewii9ybSHycWnYPJe9z8ZtZOly',
+        VERCEL_URL: 'caissa-scanner-qa-6482-test00001-elcriollitos-projects.vercel.app',
+        SUPABASE_URL: 'https://quqijcvbavndnijwcjkz.supabase.co', SUPABASE_SERVICE_ROLE_KEY: undefined,
+        SUPABASE_SECRET_KEY: ['sb', 'secret', 'fixture'].join('_'),
+        CLERK_PUBLISHABLE_KEY: 'pk_test_' + Buffer.from(issuer + '$').toString('base64url'),
+        CAISSA_CLERK_ISSUER: 'https://' + issuer
+    });
+}
+
+test('isolated Account Control pins the deployment, database, key classes, authority and exact browser', () => {
+    const env = isolatedEnvironment();
+    assert.equal(accountControlEnvironment(env).origin, 'https://' + env.VERCEL_URL);
+    for (const key of ['CAISSA_ACCOUNT_CONTROL_MODE','CAISSA_CLERK_ISSUER','VERCEL_PROJECT_ID','VERCEL_URL',
+        'VERCEL_ENV','VERCEL_TARGET_ENV','CLERK_SECRET_KEY','CLERK_PUBLISHABLE_KEY','SUPABASE_URL',
+        'CAISSA_CLERK_AUTHORITY','CAISSA_IDENTITY_OWNERSHIP_MODE','SUPABASE_SECRET_KEY']) {
+        assert.equal(accountControlEnvironment({ ...env, [key]: undefined }), null, key);
+    }
+    for (const changes of [
+        { VERCEL_ENV: 'production' }, { VERCEL_TARGET_ENV: 'production' }, { VERCEL_PROJECT_ID: 'different' },
+        { VERCEL_URL: env.VERCEL_URL + '.invalid' }, { SUPABASE_URL: env.SUPABASE_URL + '.invalid' },
+        { NEXT_PUBLIC_SUPABASE_URL: 'https://elsewhere.supabase.co' }, { CAISSA_CLERK_AUTHORITY: 'production' },
+        { CAISSA_CLERK_ISSUER: env.CAISSA_CLERK_ISSUER + '/other' }, { CLERK_JWT_KEY: 'alternative' },
+        { CAISSA_BROWSER_ORIGINS: 'https://example.com' }, { CAISSA_CLERK_AUTHORIZED_PARTIES: '*' },
+        { NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_other' }, { CLERK_SECRET_KEY: 'sk_live_wrong_authority' },
+        { SUPABASE_SERVICE_ROLE_KEY: 'legacy' }, { CAISSA_IDENTITY_OWNERSHIP_MODE: 'off' }
+    ]) assert.equal(accountControlEnvironment({ ...env, ...changes }), null);
+    const prod = environment({ CAISSA_ACCOUNT_CONTROL_MODE: 'production', VERCEL_ENV: 'production',
+        SUPABASE_URL: 'https://jczauvkfkweuvdpurpem.supabase.co', CAISSA_CLERK_AUTHORITY: 'production',
+        CLERK_SECRET_KEY: 'sk_live_fixture' });
+    assert.equal(accountControlEnvironment(prod).authority, 'production');
+    for (const url of [env.SUPABASE_URL, prod.SUPABASE_URL.replace('https:', 'http:'),
+        prod.SUPABASE_URL + ':443', prod.SUPABASE_URL + '/other', prod.SUPABASE_URL.replace('.co', '.co.supabase.co'),
+        prod.SUPABASE_URL.replace('https://', 'https://other@')]) {
+        assert.equal(accountControlEnvironment({ ...prod, SUPABASE_URL: url }), null);
+    }
+    assert.equal(accountControlEnvironment({ ...prod, VERCEL_ENV: 'preview' }), null);
+    assert.equal(accountControlEnvironment(environment({ VERCEL_ENV: 'production' })), null);
+});
+
+test('shared token verification requires the exact signed issuer and party for every isolated endpoint', async () => {
+    const env = isolatedEnvironment();
+    const origin = 'https://' + env.VERCEL_URL;
+    for (const [azp, iss, accepted] of [
+        [origin, env.CAISSA_CLERK_ISSUER, true], [undefined, env.CAISSA_CLERK_ISSUER, false],
+        ['https://example.invalid', env.CAISSA_CLERK_ISSUER, false], [origin, env.CAISSA_CLERK_ISSUER + '/other', false]
+    ]) {
+        const authenticate = createAuthenticateRequest({ env, verifyToken: async (_token, opts) => {
+            assert.deepEqual(opts.authorizedParties, [origin]);
+            return { sub: 'synthetic', iss, azp, sid: 'session', fva: [0] };
+        } });
+        const verified = await authenticate({ headers: { authorization: 'Bearer synthetic' } });
+        assert.equal(verified.authenticated, accepted);
+        if (!accepted) assert.equal(verified.status, 401);
+    }
+});
+
+test('isolated same-origin GET accepts native Fetch metadata but never substitutes it for POST origin', async () => {
+    const env = isolatedEnvironment();
+    const origin = 'https://' + env.VERCEL_URL;
+    for (const [method, headers, expected] of [
+        ['GET', {}, 200], ['GET', { host: 'example.invalid' }, 403],
+        ['GET', { 'sec-fetch-site': 'cross-site' }, 403], ['GET', { 'sec-fetch-site': undefined }, 403],
+        ['POST', {}, 403]
+    ]) {
+        const f = fixture({ envOverrides: env, authResult: auth({ issuer: env.CAISSA_CLERK_ISSUER, authorizedParty: origin }) });
+        const res = response();
+        const target = method === 'GET' ? f.handlers.summary : f.handlers.exportData;
+        await target(request(method, {}, { origin: undefined, host: env.VERCEL_URL, ...headers }), res);
+        assert.equal(res.statusCode, expected);
+    }
+});
+
+test('isolated exports still require the same origin, session, recent verification and owner', async () => {
+    const env = isolatedEnvironment();
+    const origin = 'https://' + env.VERCEL_URL;
+    for (const [extra, status] of [
+        [{}, 200], [{ authorizedParty: undefined }, 403], [{ issuer: 'https://other.invalid' }, 403],
+        [{ authorizedParty: 'https://www.caissa-chess.org' }, 403], [{ factorVerificationAge: [6, 0] }, 403],
+        [{ sessionId: '' }, 401]
+    ]) {
+        const f = fixture({ envOverrides: env, authResult: auth({ issuer: env.CAISSA_CLERK_ISSUER, authorizedParty: origin, ...extra }) });
+        const res = response();
+        await f.handlers.exportData(request('POST', {}, { origin }), res);
+        assert.equal(res.statusCode, status);
+        assert.equal(f.metrics().ownershipCalls, status === 200 ? 1 : 0);
+    }
+});
 
 test('environment gate binds mode, Clerk authority, ownership mode and exact Supabase project', () => {
     assert.deepEqual(accountControlEnvironment(environment()), {
@@ -606,4 +701,23 @@ test('terminal integration treats modern Scanner evidence as exportable but dele
     assert.doesNotMatch(sql, /update public\.scanner_(?:public|feedback)/iu);
     assert.match(sql, /pg_catalog\.to_jsonb\(f\)-'submitted_by'/iu);
     assert.match(sql, /'feedbackId',case when f\.submitted_by=p_user_id then c\.feedback_id else null end/iu);
+});
+
+test('PostgREST account hold is actionable without disclosing arbitrary database errors', async () => {
+    for (const [message, status, code] of [
+        ['CAISSA_ACCOUNT_REVIEW_REQUIRED', 409, 'ACCOUNT_REVIEW_REQUIRED'],
+        ['CAISSA_ACCOUNT_REVIEW_REQUIRED: private details', 503, 'ACCOUNT_CONTROL_UNAVAILABLE'],
+        ['UNEXPECTED', 503, 'ACCOUNT_CONTROL_UNAVAILABLE']
+    ]) {
+        const { prepareDeletionRoute, calls } = fixture({
+            rpcImpl: async () => ({ data: null, error: { code: 'P0001', message } })
+        });
+        const res = response();
+        await prepareDeletionRoute(request('POST', { confirmation: 'DELETE' }), res);
+        assert.equal(res.statusCode, status);
+        assert.equal(res.body.code, code);
+        assert.equal(res.body.confirmationToken, undefined);
+        assert.equal(JSON.stringify(res.body).includes(message), false);
+        assert.deepEqual(calls.map(call => call.name), ['prepare_caissa_account_control']);
+    }
 });

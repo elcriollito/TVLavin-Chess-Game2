@@ -4,6 +4,8 @@ import { checkRateLimit } from './rate-limit.js';
 import { sha256, stableJson } from './scanner-beta-policy.js';
 import {
   SCANNER_PUBLIC,
+  imageGovernanceConfig,
+  resultsEnabled,
   mutationRatePolicy,
   publicHeaders,
   publicScannerEnabled,
@@ -18,6 +20,7 @@ import {
   createPublicPredictionSnapshot,
   createPublicScanFailureRecord
 } from '../../scanner/public/scanner-public-contract.js';
+import { inferOrientation } from '../../scanner/orientation/scanner-orientation-inference.js';
 
 const LOCALIZATION_VERSION = 'caissa-scanner-board-localizer/4';
 const CAPTURE_TYPES = Object.freeze(['camera', 'gallery', 'screenshot', 'photo-of-screen']);
@@ -34,9 +37,19 @@ function jsonBody(req) {
   catch (_) { throw new Error('INVALID_JSON'); }
 }
 
+function publicCode(error, fallback) {
+  const code = String(error?.message || '');
+  if (/^IMAGE_(USER|PROJECT)_BYTES_QUOTA_EXCEEDED$/.test(code)) return 'IMAGE_STORAGE_QUOTA_EXCEEDED';
+  if (/^SCANNER_PUBLIC_/.test(code)) return fallback;
+  return /^[A-Z][A-Z0-9_]{1,86}$/.test(code) ? code : fallback;
+}
+
 function failStatus(code) {
   if (code === 'PAYLOAD_TOO_LARGE') return 413;
   if (/AUTH_REQUIRED/.test(code)) return 401;
+  if (/GOVERNANCE_CONFIG|GOVERNANCE_DISABLED/.test(code)) return 503;
+  if (/QUOTA_EXCEEDED/.test(code)) return 429;
+  if (/EXPIRED/.test(code)) return 410;
   if (/MISMATCH|IMMUTABLE|CONFLICT/.test(code)) return 409;
   if (/NOT_FOUND/.test(code)) return 404;
   return 400;
@@ -58,11 +71,44 @@ function metadataOf(value) {
   };
 }
 
-function validImageReference(reference, userId) {
-  if (reference == null) return null;
-  const pattern = new RegExp(`^supabase://scanner-public-feedback-images/${String(userId).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/[A-F0-9]{2}/[A-F0-9]{64}$`);
-  if (!pattern.test(reference)) throw new Error('IMAGE_STORAGE_REFERENCE_INVALID');
-  return Object.freeze({ reference, imageHash: reference.slice(-64) });
+function requiredGrantId(value) {
+  // New grants use UUIDv8. Older, already-issued grants remain valid.
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(String(value))) return String(value);
+  return requiredUuid(value, 'IMAGE_UPLOAD_ID_INVALID');
+}
+
+function requiredUuid(value, code = 'UUID_INVALID') {
+  const normalized = String(value || '').toLowerCase();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(normalized)) throw new Error(code);
+  return normalized;
+}
+
+function rotateSquare180(square) {
+  if (!/^[a-h][1-8]$/.test(square || '')) return square;
+  return String.fromCharCode(104 - (square.charCodeAt(0) - 97)) + (9 - Number(square[1]));
+}
+
+export function canonicalFeedbackSnapshot(sourceSnapshot) {
+  const snapshot = createPublicPredictionSnapshot(sourceSnapshot);
+  const inference = inferOrientation(snapshot.predictedFEN);
+  const orientation = inference.recommendedOrientation;
+  const rotated = orientation === 'black-bottom';
+  return {
+    ...snapshot,
+    orientation: rotated ? 'black-at-bottom' : 'white-at-bottom',
+    predictedFEN: inference.canonicalFens[orientation],
+    squarePredictions: (rotated ? [...snapshot.squarePredictions].reverse() : snapshot.squarePredictions)
+      .map((prediction) => ({
+        ...prediction,
+        square: rotated ? rotateSquare180(prediction.square) : prediction.square
+      }))
+  };
+}
+
+function requiredHash(value) {
+  const normalized = String(value || '').toUpperCase();
+  if (!/^[A-F0-9]{64}$/.test(normalized)) throw new Error('IMAGE_HASH_INVALID');
+  return normalized;
 }
 
 function detectedImageType(bytes) {
@@ -71,17 +117,6 @@ function detectedImageType(bytes) {
   if (bytes.length >= 12 && bytes.subarray(0, 4).toString('ascii') === 'RIFF'
     && bytes.subarray(8, 12).toString('ascii') === 'WEBP') return 'image/webp';
   return null;
-}
-
-function evidenceFingerprint(record) {
-  return sha256(stableJson({
-    feedbackType: record.feedbackType,
-    imageHash: record.imageHash || record.clientMetadata?.imageHash || null,
-    modelVersion: record.modelVersion,
-    originalFEN: record.originalFEN,
-    correctedFEN: record.correctedFEN,
-    localizationValid: record.localizationValid
-  }));
 }
 
 export function createScannerPublicService({
@@ -103,7 +138,7 @@ export function createScannerPublicService({
       return null;
     }
     const user = await users().getUserByClerkId(auth.userId);
-    if (!user && required) throw new Error('AUTH_ACCOUNT_REQUIRED');
+    if (!user?.id && required) throw new Error('AUTH_ACCOUNT_REQUIRED');
     return user || null;
   }
 
@@ -124,9 +159,15 @@ export function createScannerPublicService({
           return false;
         }
       }
+      if (['scan', 'feedback', 'failure'].includes(rateKind) && !resultsEnabled(env)) {
+        reply(res, 503, { error: 'RESULTS_GOVERNANCE_DISABLED' }); return false;
+      }
+      if (['image', 'imageConsent'].includes(rateKind) && !imageGovernanceConfig(env)) {
+        reply(res, 503, { error: 'IMAGE_GOVERNANCE_DISABLED' }); return false;
+      }
       return { user };
     }
-    catch (error) { reply(res, failStatus(String(error.message)), { error: String(error.message) }); return false; }
+    catch (error) { const code = publicCode(error, 'AUTH_REQUIRED'); reply(res, failStatus(code), { error: code }); return false; }
   }
 
   async function authorizeImage(req, res) {
@@ -143,20 +184,22 @@ export function createScannerPublicService({
         stage: 'public-beta',
         modelVersion: MODEL.version,
         localizationVersion: LOCALIZATION_VERSION,
-        supportedImageTypes: [...SCANNER_PUBLIC.imageTypes]
+        supportedImageTypes: [...SCANNER_PUBLIC.imageTypes],
+        resultsSharingAvailable: resultsEnabled(env),
+        imageSharingAvailable: Boolean(imageGovernanceConfig(env))
       });
     },
     async scan(req, res) {
-      const access = await guard(req, res, { rateKind: 'scan' }); if (!access) return;
+      const access = await guard(req, res, { auth: true, rateKind: 'scan' }); if (!access) return;
       try {
         const body = jsonBody(req);
         const snapshot = createPublicPredictionSnapshot(body.snapshot);
         const snapshotHash = sha256(stableJson(snapshot));
-        const metadata = metadataOf(body.metadata);
-        const result = await data().putScan({ userId: access.user?.id || null, snapshot, snapshotHash, metadata });
-        return reply(res, 200, { accepted: true, duplicate: result?.duplicate === true, scanId: snapshot.scanId, snapshotHash });
+        metadataOf(body.metadata);
+        // Validation only. The snapshot commits together with its consent in feedback().
+        return reply(res, 200, { accepted: true, persisted: false, scanId: snapshot.scanId, snapshotHash });
       } catch (error) {
-        const code = String(error?.message || 'INVALID_SCAN');
+        const code = publicCode(error, 'INVALID_SCAN');
         return reply(res, failStatus(code), { error: code });
       }
     },
@@ -164,39 +207,49 @@ export function createScannerPublicService({
       const access = await guard(req, res, { auth: true, rateKind: 'feedback' }); if (!access) return;
       try {
         const body = jsonBody(req);
-        const source = await data().getScan(body.feedback?.scanId);
-        if (!source?.snapshot) throw new Error('SCAN_NOT_FOUND');
-        if (source.submitted_by && source.submitted_by !== access.user.id) throw new Error('FEEDBACK_SCAN_OWNERSHIP_INVALID');
+        const snapshot = body.snapshot ? createPublicPredictionSnapshot(body.snapshot) : null;
+        const metadata = snapshot ? metadataOf(body.metadata) : null;
+        if (snapshot && snapshot.scanId !== body.feedback?.scanId) throw new Error('SCAN_CONTEXT_INVALID');
+        const source = snapshot ? { snapshot, submitted_by: access.user.id } : await data().getScan(body.feedback?.scanId, access.user.id);
+        if (!source?.snapshot || source.submitted_by !== access.user.id) throw new Error('FEEDBACK_SCAN_OWNERSHIP_INVALID');
         const record = createPublicFeedbackRecord({
           ...body.feedback,
-          snapshot: source.snapshot,
+          snapshot: canonicalFeedbackSnapshot(source.snapshot),
           clientMetadata: {
             ...(body.feedback?.clientMetadata || {}),
             sourceTrust: PUBLIC_FEEDBACK.sourceTrust,
             localizationVersion: LOCALIZATION_VERSION
           }
         });
-        const imageReference = validImageReference(body.imageStorageReference, access.user.id);
-        if (imageReference && record.consent.shareImageForImprovement !== true) throw new Error('IMAGE_CONSENT_REQUIRED');
-        if (imageReference && imageReference.imageHash !== source.snapshot.imageHash) throw new Error('IMAGE_EVIDENCE_HASH_MISMATCH');
+        if (body.resultsConsentVersion !== SCANNER_PUBLIC.resultsConsentVersion
+          || body.consentSource !== SCANNER_PUBLIC.consentSource
+          || body.resultsPurpose !== SCANNER_PUBLIC.resultsPurpose) throw new Error('RESULTS_CONTRACT_REQUIRED');
+        if (record.consent.shareCorrectionForImprovement !== true) throw new Error('RESULTS_CONSENT_REQUIRED');
+        if (body.imageUploadId && !imageGovernanceConfig(env)) throw new Error('IMAGE_GOVERNANCE_DISABLED');
+        const imageUploadId = body.imageUploadId == null ? null : requiredGrantId(body.imageUploadId);
+        if (imageUploadId && record.consent.shareImageForImprovement !== true) throw new Error('IMAGE_CONSENT_REQUIRED');
+        if (!imageUploadId && record.consent.shareImageForImprovement === true) throw new Error('IMAGE_UPLOAD_GRANT_REQUIRED');
         const payloadHash = sha256(stableJson(record));
         const result = await data().putFeedback({
           userId: access.user.id,
+          snapshot, metadata, snapshotHash: snapshot ? sha256(stableJson(snapshot)) : null,
           feedback: record,
           payloadHash,
-          imageStorageReference: imageReference?.reference || null,
-          evidenceFingerprint: evidenceFingerprint(record)
+          imageUploadId,
+          resultsConsentVersion: SCANNER_PUBLIC.resultsConsentVersion,
+          consentSource: SCANNER_PUBLIC.consentSource
         });
+        if (result?.accepted !== true) throw new Error('SUBMISSION_UNCONFIRMED');
         return reply(res, 200, {
           accepted: true,
           duplicate: result?.duplicate === true,
-          duplicateSuspected: result?.duplicate_suspected === true,
-          feedbackId: record.feedbackId,
+          // Only a retry of this owner’s own immutable submission can be a duplicate.
+          feedbackId: result.feedback_id ?? record.feedbackId,
           certificationStatus: 'raw-unverified',
           payloadHash
         });
       } catch (error) {
-        const code = String(error?.message || 'INVALID_FEEDBACK');
+        const code = publicCode(error, 'INVALID_FEEDBACK');
         return reply(res, failStatus(code), { error: code });
       }
     },
@@ -212,43 +265,118 @@ export function createScannerPublicService({
             localizationVersion: LOCALIZATION_VERSION
           }
         });
-        const imageReference = validImageReference(body.imageStorageReference, access.user.id);
-        if (imageReference && record.consent.shareImageForImprovement !== true) throw new Error('IMAGE_CONSENT_REQUIRED');
-        if (imageReference && imageReference.imageHash !== record.imageHash) throw new Error('IMAGE_EVIDENCE_HASH_MISMATCH');
+        if (body.resultsConsentVersion !== SCANNER_PUBLIC.resultsConsentVersion
+          || body.consentSource !== SCANNER_PUBLIC.consentSource
+          || body.resultsPurpose !== SCANNER_PUBLIC.resultsPurpose) throw new Error('RESULTS_CONTRACT_REQUIRED');
+        if (record.consent.shareCorrectionForImprovement !== true) throw new Error('RESULTS_CONSENT_REQUIRED');
+        if (body.imageUploadId && !imageGovernanceConfig(env)) throw new Error('IMAGE_GOVERNANCE_DISABLED');
+        const imageUploadId = body.imageUploadId == null ? null : requiredGrantId(body.imageUploadId);
+        if (imageUploadId && record.consent.shareImageForImprovement !== true) throw new Error('IMAGE_CONSENT_REQUIRED');
+        if (!imageUploadId && record.consent.shareImageForImprovement === true) throw new Error('IMAGE_UPLOAD_GRANT_REQUIRED');
         const payloadHash = sha256(stableJson(record));
         const result = await data().putFeedback({
           userId: access.user.id,
           feedback: record,
           payloadHash,
-          imageStorageReference: imageReference?.reference || null,
-          evidenceFingerprint: evidenceFingerprint(record)
+          imageUploadId,
+          resultsConsentVersion: SCANNER_PUBLIC.resultsConsentVersion,
+          consentSource: SCANNER_PUBLIC.consentSource
         });
+        if (result?.accepted !== true) throw new Error('SUBMISSION_UNCONFIRMED');
         return reply(res, 200, {
           accepted: true,
           duplicate: result?.duplicate === true,
-          feedbackId: record.feedbackId,
+          feedbackId: result.feedback_id ?? record.feedbackId,
           certificationStatus: 'raw-unverified',
           payloadHash
         });
       } catch (error) {
-        const code = String(error?.message || 'INVALID_SCAN_FAILURE');
+        const code = publicCode(error, 'INVALID_SCAN_FAILURE');
+        return reply(res, failStatus(code), { error: code });
+      }
+    },
+    async imageConsent(req, res) {
+      const access = await guard(req, res, { auth: true, rateKind: 'imageConsent' }); if (!access) return;
+      try {
+        const config = imageGovernanceConfig(env);
+        if (!config) throw new Error('IMAGE_GOVERNANCE_DISABLED');
+        const body = jsonBody(req);
+        const uploadId = requiredUuid(body.uploadId, 'IMAGE_UPLOAD_ID_INVALID');
+        const scanId = requiredUuid(body.scanId, 'SCAN_ID_INVALID');
+        const feedbackId = body.feedbackId == null ? null : requiredUuid(body.feedbackId, 'FEEDBACK_ID_INVALID');
+        const imageHash = requiredHash(body.imageHash);
+        const byteSize = Number(body.byteSize);
+        const contentType = String(body.contentType || '').toLowerCase();
+        if (!Number.isSafeInteger(byteSize) || byteSize < 1 || byteSize > SCANNER_PUBLIC.maxImageBytes) throw new Error('IMAGE_SIZE_INVALID');
+        if (!SCANNER_PUBLIC.imageTypes.includes(contentType)) throw new Error('IMAGE_TYPE_INVALID');
+        if (body.purpose !== SCANNER_PUBLIC.imagePurpose
+          || body.consentVersion !== SCANNER_PUBLIC.imageConsentVersion
+          || body.consentSource !== SCANNER_PUBLIC.consentSource
+          || body.rightsAttestation !== SCANNER_PUBLIC.imageRightsAttestation) {
+          throw new Error('IMAGE_CONSENT_CONTRACT_INVALID');
+        }
+        if (feedbackId && !resultsEnabled(env)) throw new Error('RESULTS_GOVERNANCE_DISABLED');
+        const result = await data().reserveImageUpload({
+          userId: access.user.id, uploadId, scanId, feedbackId, imageHash, byteSize, contentType,
+          purpose: SCANNER_PUBLIC.imagePurpose,
+          consentVersion: SCANNER_PUBLIC.imageConsentVersion,
+          consentSource: SCANNER_PUBLIC.consentSource,
+          rightsAttestation: SCANNER_PUBLIC.imageRightsAttestation,
+          ...config
+        });
+        if (result?.accepted !== true || !result.upload_id) throw new Error('IMAGE_UPLOAD_UNCONFIRMED');
+        return reply(res, 201, {
+          accepted: true,
+          duplicate: result?.duplicate === true,
+          uploadId: result?.upload_id || result?.uploadId || uploadId,
+          alreadyBound: result?.duplicate === true && result?.expires_at === null,
+          expiresAt: result?.expires_at || result?.expiresAt || null
+        });
+      } catch (error) {
+        const code = publicCode(error, 'IMAGE_CONSENT_INVALID');
         return reply(res, failStatus(code), { error: code });
       }
     },
     async image(req, res, options = {}) {
       const access = options.access || await authorizeImage(req, res); if (!access) return;
+      if (!imageGovernanceConfig(env)) return reply(res, 503, { error: 'IMAGE_GOVERNANCE_DISABLED' });
+      let uploadId = null;
+      let claimed = false;
       try {
+        uploadId = requiredGrantId(req.headers['x-caissa-upload-id']);
         const contentType = String(req.headers['content-type'] || '').split(';')[0].toLowerCase();
         if (!SCANNER_PUBLIC.imageTypes.includes(contentType)) throw new Error('IMAGE_TYPE_INVALID');
         const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body || []);
         if (!bytes.length || bytes.length > SCANNER_PUBLIC.maxImageBytes) throw new Error('IMAGE_SIZE_INVALID');
         if (detectedImageType(bytes) !== contentType) throw new Error('IMAGE_TYPE_MISMATCH');
         const imageHash = sha256(bytes);
-        if (String(req.headers['x-caissa-image-sha256'] || '').toUpperCase() !== imageHash) throw new Error('IMAGE_HASH_MISMATCH');
-        const reference = await data().putImage({ userId: access.user.id, imageHash, bytes, contentType });
-        return reply(res, 200, { accepted: true, imageHash, imageStorageReference: reference });
+        if (requiredHash(req.headers['x-caissa-image-sha256']) !== imageHash) throw new Error('IMAGE_HASH_MISMATCH');
+        if (!imageGovernanceConfig(env)) throw new Error('IMAGE_GOVERNANCE_DISABLED');
+        const claim = await data().claimImageUpload({
+          userId: access.user.id, uploadId, imageHash, byteSize: bytes.length, contentType
+        });
+        const expectedKey = `${access.user.id}/${imageHash.slice(0, 2)}/${imageHash}`;
+        if (claim?.duplicate === true) {
+          if (claim.object_key !== expectedKey
+            || claim.storage_reference !== 'supabase://scanner-public-feedback-images/' + expectedKey) {
+            throw new Error('IMAGE_UPLOAD_OBJECT_KEY_INVALID');
+          }
+          return reply(res, 200, { accepted: true, duplicate: true, imageHash, uploadId });
+        }
+        claimed = true;
+        const objectKey = claim?.object_key || claim?.objectKey;
+        if (objectKey !== expectedKey) throw new Error('IMAGE_UPLOAD_OBJECT_KEY_INVALID');
+        const storageReference = await data().putImage({ objectKey, bytes, contentType });
+        const completed = await data().completeImageUpload({ userId: access.user.id, uploadId, storageReference });
+        if (completed?.upload_id !== uploadId || !['uploaded', 'bound'].includes(completed.status)
+          || completed.storage_reference !== storageReference) throw new Error('IMAGE_UPLOAD_UNCONFIRMED');
+        return reply(res, 200, { accepted: true, duplicate: false, imageHash, uploadId });
       } catch (error) {
-        const code = String(error?.message || 'INVALID_IMAGE');
+        const code = claimed ? 'IMAGE_UPLOAD_UNCONFIRMED' : publicCode(error, 'INVALID_IMAGE');
+        if (claimed && uploadId) {
+          try { await data().failImageUpload({ userId: access.user.id, uploadId, failureCode: 'UPLOAD_UNCONFIRMED' }); }
+          catch (_) { /* preserve the primary upload failure */ }
+        }
         return reply(res, failStatus(code), { error: code });
       }
     }

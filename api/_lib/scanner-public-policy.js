@@ -1,3 +1,4 @@
+import { isolatedAccountOrigin } from './auth.js';
 import { getClientIP } from './rate-limit.js';
 import { sameOrigin } from './scanner-beta-policy.js';
 
@@ -9,7 +10,13 @@ export const SCANNER_PUBLIC = Object.freeze({
   authenticatedRequestsPerMinute: 12,
   guestRequestsPerMinute: 4,
   authenticatedFeedbackRequestsPerMinute: 12,
-  authenticatedImageRequestsPerMinute: 6
+  authenticatedImageRequestsPerMinute: 6,
+  resultsPurpose: 'scanner-recognition-improvement-review',
+  resultsConsentVersion: 'caissa-scanner-results-consent/1',
+  imagePurpose: 'scanner-photo-improvement-review',
+  imageConsentVersion: 'caissa-scanner-image-review-consent/1',
+  imageRightsAttestation: 'I_HAVE_RIGHTS_TO_SHARE_FOR_PRIVATE_REVIEW',
+  consentSource: 'scanner-review-consent-panel'
 });
 
 export function publicScannerEnabled(env = process.env) {
@@ -51,6 +58,10 @@ export function mutationRatePolicy(kind, identity, req, env = process.env) {
     image: {
       env: env.CAISSA_SCANNER_PUBLIC_IMAGE_RPM,
       fallback: SCANNER_PUBLIC.authenticatedImageRequestsPerMinute
+    },
+    imageConsent: {
+      env: env.CAISSA_SCANNER_PUBLIC_IMAGE_RPM,
+      fallback: SCANNER_PUBLIC.authenticatedImageRequestsPerMinute
     }
   }[kind];
   if (!settings) throw new Error('RATE_POLICY_INVALID');
@@ -59,6 +70,34 @@ export function mutationRatePolicy(kind, identity, req, env = process.env) {
     max: configuredLimit(settings.env, settings.fallback),
     prefix: `scanner-public-${kind}`
   });
+}
+
+function requiredPositiveInteger(value, maximum = Number.MAX_SAFE_INTEGER) {
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number > 0 && number <= maximum ? number : null;
+}
+
+// No collection or review in Production, even with inherited Preview variables.
+export function governanceEnabled(env, flag) {
+  const isolated = Boolean(isolatedAccountOrigin(env))
+    || (!env.VERCEL_ENV && !env.VERCEL && env.NODE_ENV === 'test');
+  return isolated && publicScannerEnabled(env) && env.CAISSA_SCANNER_GOVERNANCE_EXPORT === 'enabled'
+    && env[flag] === 'enabled';
+}
+
+export function resultsEnabled(env) {
+  return governanceEnabled(env, 'CAISSA_SCANNER_RESULTS_ENABLED');
+}
+
+export function imageGovernanceConfig(env = process.env) {
+  if (!governanceEnabled(env, 'CAISSA_SCANNER_PHOTOS_ENABLED')) return null;
+  const config = {
+    ttlSeconds: requiredPositiveInteger(env.CAISSA_SCANNER_IMAGE_GRANT_TTL_SECONDS, 3600),
+    userMaxActiveUploads: requiredPositiveInteger(env.CAISSA_SCANNER_IMAGE_USER_MAX_ACTIVE_UPLOADS, 100),
+    userMaxBytes: requiredPositiveInteger(env.CAISSA_SCANNER_IMAGE_USER_MAX_BYTES),
+    projectMaxBytes: requiredPositiveInteger(env.CAISSA_SCANNER_IMAGE_PROJECT_MAX_BYTES)
+  };
+  return config.ttlSeconds >= 60 && Object.values(config).every(value => value !== null) ? Object.freeze(config) : null;
 }
 
 export function publicHeaders(target) {

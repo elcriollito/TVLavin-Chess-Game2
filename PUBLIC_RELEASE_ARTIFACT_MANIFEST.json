@@ -8,15 +8,15 @@
     },
     {
       "path": "api/_lib/account-control.js",
-      "sha256": "ed84002cdd9fe9030a984b0b95c46fbdc2fbab26ccd7031c8747ebbd7e7f20e8"
+      "sha256": "7174a50d00d7d80d999e2394c4e26af49beb9f783ad1e4edd48b08716f063c7a"
     },
     {
       "path": "api/_lib/account-export-stream.js",
-      "sha256": "efd69ade10adce541f5365e43b6ac905acd055fe4635822fa895acd783853b6b"
+      "sha256": "f55f988b80e90abb4ed20eb83a1173544e4a9b45685ea2b74232b824255be41e"
     },
     {
       "path": "api/_lib/auth.js",
-      "sha256": "5ca99fda1c25aab9d22ed07de02cd5fdb2b8f3a6c3daa2b0eadfe30ff51172ba"
+      "sha256": "1506858b7d24d8cdc0eaaf9f9890bdb718a2c375892da16aa98eef22bba21f6b"
     },
     {
       "path": "api/_lib/beta-activity-summary.js",
@@ -312,11 +312,15 @@
     },
     {
       "path": "api/_lib/scanner-feedback-review-auth.js",
-      "sha256": "a20801be752177f268012148c1b6fe362fcfc3a82e45ec056035c713082c711b"
+      "sha256": "94ad2f5ebc3f63826430f6a1a2bb6ec0b9a8096a32460663d259d5c94985a7ff"
     },
     {
       "path": "api/_lib/scanner-feedback-review-service.js",
-      "sha256": "94b713965aea5da05bc158ad9515155e5123a5c49ae17bba2b6660c6702ed520"
+      "sha256": "b9fbfd9bb12681d7408f51a6b97097778d9ecff5364b02f92d89df55c44f592d"
+    },
+    {
+      "path": "api/_lib/scanner-governance-lifecycle.js",
+      "sha256": "9ef2d99d7e56a2b98b896f221cebcef0d5c553af48431a9060b5e55c52a45fb1"
     },
     {
       "path": "api/_lib/scanner-handoff.js",
@@ -324,11 +328,11 @@
     },
     {
       "path": "api/_lib/scanner-public-export.js",
-      "sha256": "4a814498137409fde825f85863c42c9ac2cdd73b914ab116cbb175c487a18f6b"
+      "sha256": "027aa9fd299183adaa2bbff7541928991da0f737782993d7cbd42e3736c67f34"
     },
     {
       "path": "api/_lib/scanner-public-policy.js",
-      "sha256": "a9118807668dadead8cae16aa9a5e8e1449aa0ed4cc3de4c3b5fad971ba6344d"
+      "sha256": "797fdfa1add3a91808f9b937b4c295f9c053def3e9e5de148dc586f14e18c333"
     },
     {
       "path": "api/_lib/scanner-public-recognition-service.js",
@@ -336,11 +340,11 @@
     },
     {
       "path": "api/_lib/scanner-public-service.js",
-      "sha256": "3582a5e97e83412972894225fe455a2f23207c266b57e23aa7d1218264ef3515"
+      "sha256": "d267059975bbf6128d740b1c710199fccfda7e8a54e50bc86618de3e94b1ffdd"
     },
     {
       "path": "api/_lib/scanner-public-store.js",
-      "sha256": "53015ba5e0100f8467c881873a17bceb7e88452f8f4560d82a47ff106d79c895"
+      "sha256": "af8fe3195907c92b9261f2fe7f91ddd41f5e01412f8b5acb1fffa0b7cf7b94a3"
     },
     {
       "path": "api/_lib/stripe-webhook-fulfillment.js",
@@ -961,6 +965,10 @@
     {
       "path": "api/scanner/public/handoff.js",
       "sha256": "2ddc2af9e6faf7f281a90582489b04d0353077dee17769f69370a6e1e21ef29b"
+    },
+    {
+      "path": "api/scanner/public/image-consent.js",
+      "sha256": "9fb1298106b031d0851412e08336434de398a4c74df6c8bdc84d9ed230495134"
     },
     {
       "path": "api/scanner/public/image.js",
@@ -4336,7 +4344,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "543936a72d3f41be87bdf799605bc0ad7f9eafaf1aa9d80a0f05cb477e15b537"
+      "sha256": "8c94b2a6a9c34db8e3754d79f50231b6e890efa5a422684a4cfc08c1bc1c5571"
     },
     {
       "path": "pgn-replayer.html",
@@ -6004,7 +6012,7 @@
     },
     {
       "path": "scanner/index.html",
-      "sha256": "74e500f6a667c4885044fc28183b56e5e45754e635f08cdca7be55f3ca29b877"
+      "sha256": "f27b7f6494df4479202e87b48475d13877b3b7e5b324b33860e897c6194620eb"
     },
     {
       "path": "scanner/orientation/scanner-orientation-inference.js",
@@ -6019,12 +6027,16 @@
       "sha256": "d464f8dcd0080ca49463d99743ee461baebd4b5cc1e9a98507fd91ba374a7d74"
     },
     {
+      "path": "scanner/public/scanner-feedback-auth-handoff.js",
+      "sha256": "00680794d8b1d9d4297ab63e04fdbdac3247cc65f08a936f797980c6187ab6d2"
+    },
+    {
       "path": "scanner/public/scanner-handoff.js",
       "sha256": "a708d6fa82de902e0785d80a16ff80fdd5a0e7414aec56b75b41e13c4ea577d7"
     },
     {
       "path": "scanner/public/scanner-public-client.js",
-      "sha256": "c7593027825cbf3eb3bb19fc1dc98c98aeb10fac27770bffbad4437d3da07dea"
+      "sha256": "0649fce8c07e1a0e39252e7c5113ae62935a418ba66e450a44f94737540b7423"
     },
     {
       "path": "scanner/public/scanner-public-contract.js",
@@ -6032,7 +6044,7 @@
     },
     {
       "path": "scanner/public/scanner-public.css",
-      "sha256": "03eabfda07b683937c05d01c950e848572c7ece730941981c1c50efa1ddd6f91"
+      "sha256": "697e2b43d9350fda5f281d69eb509f47bf48a41a5e04e25fee41d097d5022786"
     },
     {
       "path": "scanner/public/scanner-qr.svg",
@@ -7236,7 +7248,7 @@
     },
     {
       "path": "scanner/scanner-app.js",
-      "sha256": "03e5dd435d70bcff05d2e32868477ae8b03a57f308b6a7f5792b5057b4e0e20f"
+      "sha256": "fdcacda588e2c8b5c664bfb2eb54a355c348da3f00ca03b69847b0eec7502a7c"
     },
     {
       "path": "scanner/scanner-best-move-arrow.js",

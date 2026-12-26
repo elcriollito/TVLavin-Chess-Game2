@@ -2,6 +2,12 @@ import { test, expect } from '@playwright/test';
 import { scannerBoardImage, scannerPerspectiveBoardImage } from './fixtures/scanner-board-image.js';
 import { canonicalFenForOrientation } from '../../scanner/orientation/scanner-orientation-inference.js';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/scanner/public/status', route => route.fulfill({
+    json: { available: true, resultsSharingAvailable: true, imageSharingAvailable: true }
+  }));
+});
+
 const orientationPrediction = (fen) => {
   const labels = fen.split(/\s+/)[0].split('/').flatMap(rank => [...rank].flatMap(token => (
     /^[1-8]$/.test(token) ? Array(Number(token)).fill('empty') : [token]
@@ -41,6 +47,26 @@ async function boardPresentation(page) {
 function expectCoordinates(presentation, files, ranks) {
   expect(presentation.files).toEqual(files.split(''));
   expect(presentation.ranks).toEqual(ranks.split(''));
+}
+
+async function declineConsent(page) {
+  await expect(page.locator('#feedbackSheet')).toBeVisible();
+  await page.locator('#cancelFeedbackBtn').click();
+  await expect(page.locator('#feedbackSheet')).toBeHidden();
+}
+
+async function useAuthenticatedScannerSession(page) {
+  await page.evaluate(() => {
+    Object.assign(window.CAISSA_AUTH, {
+      isLoaded: true,
+      isSignedIn: true,
+      userId: 'user_scanner_public_beta_test',
+      status: 'authenticated',
+      whenReady: async () => window.CAISSA_AUTH,
+      getToken: async () => 'scanner-public-beta-test-token'
+    });
+    window.dispatchEvent(new CustomEvent('caissa-auth-change', { detail: { ...window.CAISSA_AUTH } }));
+  });
 }
 
 test.describe('CAISSA Scanner controlled public beta', () => {
@@ -99,6 +125,9 @@ test.describe('CAISSA Scanner controlled public beta', () => {
     await expect(page.locator('#scannerBoard .sq')).toHaveCount(64);
     await page.locator('#applyEditBtn').click();
     await expect(page.locator('#workspaceView')).toBeVisible();
+    await expect(page.locator('#shareCorrectionConsent')).not.toBeChecked();
+    await expect(page.locator('#shareImageConsent')).not.toBeChecked();
+    await declineConsent(page);
     await expect(page.locator('#helpImproveBtn')).toBeVisible();
   });
 
@@ -112,6 +141,7 @@ test.describe('CAISSA Scanner controlled public beta', () => {
     await page.route('**/api/scanner/public/recognize', route => route.fulfill({ json: orientationPrediction(physical) }));
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/scanner');
+    await useAuthenticatedScannerSession(page);
     await page.locator('#galleryInput').setInputFiles(scannerBoardImage);
     await expect(page.locator('#reviewEditView')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('#orientationReview')).toBeHidden();
@@ -119,7 +149,7 @@ test.describe('CAISSA Scanner controlled public beta', () => {
     await expect(page.locator('#scannerBoard .sq').nth(56)).toHaveAttribute('aria-label', /^h8\b/);
     await page.locator('#applyEditBtn').click();
     await expect(page.locator('#confirmedFen')).toHaveText(canonical);
-    await page.locator('#helpImproveBtn').click();
+    await expect(page.locator('#feedbackSheet')).toBeVisible();
     await page.locator('#shareCorrectionConsent').check();
     await page.locator('#submitFeedbackBtn').click();
     await expect(page.locator('#appToast')).toContainText('raw-unverified');
@@ -156,6 +186,7 @@ test.describe('CAISSA Scanner controlled public beta', () => {
     await page.locator('#galleryInput').setInputFiles(scannerBoardImage);
     await expect(page.locator('#reviewEditView')).toBeVisible({ timeout: 30_000 });
     await page.locator('#applyEditBtn').click();
+    await declineConsent(page);
     const fen = await page.locator('#confirmedFen').textContent();
 
     const whiteView = await boardPresentation(page);
@@ -227,16 +258,15 @@ test.describe('CAISSA Scanner controlled public beta', () => {
       }
     });
     await page.goto('/scanner');
+    await useAuthenticatedScannerSession(page);
     await page.locator('#galleryInput').setInputFiles(scannerBoardImage);
     await expect(page.locator('#reviewEditView')).toBeVisible({ timeout: 30_000 });
     await page.locator('#applyEditBtn').click();
     const confirmedFen = await page.locator('#confirmedFen').textContent();
-    await page.locator('#flipBtn').click();
-    await page.locator('#helpImproveBtn').click();
     await expect(page.locator('#feedbackSheet')).toBeVisible();
     await expect(page.locator('#shareCorrectionConsent')).not.toBeChecked();
     await expect(page.locator('#shareImageConsent')).not.toBeChecked();
-    await expect(page.locator('#submitFeedbackBtn')).toBeDisabled();
+    await expect(page.locator('#submitFeedbackBtn')).toBeEnabled();
     await page.locator('#shareCorrectionConsent').check();
     await page.locator('#submitFeedbackBtn').click();
     await expect(page.locator('#appToast')).toContainText('raw-unverified');
@@ -255,13 +285,14 @@ test.describe('CAISSA Scanner controlled public beta', () => {
       if (request.url().endsWith('/api/scanner/public/feedback')) submitted = request.postDataJSON()?.feedback || null;
     });
     await page.goto('/scanner');
+    await useAuthenticatedScannerSession(page);
     await page.locator('#galleryInput').setInputFiles(scannerBoardImage);
     await expect(page.locator('#reviewEditView')).toBeVisible({ timeout: 30_000 });
     const originalFen = await page.locator('#fenInput').inputValue();
     const correctedFen = await page.evaluate(value => window.CaissaScannerFen.rotatePosition180(value), originalFen);
     await page.locator('#correctOrientationBtn').click();
     await page.locator('#applyEditBtn').click();
-    await page.locator('#helpImproveBtn').click();
+    await expect(page.locator('#feedbackSheet')).toBeVisible();
     await page.locator('#shareCorrectionConsent').check();
     await page.locator('#submitFeedbackBtn').click();
     await expect(page.locator('#appToast')).toContainText('raw-unverified');

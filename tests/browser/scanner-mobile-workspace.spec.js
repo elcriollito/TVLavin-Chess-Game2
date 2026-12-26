@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { scannerBoardImage as imageFixture } from './fixtures/scanner-board-image.js';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/scanner/public/status', route => route.fulfill({
+    json: { available: true, resultsSharingAvailable: true, imageSharingAvailable: true }
+  }));
+});
+
 async function selectAndConfirm(page) {
   await page.goto('/scanner/index.html');
   await page.getByRole('button', { name: 'Start a new scan' }).click();
@@ -14,6 +20,8 @@ async function selectAndConfirm(page) {
   await page.locator('#applyEditBtn').click();
   await expect(page.locator('#homeView')).toBeHidden();
   await expect(page.locator('#workspaceView')).toBeVisible();
+  await expect(page.locator('#feedbackSheet')).toBeVisible();
+  await page.locator('#cancelFeedbackBtn').click();
   await expect(page.locator('#handoffCard')).toBeVisible();
 }
 
@@ -339,6 +347,7 @@ test.describe('CAISSA Scanner approved mobile workspace', () => {
     expect(blackView.ranks).toEqual('12345678'.split(''));
     expect([...blackView.mapping].sort()).toEqual([...originalBoard.mapping].sort());
     await page.locator('#applyEditBtn').click();
+    await page.locator('#cancelFeedbackBtn').click();
     await expectOnlyView(page, 'workspace');
     expect(await orientationSnapshot(page)).toEqual({
       boardOrientation: 'black-bottom', coordinateContract: 'canonical-square',
@@ -384,6 +393,7 @@ test.describe('CAISSA Scanner approved mobile workspace', () => {
     expect(expected.split(' ')[2]).toBe('-');
     expect(expected.split(' ')[3]).toBe('-');
     await page.locator('#applyEditBtn').click();
+    await page.locator('#cancelFeedbackBtn').click();
     await expectOnlyView(page, 'workspace');
     await expect(page.locator('#confirmedFen')).toHaveText(expected);
     expect((await orientationSnapshot(page)).orientationCorrectionApplied).toBe(true);

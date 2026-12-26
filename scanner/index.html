@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/scanner/scanner-geometry.css?v=0.2.2">
   <link rel="stylesheet" href="/scanner/scanner-analysis.css?v=0.4.0">
   <link rel="stylesheet" href="/scanner/scanner-experience.css?v=0.6.1">
-  <link rel="stylesheet" href="/scanner/public/scanner-public.css?v=0.1.1">
+  <link rel="stylesheet" href="/scanner/public/scanner-public.css?v=1.0.2">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -202,7 +202,7 @@
         <button class="new-scan-button" id="newScanBtn" type="button" aria-label="Start a new scan"><i class="fas fa-camera"></i></button>
         <span>New Scan</span>
       </div>
-      <button class="help-improve-action" id="helpImproveBtn" type="button"><i class="fas fa-comment-medical" aria-hidden="true"></i> Help improve Scanner</button>
+      <button class="help-improve-action" id="helpImproveBtn" hidden type="button"><i class="fas fa-comment-medical" aria-hidden="true"></i> Help improve Scanner</button>
       <code id="confirmedFen" hidden></code>
     </section>
 
@@ -264,7 +264,7 @@
             <span id="publicStructuralMessage"></span>
             <label id="publicStructuralAcknowledgeRow" hidden><input id="publicStructuralAcknowledge" type="checkbox"> I reviewed this unusual position.</label>
           </section>
-          <button class="localization-wrong-action" id="publicLocalizationWrongBtn" type="button">Board Detection Wrong</button>
+          <button class="localization-wrong-action" id="publicLocalizationWrongBtn" hidden type="button">Board Detection Wrong</button>
           <div class="edit-palette black-palette" id="blackPiecePalette" role="group" aria-label="Black pieces">
             <button type="button" data-piece="k" aria-label="Select black king" aria-pressed="false"><img src="/img/chesspieces/wikipedia/bK.png" alt=""></button>
             <button type="button" data-piece="q" aria-label="Select black queen" aria-pressed="false"><img src="/img/chesspieces/wikipedia/bQ.png" alt=""></button>
@@ -327,13 +327,17 @@
       <button class="scan-choice" id="choosePhotoBtn" type="button"><i class="fas fa-image"></i><span>Choose Photo</span></button>
     </section>
 
-    <section class="feedback-sheet" id="feedbackSheet" hidden aria-label="Help improve Scanner" aria-describedby="feedbackSheetDescription" role="dialog" aria-modal="true">
-      <div class="sheet-head"><button id="cancelFeedbackBtn" type="button">Cancel</button><strong>Help improve Scanner</strong><span></span></div>
-      <p id="feedbackSheetDescription">Your correction will enter a private, unverified review vault. It will not train the model automatically.</p>
-      <label class="feedback-consent-row"><input id="shareCorrectionConsent" type="checkbox"> <span><strong>Share my correction</strong><small>Send the confirmed board and recognition details for owner review.</small></span></label>
-      <label class="feedback-consent-row"><input id="shareImageConsent" type="checkbox"> <span><strong>Share this image</strong><small>Optional. Store the source privately so the owner can review it.</small></span></label>
-      <p class="feedback-privacy"><i class="fas fa-lock" aria-hidden="true"></i> Images are private and never receive public object URLs.</p>
-      <button class="feedback-submit" id="submitFeedbackBtn" type="button" disabled>Send optional feedback</button>
+    <section class="feedback-sheet" id="feedbackSheet" hidden aria-labelledby="feedbackSheetTitle" aria-describedby="feedbackSheetDescription" role="dialog" aria-modal="true">
+      <div class="sheet-head"><span></span><strong id="feedbackSheetTitle">Help Improve CAISSA Scanner</strong><button id="cancelFeedbackBtn" type="button">Not now</button></div>
+      <p id="feedbackSheetDescription">Did we recognize your chess position correctly? You can optionally share the recognition results and any corrections to help us improve future scans. Sharing your original photo is a separate choice.</p>
+      <label class="feedback-consent-row"><input id="shareCorrectionConsent" type="checkbox"> <span><strong>Share recognition results and corrections.</strong><small>Allow CAISSA to save the detected position, piece matches, confidence information and corrections for human review and future improvement.</small></span></label>
+      <label class="feedback-consent-row"><input id="shareImageConsent" type="checkbox"> <span><strong>Share my original photo.</strong><small>Allow CAISSA to store this photo for private improvement review only, not model training.</small></span></label>
+      <label class="feedback-consent-row feedback-rights-row" id="sourceImageRightsRow" hidden><input id="sourceImageRightsConsent" type="checkbox" disabled> <span><strong>I have the right to share this image.</strong><small>I own this image or have permission to provide it for the private improvement-review purpose described above.</small></span></label>
+      <button class="feedback-reselect" id="feedbackImageReselectBtn" type="button" hidden>Reselect photo to share</button>
+      <input id="feedbackImageInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
+      <p class="feedback-privacy"><i class="fas fa-lock" aria-hidden="true"></i> Choices are independent. Nothing is selected by default. Declining does not block Stockfish analysis.</p>
+      <details class="feedback-privacy-details"><summary>Privacy details</summary><p>Recognition is processed to provide Scanner. Optional results enter the private Raw Feedback Vault as raw-unverified. Optional photos use private storage. Neither choice authorizes automatic training. To withdraw optional consent or request deletion where available, contact <a href="mailto:privacy@caissa-chess.org">privacy@caissa-chess.org</a>. Withdrawal stops further review. A link already issued may work for up to 60 seconds. Deletion requires a separate check. The final Privacy Policy remains subject to its separate publication approval.</p></details>
+      <button class="feedback-submit" id="submitFeedbackBtn" type="button">Continue</button>
       <p class="feedback-status" id="feedbackStatus" role="status" aria-live="polite"></p>
     </section>
 
@@ -364,7 +368,8 @@
   <script src="/scanner/recognition/scanner-image-decode.js?v=0.1.0"></script>
   <script src="/scanner/recognition/scanner-recognition-runtime.js?v=0.2.0"></script>
   <script src="/scanner/public/scanner-handoff.js?v=0.1.0"></script>
-  <script src="/scanner/scanner-app.js?v=1.1.0"></script>
+  <script src="/scanner/public/scanner-feedback-auth-handoff.js?v=1.0.1"></script>
+  <script src="/scanner/scanner-app.js?v=1.1.3"></script>
   <script src="/scanner/scanner-geometry.js?v=0.2.2"></script>
 </body>
 </html>
