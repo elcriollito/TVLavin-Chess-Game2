@@ -38,6 +38,15 @@ const CaissaNavigation = {
     init() {
         if (this.initialized) return false;
         this.initialized = true;
+        // Keep legacy help shortcuts functional under the existing script-src policy.
+        const help = document.getElementById('legacyHelpContent');
+        help?.addEventListener('click', event => {
+            const destination = event.target.closest?.('button[data-help-destination]')?.dataset.helpDestination;
+            if (!['play', 'analyze', 'mentor'].includes(destination)) return;
+            help.hidden = true;
+            if (destination === 'mentor') this.openMentorPanel();
+            else this.navigateToSection(destination);
+        });
         this.shellGeneration += 1;
         console.log('[CAISSA Nav] Initializing...');
         this.cacheElements();

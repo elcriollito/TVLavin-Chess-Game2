@@ -158,7 +158,7 @@ test('internal links and history retain the route-specific metadata', async ({ p
 test('Play restores the computer metadata after in-place mode navigation', async ({ page }) => {
   await page.goto('/play', { waitUntil: 'domcontentloaded' });
   for (const [mode, title] of [
-    ['bots', 'Play Chess Bots Online | CAISSA Chess'],
+    ['bots', 'Play Chess Against the Computer Without Registration | CAISSA'],
     ['coach', 'Play Chess with Coach Guidance | CAISSA Chess']
   ]) {
     const path = `/play/${mode}`;

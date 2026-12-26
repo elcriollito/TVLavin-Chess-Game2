@@ -8,12 +8,7 @@ import {
 } from '../api/_lib/lichess-games.js';
 
 function response({ status = 200, contentType = 'application/x-ndjson', body = '' } = {}) {
-    return {
-        ok: status >= 200 && status < 300,
-        status,
-        headers: { get: name => name.toLowerCase() === 'content-type' ? contentType : null },
-        async text() { return body; }
-    };
+    return new Response(body, { status, headers: { 'content-type': contentType } });
 }
 
 test('validates usernames, fixed limits, and time-control filters', () => {

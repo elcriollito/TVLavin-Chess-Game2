@@ -69,3 +69,23 @@ body{overflow-x:hidden}.shell,.topbar,main,.dashboard,.main-column,.right-column
 @media(max-width:720px){.scanner-home-card{grid-template-columns:auto minmax(0,1fr);gap:14px;margin-top:-6px;padding:17px}.scanner-home-icon{width:46px;height:46px}.scanner-home-action{grid-column:1/-1;justify-content:center;min-height:40px;border-radius:7px;background:#242a39}.scanner-home-description{font-size:13px}.scanner-home-copy small{font-size:11px}}
 
 .account-menu-assistive{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Keep the solution directly under the example board. */
+figure.hero-position { margin: 0; min-width: 0; }
+.hero-position summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--home-lime);
+  padding: 6px;
+}
+.hero-position .position-caption p {
+  max-width: 32ch;
+  margin: 6px auto 0;
+  color: var(--home-copy);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Each list item fills its grid cell and keeps the full card clickable. */
+.tool-grid,.explore-grid,.watch-grid{list-style:none;margin:0;padding:0}
+:is(.tool-grid,.explore-grid,.watch-grid)>li{display:grid;min-width:0;grid-template-columns:minmax(0,1fr)}

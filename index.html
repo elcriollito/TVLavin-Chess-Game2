@@ -102,7 +102,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="styles.css?v=2.0.23">
     <link rel="stylesheet" href="css/caissa-standalone-sidebar.css?v=1.3.0">
-    <link rel="stylesheet" href="css/play-simplified-shell.css?v=1.50.1">
+    <link rel="stylesheet" href="css/play-simplified-shell.css?v=1.50.2">
     <link rel="stylesheet" href="css/play-visual-tokens.css?v=1.2.1">
     <link rel="stylesheet" href="css/play-visual-components.css?v=1.2.0">
     <link rel="stylesheet" href="css/mentor-floating-shell.css?v=1.0.0">
@@ -3744,8 +3744,8 @@
                     <header class="spectator-header">
                         <div>
                             <span class="spectator-eyebrow">CAISSA LIVE</span>
-                            <h1 class="spectator-title"><i class="fas fa-tv" aria-hidden="true"></i> Chess TV</h1>
-                            <p class="caissa-route-lede">Browse live FICS channels, choose a game, and follow every move on the CAISSA broadcast board.</p>
+                            <h1 class="spectator-title"><i class="fas fa-tv" aria-hidden="true"></i> Watch Live Chess on FICS</h1>
+                            <p class="caissa-route-lede">Choose a live game on CAISSA Chess TV and follow each move on the Free Internet Chess Server.</p>
                         </div>
                         <span id="spectatorFeaturedBadge" class="caissa-ui-badge caissa-ui-badge--info">Featured</span>
                     </header>
@@ -5038,13 +5038,13 @@
 
                 <!-- Quick Links -->
                 <div class="help-actions">
-                    <button class="btn btn-primary" onclick="document.getElementById('legacyHelpContent').hidden = true; CaissaNavigation.navigateToSection('play');">
+                    <button class="btn btn-primary" data-help-destination="play">
                         <i class="fas fa-play"></i> Start Playing
                     </button>
-                    <button class="btn btn-secondary" onclick="document.getElementById('legacyHelpContent').hidden = true; CaissaNavigation.navigateToSection('analyze');">
+                    <button class="btn btn-secondary" data-help-destination="analyze">
                         <i class="fas fa-chart-line"></i> Analyze Games
                     </button>
-                    <button class="btn btn-secondary" onclick="document.getElementById('legacyHelpContent').hidden = true; CaissaNavigation.openMentorPanel();">
+                    <button class="btn btn-secondary" data-help-destination="mentor">
                         <i class="fas fa-graduation-cap"></i> Open Mentor
                     </button>
                 </div>
@@ -5400,7 +5400,7 @@
     <script src="js/caissa-ui-refactor.js?v=1.0.0"></script>
     <script src="js/external-fair-play-gate.js?v=1.0.0"></script>
     <script src="js/engine-adapter.js?v=1.2.0"></script>
-    <script src="js/engine-registry.js?v=1.2.0"></script>
+    <script src="js/engine-registry.js?v=1.2.1"></script>
     <script src="js/arena-runtime-manager.js?v=1.0.0"></script>
     <script src="js/eco-opening-resolver.js?v=1.1.0"></script>
     <script src="js/arena-opening-snapshots.js?v=1.0.0"></script>
@@ -5423,11 +5423,11 @@
     <script type="module" src="js/play/play-board-projection.js?v=2.0.0"></script>
     <script src="js/play/evaluation-rail.js?v=1.0.0"></script>
     <script src="js/insights/core.js?v=1.1.0"></script>
-    <script src="js/insights/engine-analysis.js?v=1.1.0"></script>
+    <script src="js/insights/engine-analysis.js?v=1.2.0"></script>
     <script src="js/insights/account-client.js?v=1.0.0"></script>
     <script src="js/insights/report-model.js?v=1.0.0"></script>
-    <script src="js/insights/report-view.js?v=1.0.0"></script>
-    <script src="app.js?v=2.0.32"></script>
+    <script src="js/insights/report-view.js?v=1.0.1"></script>
+    <script src="app.js?v=2.0.34"></script>
     <script src="js/play/opponent-strength.js?v=1.0.0"></script>
     <script src="js/play/legacy-play-compatibility.js?v=1.4.0"></script>
     <script src="js/play/play-v2-identity-policy.js?v=1.0.0"></script>
@@ -5486,7 +5486,7 @@
     <script src="js/caissa-notifications.js?v=1.0.0" defer></script>
     <script src="js/caissa-feature-flags.js?v=1.0.0" defer></script>
     <script src="js/caissa-auth.js?v=1.0.6" defer></script>
-    <script src="js/caissa-access.js?v=1.0.2" defer></script>
+    <script src="js/caissa-access.js?v=1.0.4" defer></script>
     <script src="js/caissa-ui-auth.js?v=1.0.2" defer></script>
     <script src="js/caissa-onboarding.js?v=1.2.0" defer></script>
     <script src="js/caissa-dos-chess.js?v=1.0.0" defer></script>
