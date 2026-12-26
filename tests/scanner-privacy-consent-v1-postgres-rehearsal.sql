@@ -319,7 +319,9 @@ begin
     )
     or not has_function_privilege(
       'service_role',
-      'public.reserve_scanner_public_image_upload_v03(uuid,uuid,uuid,uuid,text,text,text,text,text,bigint,text,integer,integer,bigint,bigint)',
+      case when to_regclass('public.scanner_reviewable_certifications') is null
+        then 'public.reserve_scanner_public_image_upload_v03(uuid,uuid,uuid,uuid,text,text,text,text,text,bigint,text,integer,integer,bigint,bigint)'
+        else 'public.reserve_scanner_public_image_upload_v05(uuid,uuid,uuid,uuid,text,text,text,text,text,bigint,text,integer,integer,bigint,bigint)' end,
       'execute'
     ) then
     raise exception 'PRIVILEGE_ASSERTION_FAILED';
