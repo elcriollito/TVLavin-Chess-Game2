@@ -66,7 +66,7 @@ test('server records the complete purpose-bound image grant before accepting byt
     authenticate: async () => ({ authenticated: true, userId: 'clerk-1' }),
     userStore: { async getUserByClerkId() { return { id: USER_ID }; } },
     rateLimit: () => ({ allowed: true, remaining: 5 }),
-    store: { async reserveImageUpload(value) { reserved = value; return { duplicate: false, expires_at: '2026-10-26T18:00:00Z' }; } }
+    store: { async reserveImageUpload(value) { reserved = value; return { accepted: true, upload_id: value.uploadId, duplicate: false, expires_at: '2026-10-26T18:00:00Z' }; } }
   });
   const res = response();
   await service.imageConsent({ method: 'POST', headers: requestHeaders, body: {

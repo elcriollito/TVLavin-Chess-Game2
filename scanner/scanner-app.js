@@ -183,12 +183,32 @@
   let feedbackIdentityConflict = false;
   let restoredFeedbackDraft = false;
   let feedbackSubmissionPending = false;
+  let feedbackGeneration = 0;
+  let waitingForDraftOwner = false;
+  let sourceOwner = null;
+
+  function signedInOwner() {
+    return window.CAISSA_AUTH?.isSignedIn ? window.CAISSA_AUTH.userId : null;
+  }
+
+  function discardForeignDraft() {
+    const interrupted = feedbackSubmissionPending;
+    clearFeedbackHandoff();
+    resetAll(true);
+    feedbackIdentityConflict = true;
+    els.submitFeedback.disabled = true;
+    els.confirmed.textContent = '';
+    els.shareCorrection.checked = els.shareImage.checked = els.sourceImageRights.checked = false;
+    els.feedbackStatus.textContent = 'This draft belongs to a different account and was discarded.';
+    toast(interrupted ? 'Account changed during submission. Check the previous account for any saved contribution.'
+      : 'The previous account�s draft was discarded.');
+  }
   let feedbackRetryAvailable = false;
   let structuralAcknowledged = false;
   let publicRecognitionController = null;
 
   async function loadPublicClient() {
-    publicClient ||= await import('/scanner/public/scanner-public-client.js?v=1.0.3');
+    publicClient ||= await import('/scanner/public/scanner-public-client.js?v=1.0.4');
     return publicClient;
   }
 
@@ -627,9 +647,14 @@
   }
 
   function feedbackDraft() {
-    const snapshot = publicRecognition?.snapshot;
-    const reviewedFen = currentFen() || els.fen.value;
-    if (!snapshot || !reviewedFen || !pendingFeedbackType) return null;
+    const failed = pendingFeedbackType === 'SCAN_FAILURE';
+    const snapshot = failed && publicFailureContext ? {
+      scanId: publicFailureContext.scanId, imageHash: publicFailureContext.imageHash,
+      orientation: publicFailureContext.orientation,
+      failureCode: publicClient.normalizeFailure(publicFailureError).code
+    } : publicRecognition?.snapshot;
+    const reviewedFen = failed ? null : currentFen() || els.fen.value;
+    if (!snapshot || (!failed && !reviewedFen) || !pendingFeedbackType) return null;
     return feedbackHandoff()?.createDraft({
       reviewedFen,
       feedbackType: pendingFeedbackType,
@@ -642,7 +667,7 @@
       orientationCorrectionApplied,
       userOrientationOverride,
       selectedCanonicalOrientation,
-      ownerUserId: window.CAISSA_AUTH?.userId || pendingFeedbackOwnerUserId
+      ownerUserId: sourceOwner || pendingFeedbackOwnerUserId || signedInOwner()
     }) || null;
   }
 
@@ -668,7 +693,11 @@
     const wantsContribution = shareResults || shareImage;
     const missingReselectedImage = shareImage && !selectedSourceFile;
     els.feedbackImageReselect.hidden = !missingReselectedImage || !restoredFeedbackDraft;
-    els.sourceImageRights.disabled = !shareImage || missingReselectedImage;
+    els.cancelFeedback.disabled = feedbackSubmissionPending;
+    els.shareCorrection.disabled = feedbackSubmissionPending || !resultsAvailable;
+    els.shareImage.disabled = feedbackSubmissionPending || !photosAvailable;
+    els.feedbackImageReselect.disabled = feedbackSubmissionPending;
+    els.sourceImageRights.disabled = feedbackSubmissionPending || !shareImage || missingReselectedImage;
     els.sourceImageRightsRow.hidden = !shareImage;
     if (!shareImage || missingReselectedImage) els.sourceImageRights.checked = false;
     const auth = window.CAISSA_AUTH;
@@ -699,49 +728,62 @@
     const handoff = feedbackHandoff();
     const draft = handoff?.load(sessionStorage);
     stripFeedbackReturnMarker();
-    if (!draft) return false;
-    const validated = fenTools.validate(draft.reviewedFen);
+    if (!draft) { waitingForDraftOwner = false; return false; }
+    const failed = draft.feedbackType === 'SCAN_FAILURE';
+    const validated = failed ? { ok: true } : fenTools.validate(draft.reviewedFen);
     if (!validated.ok || !draft.snapshot?.scanId || !draft.snapshot?.imageHash) {
       handoff.clear(sessionStorage);
       return false;
     }
     const auth = window.CAISSA_AUTH;
-    if (draft.ownerUserId && auth?.isSignedIn && auth.userId !== draft.ownerUserId) {
+    waitingForDraftOwner = Boolean(draft.ownerUserId && (!auth?.isLoaded || !signedInOwner()));
+    if (waitingForDraftOwner) return false;
+    if (draft.ownerUserId && signedInOwner() !== draft.ownerUserId) {
       handoff.clear(sessionStorage);
       toast('The saved feedback draft belongs to a different signed-in account and was discarded.');
       return false;
     }
 
-    publicRecognition = Object.freeze({ snapshot: draft.snapshot });
-    orientationInference = draft.orientationInference;
-    orientationCorrectionApplied = draft.orientationCorrectionApplied;
-    userOrientationOverride = draft.userOrientationOverride;
-    selectedCanonicalOrientation = draft.selectedCanonicalOrientation;
-    flipped = selectedCanonicalOrientation === 'black-bottom';
-    selectedCaptureType = draft.captureType;
-    selectedSourceFile = null;
-    pendingFeedbackOwnerUserId = auth?.isSignedIn ? auth.userId : draft.ownerUserId;
-    feedbackNeedsReauthentication = auth?.isSignedIn !== true;
-    restoredFeedbackDraft = true;
+    sourceOwner = signedInOwner();
+    if (failed) {
+      publicFailureContext = { scanId: draft.snapshot.scanId, imageHash: draft.snapshot.imageHash,
+        captureType: draft.captureType, orientation: draft.snapshot.orientation };
+      publicFailureError = { code: draft.snapshot.failureCode };
+      selectedCaptureType = draft.captureType;
+      els.reportFailure.hidden = false;
+      openFeedback('SCAN_FAILURE', els.reportFailure);
+    } else {
+      publicRecognition = Object.freeze({ snapshot: draft.snapshot });
+      orientationInference = draft.orientationInference;
+      orientationCorrectionApplied = draft.orientationCorrectionApplied;
+      userOrientationOverride = draft.userOrientationOverride;
+      selectedCanonicalOrientation = draft.selectedCanonicalOrientation;
+      flipped = selectedCanonicalOrientation === 'black-bottom';
+      selectedCaptureType = draft.captureType;
+      selectedSourceFile = null;
+      pendingFeedbackOwnerUserId = auth?.isSignedIn ? auth.userId : draft.ownerUserId;
+      feedbackNeedsReauthentication = auth?.isSignedIn !== true;
+      restoredFeedbackDraft = true;
 
-    const started = state.beginSource();
-    state.setCandidate(started.generation, { fen: validated.fen, source: 'feedback-auth-handoff' });
-    state.confirm(validated.fen);
-    els.fen.value = validated.fen;
-    els.confirmed.textContent = validated.fen;
-    els.workspaceTitle.textContent = 'Position ready';
-    els.candidateStatus.textContent = 'Confirmed';
-    els.confirmBar.hidden = true;
-    els.recognitionSummary.hidden = true;
-    els.handoff.hidden = draft.continueToAnalysis;
-    analysis?.setFlipped(flipped);
-    analysis?.setPosition(validated.fen);
-    syncOrientationPresentation();
-    showReading();
-    showWorkspace({ reason: 'feedback-auth-return' });
-    fenTools.render(els.board, validated.fen, flipped);
-    updateSideToMove(validated.fen);
-    openFeedback(draft.feedbackType, els.editBtn, { continueToAnalysis: draft.continueToAnalysis });
+      const started = state.beginSource();
+      state.setCandidate(started.generation, { fen: validated.fen, source: 'feedback-auth-handoff' });
+      state.confirm(validated.fen);
+      els.fen.value = validated.fen;
+      els.confirmed.textContent = validated.fen;
+      els.workspaceTitle.textContent = 'Position ready';
+      els.candidateStatus.textContent = 'Confirmed';
+      els.confirmBar.hidden = true;
+      els.recognitionSummary.hidden = true;
+      els.handoff.hidden = draft.continueToAnalysis;
+      analysis?.setFlipped(flipped);
+      analysis?.setPosition(validated.fen);
+      syncOrientationPresentation();
+      showReading();
+      showWorkspace({ reason: 'feedback-auth-return' });
+      fenTools.render(els.board, validated.fen, flipped);
+      updateSideToMove(validated.fen);
+      openFeedback(draft.feedbackType, els.editBtn, { continueToAnalysis: draft.continueToAnalysis });
+    }
     restoredFeedbackDraft = true;
     pendingFeedbackOwnerUserId = auth?.isSignedIn ? auth.userId : draft.ownerUserId;
     feedbackNeedsReauthentication = auth?.isSignedIn !== true;
@@ -767,11 +809,12 @@
   }
 
   function declineOptionalContribution() {
+    if (feedbackSubmissionPending) return;
     const continueToAnalysis = pendingConsentContinuation;
     closeSheets(false);
     pendingFeedbackType = null;
     clearFeedbackHandoff();
-    if (continueToAnalysis) completeConsentStep('Position ready. Optional sharing was declined.');
+    if (continueToAnalysis) completeConsentStep('Position ready.');
   }
 
   function dismissActiveSheet() {
@@ -780,7 +823,10 @@
   }
 
   function openFeedback(type = 'AUTO', trigger = document.activeElement, { continueToAnalysis = false } = {}) {
-    if (!canContribute()) return;
+    if (!canContribute() || feedbackSubmissionPending) return;
+    if (sourceOwner && sourceOwner !== signedInOwner()) return discardForeignDraft();
+    sourceOwner ||= signedInOwner();
+    feedbackIdentityConflict = false;
     if (type === 'SCAN_FAILURE' ? !publicFailureContext : !publicRecognition?.snapshot) {
       toast('There is no scan available to share.');
       return;
@@ -846,13 +892,18 @@
       els.sourceImageRights.focus();
       return;
     }
+    const generation = ++feedbackGeneration;
+    sourceOwner ||= pendingFeedbackOwnerUserId;
     feedbackSubmissionPending = true;
+    updateFeedbackEligibility();
     feedbackRetryAvailable = false;
     els.submitFeedback.disabled = true;
     els.cancelFeedback.textContent = 'Not now';
     els.feedbackStatus.textContent = 'Saving your choices securely…';
     try {
       const client = await loadPublicClient();
+      if (generation !== feedbackGeneration) return;
+      if (!sourceOwner || signedInOwner() !== sourceOwner) return discardForeignDraft();
       if (!shareResults && shareImage) {
         await client.submitOriginalPhotoContribution({
           snapshot: publicRecognition?.snapshot || null,
@@ -892,6 +943,7 @@
           sourceImageRightsConfirmed: els.sourceImageRights.checked
         });
       }
+      if (generation !== feedbackGeneration) return;
       const returnsHome = pendingFeedbackType !== 'AUTO';
       const successMessage = shareResults
         ? 'Results saved securely as raw-unverified. Returning to your board…'
@@ -899,6 +951,8 @@
       els.feedbackStatus.textContent = successMessage;
       els.cancelFeedback.disabled = true;
       await new Promise((resolve) => setTimeout(resolve, 650));
+      if (generation !== feedbackGeneration) return;
+      feedbackSubmissionPending = false;
       closeSheets(false);
       els.cancelFeedback.disabled = false;
       if (returnsHome) resetAll(true);
@@ -913,15 +967,18 @@
       feedbackSubmissionPending = false;
       feedbackRetryAvailable = false;
     } catch (error) {
+      if (generation !== feedbackGeneration) return;
       feedbackSubmissionPending = false;
       feedbackRetryAvailable = true;
-      els.feedbackStatus.textContent = (await loadPublicClient()).publicErrorMessage(error);
+      els.feedbackStatus.textContent = publicClient.publicErrorMessage(error);
       if (error?.code === 'AUTH_REQUIRED') {
         feedbackNeedsReauthentication = true;
         saveFeedbackHandoff();
-        els.feedbackStatus.textContent = 'Your session expired. Sign in again to retry, or choose Not now to continue without sharing.';
+        els.feedbackStatus.textContent = 'Your session expired. Sign in again to retry.'
+          + (error.photoUploaded ? ' Your photo was already stored privately.' : '');
       }
-      els.cancelFeedback.textContent = 'Continue without sharing';
+      els.cancelFeedback.textContent = /^IMAGE_(USER|PROJECT).*QUOTA/.test(error.code)
+        ? 'Continue without sharing' : 'Close';
       updateFeedbackEligibility();
     }
   }
@@ -950,6 +1007,7 @@
       if (file) toast('Choose a supported image file.');
       return;
     }
+    const ownerAtSelection = signedInOwner();
     let client;
     let selected;
     try {
@@ -969,6 +1027,10 @@
     els.engineToggle.checked = false;
     publicRecognitionController?.abort();
     publicRecognitionController = new AbortController();
+    if (ownerAtSelection && ownerAtSelection !== signedInOwner()) return discardForeignDraft();
+    waitingForDraftOwner = false;
+    clearFeedbackHandoff();
+    sourceOwner = ownerAtSelection || signedInOwner();
     const snapshot = state.beginSource();
     selectedSourceFile = file;
     selectedCaptureType = source;
@@ -1063,7 +1125,10 @@
         try { failureContext = await client.createPublicFailureContext(file, source); }
         catch (_) { /* Unreadable files cannot form a governed failure record. */ }
       }
+      if (state.snapshot().generation !== expectedGeneration) return;
+      const failureOwner = sourceOwner;
       resetAll(true);
+      sourceOwner = failureOwner;
       selectedSourceFile = file;
       selectedCaptureType = source;
       publicFailureContext = failureContext;
@@ -1076,6 +1141,10 @@
   }
 
   function resetAll(goHome = true) {
+    feedbackGeneration++;
+    feedbackSubmissionPending = false;
+    sourceOwner = null;
+    els.cancelFeedback.disabled = false;
     analysis?.clear();
     recognitionRuntime?.cancelActive('scanner-reset');
     publicRecognitionController?.abort();
@@ -1717,13 +1786,15 @@
     els.feedbackImageInput.click();
   });
   els.feedbackImageInput.addEventListener('change', async () => {
+    const generation = feedbackGeneration;
     const file = els.feedbackImageInput.files?.[0];
     if (!file) return;
     try {
       const client = await loadPublicClient();
       client.resolvePublicImage(file);
       const imageHash = await client.publicImageHash(file);
-      if (imageHash.toLowerCase() !== String(publicRecognition?.snapshot?.imageHash || '').toLowerCase()) {
+      if (generation !== feedbackGeneration) return;
+      if (imageHash.toLowerCase() !== String(publicRecognition?.snapshot?.imageHash || publicFailureContext?.imageHash || '').toLowerCase()) {
         throw new Error('IMAGE_DOES_NOT_MATCH_SCAN');
       }
       selectedSourceFile = file;
@@ -1786,16 +1857,20 @@
   window.addEventListener('caissa-auth-change', (event) => {
     const auth = event.detail;
     updateAuthMenu(auth);
+    if (auth?.isLoaded && (sourceOwner || pendingFeedbackOwnerUserId)
+        && (!auth.isSignedIn || auth.userId !== (sourceOwner || pendingFeedbackOwnerUserId))) {
+      discardForeignDraft();
+      return;
+    }
+    if (waitingForDraftOwner && auth?.isSignedIn) {
+      restoreFeedbackHandoff();
+      return;
+    }
     if (auth?.isSignedIn && restoredFeedbackDraft && !pendingFeedbackOwnerUserId) {
-      pendingFeedbackOwnerUserId = auth.userId;
+      sourceOwner = pendingFeedbackOwnerUserId = auth.userId;
       feedbackNeedsReauthentication = false;
       feedbackIdentityConflict = false;
       els.feedbackStatus.textContent = 'Signed in. Review your restored choices and confirm again before anything is submitted.';
-    } else if (auth?.isSignedIn && pendingFeedbackOwnerUserId && pendingFeedbackOwnerUserId !== auth.userId) {
-      feedbackIdentityConflict = true;
-      feedbackNeedsReauthentication = false;
-      feedbackHandoff()?.clear(sessionStorage);
-      els.feedbackStatus.textContent = 'The saved feedback draft belongs to a different account and cannot be submitted.';
     }
     if (activeSheet?.sheet === els.feedbackSheet) updateFeedbackEligibility();
   });
@@ -1838,6 +1913,7 @@
       els.helpImprove.hidden = !canContribute();
       els.localizationWrong.hidden = !resultsAvailable;
       if (canContribute()) restoreFeedbackHandoff();
+      else feedbackHandoff()?.clear(sessionStorage);
     }
     if (!status.known || status.available) return;
     els.homeScan.disabled = true;

@@ -10,6 +10,9 @@
   function jsonClone(value) {
     if (value === null || value === undefined) return null;
     const serialized = JSON.stringify(value);
+    if (/data:image|"[^"]*(?:token|file|bytes|base64|authorization)"\s*:/i.test(serialized)) {
+      throw new Error('feedback-handoff-sensitive-content');
+    }
     if (serialized.length > MAX_SERIALIZED_BYTES) throw new Error('feedback-handoff-too-large');
     return JSON.parse(serialized);
   }
@@ -23,7 +26,7 @@
     const shareResults = input.shareResults === true;
     const shareImage = input.shareImage === true;
     if (!shareResults && !shareImage) return null;
-    if (!validString(input.reviewedFen, 160) || !validString(input.feedbackType, 64)) return null;
+    if ((input.feedbackType !== 'SCAN_FAILURE' && !validString(input.reviewedFen, 160)) || !validString(input.feedbackType, 64)) return null;
     if (!input.snapshot || typeof input.snapshot !== 'object' || Array.isArray(input.snapshot)) return null;
     const draft = {
       version: VERSION,
@@ -54,7 +57,7 @@
       && Number.isFinite(value.createdAt)
       && value.createdAt <= now
       && now - value.createdAt <= MAX_AGE_MS
-      && validString(value.reviewedFen, 160)
+      && (value.feedbackType === 'SCAN_FAILURE' ? value.reviewedFen === null : validString(value.reviewedFen, 160))
       && validString(value.feedbackType, 64)
       && (value.shareResults === true || value.shareImage === true)
       && value.snapshot && typeof value.snapshot === 'object' && !Array.isArray(value.snapshot)

@@ -99,3 +99,11 @@ test('scanner restores reviewed state but requires a new post-auth confirmation'
   assert.match(app, /Review them and confirm again before anything is submitted/);
   assert.match(app, /if \(feedbackNeedsReauthentication \|\| auth\?\.isSignedIn !== true\) \{\s*beginFeedbackSignIn\(\);\s*return;/);
 });
+
+test('a nested image or token cannot enter a feedback return draft', () => {
+  const handoff = loadHandoff();
+  for (const field of ['sourceFile', 'accessToken', 'boardRgbaBase64']) {
+    const snapshot = { ...input().snapshot, nested: { [field]: 'private' } };
+    assert.throws(() => handoff.createDraft(input({ snapshot })), /sensitive-content/);
+  }
+});

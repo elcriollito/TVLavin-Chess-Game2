@@ -184,6 +184,8 @@ test.describe('Scanner Privacy Consent v1.0', () => {
     expectAuthenticated(requests);
     await setAuth(page, { signedIn: true, userId: 'user_different_account' });
     await expect(page.locator('#feedbackStatus')).toContainText('different account');
+    await expect(page.locator('#feedbackSheet')).toBeHidden();
+    await expect(page.locator('#confirmedFen')).toBeEmpty();
     await expect(page.locator('#submitFeedbackBtn')).toBeDisabled();
     expect(endpointNames(requests)).toEqual(['scan']);
   });
@@ -373,7 +375,7 @@ test('consent endpoint list remains narrow and explicit', () => {
   expect(contributionEndpoints).toHaveLength(4);
 });
 
-for (const width of [390, 1440]) {
+for (const width of [390, 768]) {
   test('disabled sharing preserves direct analysis at ' + width, async ({ page }) => {
     const requests = [];
     await mockContributionEndpoints(page, requests);
@@ -399,7 +401,7 @@ test('expired photo grants stop before PUT and can be declined with the keyboard
     status: 201, json: { accepted: true, uploadId: route.request().postDataJSON().uploadId,
       expiresAt: new Date(Date.now() - 10000).toISOString() }
   }));
-  await reachConsent(page, { width: 1280, height: 800 });
+  await reachConsent(page, { width: 768, height: 900 });
   await page.locator('#shareImageConsent').check();
   await page.locator('#sourceImageRightsConsent').check();
   await page.locator('#submitFeedbackBtn').press('Enter');
@@ -407,4 +409,76 @@ test('expired photo grants stop before PUT and can be declined with the keyboard
   await page.locator('#cancelFeedbackBtn').press('Enter');
   await expect(page.locator('#handoffCard')).toBeVisible();
   expect(requests).toEqual([]);
+});
+
+test('desktop keeps the handoff instead of collecting contributions', async ({ page }) => {
+  const requests = [];
+  await mockContributionEndpoints(page, requests);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/scanner');
+  await expect(page.locator('#scannerDesktopLanding')).toBeVisible();
+  await expect(page.locator('#scannerApp')).toBeHidden();
+  await expect(page.locator('#scannerHandoffQr')).toHaveAttribute('src', '/api/scanner/public/handoff-qr');
+  expect(requests).toEqual([]);
+});
+
+test('account changes discard a selected photo before the first submission', async ({ page }) => {
+  const requests = [];
+  await mockContributionEndpoints(page, requests);
+  await reachConsent(page);
+  await page.locator('#shareImageConsent').check();
+  await page.locator('#sourceImageRightsConsent').check();
+  await setAuth(page, { userId: 'another_subject' });
+  await expect(page.locator('#feedbackSheet')).toBeHidden();
+  await expect(page.locator('#confirmedFen')).toBeEmpty();
+  await expect(page.locator('#sourceImageRightsConsent')).not.toBeChecked();
+  expect(requests).toEqual([]);
+});
+
+test('a pending submission cannot be dismissed or reported as declined', async ({ page }) => {
+  let finish;
+  const held = new Promise(resolve => { finish = resolve; });
+  const requests = [];
+  await mockContributionEndpoints(page, requests);
+  await page.route('**/api/scanner/public/feedback', async route => {
+    await held;
+    await route.fulfill({ json: { accepted: true } });
+  });
+  await reachConsent(page);
+  await page.locator('#shareCorrectionConsent').check();
+  const sent = page.waitForRequest('**/api/scanner/public/feedback');
+  await page.locator('#submitFeedbackBtn').click();
+  await sent;
+  try {
+    await expect(page.locator('#cancelFeedbackBtn')).toBeDisabled();
+    await expect(page.locator('#shareImageConsent')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#feedbackSheet')).toBeVisible();
+    await expect(page.locator('#feedbackStatus')).toContainText('Saving');
+  } finally { finish(); }
+  await expect(page.locator('#feedbackSheet')).toBeHidden();
+  await expect(page.locator('#handoffCard')).toBeVisible();
+});
+
+test('a failed scan can return from sign-in without inventing a board or uploading the source', async ({ page }) => {
+  const requests = [];
+  await mockContributionEndpoints(page, requests);
+  await page.route('**/api/scanner/public/recognize', route => route.fulfill({ status: 503, json: { error: 'INFERENCE_FAILURE' } }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/scanner');
+  await setAuth(page, { signedIn: false });
+  await page.locator('#galleryInput').setInputFiles(scannerBoardImage);
+  await page.locator('#reportScanFailureBtn').click();
+  await page.locator('#shareCorrectionConsent').check();
+  await page.locator('#submitFeedbackBtn').click();
+  await page.waitForURL(/\/signin\?redirect_url=/);
+  const raw = await page.evaluate(() => sessionStorage.getItem('caissa:scanner:feedback-auth-handoff:v1'));
+  expect(JSON.parse(raw).reviewedFen).toBeNull();
+  expect(raw).not.toMatch(/sourceFile|photoBytes|data:image|selected":|squarePredictions/);
+  await page.goto('/scanner?feedback_return=1');
+  await expect(page.locator('#feedbackSheet')).toBeVisible();
+  await setAuth(page);
+  await expect(page.locator('#shareCorrectionConsent')).toBeChecked();
+  expect(requests).toEqual([]);
+  await page.locator('#cancelFeedbackBtn').click();
 });

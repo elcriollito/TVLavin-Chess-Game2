@@ -244,6 +244,7 @@ export function createScannerPublicService({
           resultsConsentVersion: SCANNER_PUBLIC.resultsConsentVersion,
           consentSource: SCANNER_PUBLIC.consentSource
         });
+        if (result?.accepted !== true) throw new Error('SUBMISSION_UNCONFIRMED');
         return reply(res, 200, {
           accepted: true,
           duplicate: result?.duplicate === true,
@@ -287,6 +288,7 @@ export function createScannerPublicService({
           resultsConsentVersion: SCANNER_PUBLIC.resultsConsentVersion,
           consentSource: SCANNER_PUBLIC.consentSource
         });
+        if (result?.accepted !== true) throw new Error('SUBMISSION_UNCONFIRMED');
         return reply(res, 200, {
           accepted: true,
           duplicate: result?.duplicate === true,
@@ -328,7 +330,7 @@ export function createScannerPublicService({
           rightsAttestation: SCANNER_PUBLIC.imageRightsAttestation,
           ...config
         });
-        if (!result || result.accepted === false) throw new Error('IMAGE_UPLOAD_UNCONFIRMED');
+        if (result?.accepted !== true || !result.upload_id) throw new Error('IMAGE_UPLOAD_UNCONFIRMED');
         return reply(res, 201, {
           accepted: true,
           duplicate: result?.duplicate === true,
@@ -359,15 +361,21 @@ export function createScannerPublicService({
         const claim = await data().claimImageUpload({
           userId: access.user.id, uploadId, imageHash, byteSize: bytes.length, contentType
         });
+        const expectedKey = `${access.user.id}/${imageHash.slice(0, 2)}/${imageHash}`;
         if (claim?.duplicate === true) {
+          if (claim.object_key !== expectedKey
+            || claim.storage_reference !== 'supabase://scanner-public-feedback-images/' + expectedKey) {
+            throw new Error('IMAGE_UPLOAD_OBJECT_KEY_INVALID');
+          }
           return reply(res, 200, { accepted: true, duplicate: true, imageHash, uploadId });
         }
         claimed = true;
         const objectKey = claim?.object_key || claim?.objectKey;
-        const expectedKey = `${access.user.id}/${imageHash.slice(0, 2)}/${imageHash}`;
         if (objectKey !== expectedKey) throw new Error('IMAGE_UPLOAD_OBJECT_KEY_INVALID');
         const storageReference = await data().putImage({ objectKey, bytes, contentType });
-        await data().completeImageUpload({ userId: access.user.id, uploadId, storageReference });
+        const completed = await data().completeImageUpload({ userId: access.user.id, uploadId, storageReference });
+        if (completed?.upload_id !== uploadId || !['uploaded', 'bound'].includes(completed.status)
+          || completed.storage_reference !== storageReference) throw new Error('IMAGE_UPLOAD_UNCONFIRMED');
         return reply(res, 200, { accepted: true, duplicate: false, imageHash, uploadId });
       } catch (error) {
         const code = claimed ? 'IMAGE_UPLOAD_UNCONFIRMED' : publicCode(error, 'INVALID_IMAGE');

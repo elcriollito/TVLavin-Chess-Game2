@@ -340,7 +340,7 @@
     },
     {
       "path": "api/_lib/scanner-public-service.js",
-      "sha256": "56b0ae2a5d29ecb7da4c47a1a37eb7ff4334b9ac4a5cbb7fd1c05e67233a4c80"
+      "sha256": "ec57113374cae6956b4b49eb63e7588cdbcfe82cc633b7debe83f0b1d885f85a"
     },
     {
       "path": "api/_lib/scanner-public-store.js",
@@ -6012,7 +6012,7 @@
     },
     {
       "path": "scanner/index.html",
-      "sha256": "7fec9dfed244edffb2a2e80adf1ca20f2048b440cb867a70c74f6917f6c8b854"
+      "sha256": "f27b7f6494df4479202e87b48475d13877b3b7e5b324b33860e897c6194620eb"
     },
     {
       "path": "scanner/orientation/scanner-orientation-inference.js",
@@ -6028,7 +6028,7 @@
     },
     {
       "path": "scanner/public/scanner-feedback-auth-handoff.js",
-      "sha256": "055c40146eec2b1c4f015c687961ed46562231ca881bf8ea13e2082d69dcd842"
+      "sha256": "00680794d8b1d9d4297ab63e04fdbdac3247cc65f08a936f797980c6187ab6d2"
     },
     {
       "path": "scanner/public/scanner-handoff.js",
@@ -6036,7 +6036,7 @@
     },
     {
       "path": "scanner/public/scanner-public-client.js",
-      "sha256": "e4f9f0329c863854749367c851126ee899f649e2182215a91ba9eb9ae7d3974f"
+      "sha256": "d837fe37a12226c6d43d890dbf3f5eaa6ebb273654ed27fc0df1df3356ffdff8"
     },
     {
       "path": "scanner/public/scanner-public-contract.js",
@@ -7248,7 +7248,7 @@
     },
     {
       "path": "scanner/scanner-app.js",
-      "sha256": "442f417b4644aa1c1dcc3da0406bbfe7194d0a72d6eaef4d1e7cfa28eedcf7b5"
+      "sha256": "2cd65491bcbe6499544039805435f7e84d7dcb5ffa0d61ab433f75e85df1402f"
     },
     {
       "path": "scanner/scanner-best-move-arrow.js",

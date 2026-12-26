@@ -94,7 +94,7 @@ test('photo-only consent reserves a standalone private evidence record without f
     authenticate: async () => ({ authenticated: true, userId: 'clerk-1' }),
     userStore: { async getUserByClerkId() { return { id: USER_ID }; } },
     rateLimit: () => ({ allowed: true, remaining: 5 }),
-    store: { async reserveImageUpload(value) { reserved = value; return { expires_at: '2026-10-28T02:00:00Z' }; } }
+    store: { async reserveImageUpload(value) { reserved = value; return { accepted: true, upload_id: value.uploadId, expires_at: '2026-10-28T02:00:00Z' }; } }
   });
   const res = response();
   await service.imageConsent({ method: 'POST', headers: requestHeaders, body: {
@@ -256,7 +256,7 @@ test('physical iPhone black-bottom feedback is revalidated against the canonical
     rateLimit: () => ({ allowed: true, remaining: 5 }),
     store: {
       async getScan() { return { submitted_by: USER_ID, snapshot: source }; },
-      async putFeedback(value) { persisted = value; return { duplicate: false, duplicate_suspected: false }; }
+      async putFeedback(value) { persisted = value; return { accepted: true, duplicate: false, duplicate_suspected: false }; }
     }
   });
   const res = response();

@@ -120,10 +120,19 @@ function responseError(response, body) {
 }
 
 async function requestHeaders(required) {
-  if (required) await globalThis.CAISSA_AUTH?.whenReady?.();
-  const headers = await scannerAuthorizationHeaders();
-  if (required && !headers.Authorization) throw typedError('AUTH_REQUIRED');
-  return headers;
+  if (!required) return scannerAuthorizationHeaders();
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(typedError('AUTH_REQUIRED')), 10000);
+  });
+  try {
+    await Promise.race([globalThis.CAISSA_AUTH?.whenReady?.(), deadline]);
+    const headers = await Promise.race([scannerAuthorizationHeaders(), deadline]);
+    if (!headers.Authorization) throw typedError('AUTH_REQUIRED');
+    return headers;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function jsonRequest(endpoint, { method = 'POST', body, signal, authenticated = false, owner } = {}) {
@@ -139,15 +148,17 @@ async function jsonRequest(endpoint, { method = 'POST', body, signal, authentica
         ...authorization
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal
+      signal: signal || AbortSignal.timeout(25000)
     });
   } catch (error) {
+    if (authenticated && error?.name === 'TimeoutError') throw typedError('SUBMISSION_UNCONFIRMED');
     if (error?.name === 'AbortError') throw error;
     if (error?.code?.startsWith('AUTH_')) throw error;
-    throw typedError('NETWORK_FAILURE');
+    throw typedError(authenticated ? 'SUBMISSION_UNCONFIRMED' : 'NETWORK_FAILURE');
   }
   const value = await responseBody(response);
   if (!response.ok) throw responseError(response, value);
+  if (authenticated && value?.accepted !== true) throw typedError('SUBMISSION_UNCONFIRMED');
   return value;
 }
 
@@ -267,6 +278,7 @@ async function uploadConsentedImage(file, imageHash, scanId, feedbackId, sourceI
         'X-Caissa-Upload-Id': grantedUploadId,
         ...authorization
       },
+      signal: AbortSignal.timeout(25000),
       body: selected.blob
     });
   } catch (_) {
@@ -417,10 +429,15 @@ export async function submitPublicFailure({ context, error, file, shareCorrectio
   const imageUpload = shareImageForImprovement
     ? await uploadConsentedImage(file, context.imageHash, context.scanId, feedbackId, sourceImageRightsConfirmed, owner)
     : null;
-  return jsonRequest('/api/scanner/public/failure', {
-    owner, body: { ...resultsReceipt, failure: record, imageUploadId: imageUpload?.uploadId || null },
-    authenticated: true
-  });
+  try {
+    return await jsonRequest('/api/scanner/public/failure', {
+      owner, body: { ...resultsReceipt, failure: record, imageUploadId: imageUpload?.uploadId || null },
+      authenticated: true
+    });
+  } catch (error) {
+    if (imageUpload) error.photoUploaded = true;
+    throw error;
+  }
 }
 
 export function normalizeFailure(error) {
@@ -436,6 +453,8 @@ export function normalizeFailure(error) {
 
 export function publicErrorMessage(error) {
   const code = normalizeFailure(error).code;
+  if (error?.photoUploaded === true) return 'Your photo was stored privately. The results submission is unconfirmed. Retry or contact privacy@caissa-chess.org.';
+  if (code === 'SUBMISSION_UNCONFIRMED') return 'Submission could not be confirmed. Check your account before retrying.';
   if (code === 'UNSUPPORTED_IMAGE') return 'This format is not supported. Choose a JPEG, PNG, or WebP image. HEIC and HEIF are not supported yet.';
   if (code === 'IMAGE_TOO_LARGE' || code === 'PAYLOAD_TOO_LARGE' || code === 'IMAGE_SIZE_INVALID') return 'That image is too large. Choose a JPEG, PNG, or WebP image smaller than 12 MB.';
   if (code === 'IMAGE_READ_FAILED' || code === 'IMAGE_REQUIRED') return 'Safari could not read the selected file. Reselect the original photo without restarting this scan.';
@@ -450,9 +469,8 @@ export function publicErrorMessage(error) {
   if (code === 'IMAGE_UPLOAD_UNCONFIRMED' || code === 'IMAGE_UPLOAD_INTERRUPTED') return 'The upload was interrupted. A private copy may exist. Retry this submission or contact privacy@caissa-chess.org.';
   if (code === 'AUTH_REQUIRED') return 'Sign in to send optional Scanner feedback.';
   if (code === 'PUBLIC_BETA_DISABLED') return 'Scanner is temporarily paused. Please try again later.';
-  if (error?.photoUploaded === true) return 'The photo was stored privately, but the feedback record could not be completed. Keep this panel open and try again, or choose Not now to continue without sharing.';
   if (/IMAGE_(UPLOAD|GOVERNANCE|CONSENT)|SCANNER_PUBLIC_IMAGE/.test(code)) return 'Private photo upload is unavailable right now. Keep this panel open and retry, or continue without sharing.';
-  if (/FEEDBACK|CONFIRMED_CORRECT_CHANGED|CORRECTION_DIFF|SCAN_NOT_FOUND/.test(code)) return 'Feedback could not be saved. Keep this panel open and try again, or choose Not now to continue without sharing.';
+  if (/FEEDBACK|CONFIRMED_CORRECT_CHANGED|CORRECTION_DIFF|SCAN_NOT_FOUND/.test(code)) return 'Feedback could not be saved. Retry this submission or close the panel.';
   if (/NO_BOARD|LOCALIZATION|AMBIGUOUS|GRID|QUAD|HOMOGRAPHY|BOARD/.test(code)) return 'The board could not be detected reliably. Try a clearer image with the full 2D board visible.';
   if (/INFERENCE|MODEL|SERVICE|TIMEOUT/.test(code)) return 'Recognition is temporarily unavailable. Please try again.';
   if (code === 'NETWORK_FAILURE') return 'Could not reach Scanner. Check your connection and try again.';
