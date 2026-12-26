@@ -105,6 +105,12 @@ begin
     or exists (select from public.scanner_public_consent_records c where c.scan_id=p_scan_id
         and c.submitted_by<>p_user_id)
     then raise exception 'SCAN_OWNER_OR_HASH_INVALID'; end if;
+  -- No grant may appropriate a historical results-only feedback ID.
+  if exists (select from public.scanner_public_feedback_raw f where f.feedback_id=p_feedback_id
+      and not exists (select from public.scanner_public_image_upload_grants g
+        where g.feedback_id=f.feedback_id and g.submitted_by=f.submitted_by and g.submitted_by=p_user_id
+          and g.scan_id=p_scan_id and g.status='bound' and g.storage_reference=f.image_storage_reference))
+    then raise exception 'IMAGE_UPLOAD_IMMUTABLE_CONFLICT'; end if;
   v_expires := clock_timestamp() + pg_catalog.make_interval(secs => p_ttl_seconds);
 
   update public.scanner_public_image_upload_grants as expired_grant
@@ -138,7 +144,8 @@ begin
       raise exception 'IMAGE_UPLOAD_GRANT_INACTIVE';
     end if;
     if v_existing.status = 'bound' then
-      return query select true, true, v_existing.upload_id, v_existing.expires_at, v_existing.object_key;
+      -- An existing bound grant is a receipt, not a new transfer window.
+      return query select true, true, v_existing.upload_id, null::timestamptz, v_existing.object_key;
       return;
     end if;
     if v_existing.status = 'uploaded' and v_existing.storage_reference is not null then

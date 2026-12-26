@@ -193,6 +193,16 @@ begin
   if not results_submission.accepted or results_submission.duplicate then
     raise exception 'RESULTS_ONLY_SUBMISSION_ASSERTION_FAILED';
   end if;
+  begin
+    perform public.reserve_scanner_public_image_upload_v04(
+      '31111111-1111-4111-8111-111111111111',gen_random_uuid(),gen_random_uuid(),
+      '35555555-5555-4555-8555-555555555555','scanner-photo-improvement-review',
+      'caissa-scanner-image-review-consent/1','scanner-review-consent-panel',
+      'I_HAVE_RIGHTS_TO_SHARE_FOR_PRIVATE_REVIEW',repeat('A',64),2048,'image/jpeg',900,4,12000000,24000000);
+    raise exception 'RESULTS_ID_REUSED';
+  exception when others then
+    if sqlerrm <> 'IMAGE_UPLOAD_IMMUTABLE_CONFLICT' then raise; end if;
+  end;
   if (select count(*) from public.scanner_public_consent_records
       where permission = 'recognition-results'
         and feedback_id = '35555555-5555-4555-8555-555555555555') <> 1 then
@@ -286,6 +296,15 @@ begin
         where scan_id = '36666666-6666-4666-8666-666666666666') <> 2 then
     raise exception 'RETRY_IDEMPOTENCY_ASSERTION_FAILED';
   end if;
+  select * into reservation from public.reserve_scanner_public_image_upload_v04(
+    '32222222-2222-4222-8222-222222222222',gen_random_uuid(),
+    '36666666-6666-4666-8666-666666666666','38888888-8888-4888-8888-888888888888',
+    'scanner-photo-improvement-review','caissa-scanner-image-review-consent/1',
+    'scanner-review-consent-panel','I_HAVE_RIGHTS_TO_SHARE_FOR_PRIVATE_REVIEW',
+    repeat('E',64),4096,'image/png',900,4,12000000,24000000);
+  if not reservation.duplicate or reservation.expires_at is not null
+     or reservation.upload_id<>'37777777-7777-4777-8777-777777777777'
+     then raise exception 'BOUND_RECEIPT_MISSING'; end if;
 end $$;
 
 do $$

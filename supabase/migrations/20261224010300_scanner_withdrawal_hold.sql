@@ -126,7 +126,8 @@ begin
       and not exists (select from public.scanner_public_consent_records r
         where r.feedback_id=f.feedback_id and r.submitted_by=f.submitted_by and r.withdrawn_at is not null)
       and not exists (select from public.scanner_public_image_upload_grants g
-        where g.feedback_id=f.feedback_id and g.submitted_by=f.submitted_by and g.status='revoked')
+        where g.feedback_id=f.feedback_id and g.submitted_by=f.submitted_by and g.status='revoked'
+          and g.bound_at is not null and f.image_storage_reference='supabase://scanner-public-feedback-images/' || g.object_key)
     order by f.inserted_at,f.feedback_id offset v_offset limit v_limit;
   elsif p_section='scannerPublicCertifications' then
     return query select pg_catalog.jsonb_build_object(
