@@ -8,7 +8,7 @@
     },
     {
       "path": "api/_lib/account-control.js",
-      "sha256": "30561c134fe5dc3609f9cb2f1c8cf571f14ae3b31ad7e3f46faa81946ec356f9"
+      "sha256": "7174a50d00d7d80d999e2394c4e26af49beb9f783ad1e4edd48b08716f063c7a"
     },
     {
       "path": "api/_lib/account-export-stream.js",
@@ -332,7 +332,7 @@
     },
     {
       "path": "api/_lib/scanner-public-policy.js",
-      "sha256": "da0d900e5fd658fe405a1fb65cf94180edcf563b2b1a6a1813ece0cd1472391a"
+      "sha256": "797fdfa1add3a91808f9b937b4c295f9c053def3e9e5de148dc586f14e18c333"
     },
     {
       "path": "api/_lib/scanner-public-recognition-service.js",

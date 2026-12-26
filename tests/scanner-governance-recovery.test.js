@@ -20,6 +20,7 @@ const flags = { CAISSA_SCANNER_RESULTS_ENABLED: 'enabled', CAISSA_SCANNER_PHOTOS
 
 test('recognition is independent from results, photos and review, including inherited Production settings', async () => {
   for (const env of [rehearsal, { ...rehearsal, ...flags, VERCEL_ENV: 'production' },
+    { ...rehearsal, ...flags, VERCEL_ENV: 'preview', VERCEL_TARGET_ENV: 'preview' },
     { ...rehearsal, ...flags, CAISSA_SCANNER_GOVERNANCE_EXPORT: undefined }]) {
     const service = createScannerPublicService({ env, authenticate: async () => ({ authenticated: true, userId: 'subject' }),
       userStore: { getUserByClerkId: async () => ({ id: 'owner' }) },

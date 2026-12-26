@@ -203,6 +203,22 @@ test('isolated Account Control pins the deployment, database, key classes, autho
     assert.equal(accountControlEnvironment(environment({ VERCEL_ENV: 'production' })), null);
 });
 
+test('isolated same-origin GET accepts native Fetch metadata but never substitutes it for POST origin', async () => {
+    const env = isolatedEnvironment();
+    const origin = 'https://' + env.VERCEL_URL;
+    for (const [method, headers, expected] of [
+        ['GET', {}, 200], ['GET', { host: 'example.invalid' }, 403],
+        ['GET', { 'sec-fetch-site': 'cross-site' }, 403], ['GET', { 'sec-fetch-site': undefined }, 403],
+        ['POST', {}, 403]
+    ]) {
+        const f = fixture({ envOverrides: env, authResult: auth({ issuer: env.CAISSA_CLERK_ISSUER, authorizedParty: origin }) });
+        const res = response();
+        const target = method === 'GET' ? f.handlers.summary : f.handlers.exportData;
+        await target(request(method, {}, { origin: undefined, host: env.VERCEL_URL, ...headers }), res);
+        assert.equal(res.statusCode, expected);
+    }
+});
+
 test('isolated exports still require the same origin, session, recent verification and owner', async () => {
     const env = isolatedEnvironment();
     const origin = 'https://' + env.VERCEL_URL;

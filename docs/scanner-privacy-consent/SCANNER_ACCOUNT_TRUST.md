@@ -7,7 +7,7 @@ La referencia de staging ya configurada contiene identidades y carece del contra
 | Campo | Contrato de la Preview aislada |
 |---|---|
 | Entorno | `CAISSA_ACCOUNT_CONTROL_MODE=isolated_preview` junto con `VERCEL_ENV=preview` y `VERCEL_TARGET_ENV=preview`. Se exige el ID exacto del proyecto de laboratorio. |
-| Origen | Una sola URL del despliegue, construida desde `VERCEL_URL` del sistema después de comprobar proyecto y formato del host. CORS, Origin y el `azp` firmado de Clerk deben coincidir. Se rechazan listas adicionales. |
+| Origen | Una sola URL del despliegue, construida desde `VERCEL_URL` del sistema después de comprobar proyecto y formato del host. CORS, Origin y el `azp` firmado de Clerk deben coincidir. Un GET del mismo origen sin Origin exige el host exacto y `Sec-Fetch-Site: same-origin`, además de la validación de `azp`. Los POST siempre requieren Origin. Se rechazan listas adicionales. |
 | Base | URL HTTPS canónica y exacta de un único proyecto Supabase, sin puerto, rutas ni subdominios extra. Si se declara otra variable de URL debe coincidir. Se exige clave moderna de servidor. |
 | Identidad | Instancia de desarrollo Clerk específica, emisor fijo, clave pública de esta instancia, clave de prueba del servidor y autoridad `legacy_development`. No se admite un JWT key alternativo. |
 | Sesión y propiedad | Verificador compartido de Clerk, sesión activa del sujeto, propiedad `enforced`, límites de frecuencia y primer factor de hasta cinco minutos en acciones sensibles. El cuerpo de la solicitud no selecciona la cuenta. |

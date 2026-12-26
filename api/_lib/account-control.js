@@ -130,7 +130,12 @@ export function createAccountControlHandlers(dependencies = {}) {
             res.status(503).json({ code: 'ACCOUNT_CONTROL_UNAVAILABLE', error: 'Account controls are not enabled.' });
             return null;
         }
-        if ((environment.origin && req.headers?.origin !== environment.origin)
+        // A same-origin browser GET can omit Origin. Its Fetch Metadata, host
+        // and the token's authorized party must still bind the same deployment.
+        const localRead = environment.origin && req.method === 'GET' && !effect
+            && req.headers?.origin === undefined && req.headers?.['sec-fetch-site'] === 'same-origin'
+            && req.headers?.host === env.VERCEL_URL;
+        if ((environment.origin && !localRead && req.headers?.origin !== environment.origin)
             || (effect && !exactBrowserOrigin(req, env, environment.origin))) {
             res.status(403).json({ code: 'REQUEST_ORIGIN_REJECTED', error: 'Request rejected.' });
             return null;

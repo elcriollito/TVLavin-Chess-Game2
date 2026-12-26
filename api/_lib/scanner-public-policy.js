@@ -1,3 +1,4 @@
+import { isolatedAccountOrigin } from './auth.js';
 import { getClientIP } from './rate-limit.js';
 import { sameOrigin } from './scanner-beta-policy.js';
 
@@ -78,7 +79,8 @@ function requiredPositiveInteger(value, maximum = Number.MAX_SAFE_INTEGER) {
 
 // No collection or review in Production, even with inherited Preview variables.
 export function governanceEnabled(env, flag) {
-  const isolated = env.VERCEL_ENV === 'preview' || (!env.VERCEL_ENV && env.NODE_ENV === 'test');
+  const isolated = Boolean(isolatedAccountOrigin(env))
+    || (!env.VERCEL_ENV && !env.VERCEL && env.NODE_ENV === 'test');
   return isolated && publicScannerEnabled(env) && env.CAISSA_SCANNER_GOVERNANCE_EXPORT === 'enabled'
     && env[flag] === 'enabled';
 }
