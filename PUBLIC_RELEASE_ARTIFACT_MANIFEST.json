@@ -16,7 +16,7 @@
     },
     {
       "path": "api/_lib/auth.js",
-      "sha256": "dc41da2cbd29835aca157eeef9bf4c2410aa18705204ca9588666ad69a0121f8"
+      "sha256": "1506858b7d24d8cdc0eaaf9f9890bdb718a2c375892da16aa98eef22bba21f6b"
     },
     {
       "path": "api/_lib/beta-activity-summary.js",

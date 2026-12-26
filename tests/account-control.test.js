@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createAuthenticateRequest } from '../api/_lib/auth.js';
 import {
     accountControlEnvironment,
     createAccountControlHandlers,
@@ -201,6 +202,23 @@ test('isolated Account Control pins the deployment, database, key classes, autho
     }
     assert.equal(accountControlEnvironment({ ...prod, VERCEL_ENV: 'preview' }), null);
     assert.equal(accountControlEnvironment(environment({ VERCEL_ENV: 'production' })), null);
+});
+
+test('shared token verification requires the exact signed issuer and party for every isolated endpoint', async () => {
+    const env = isolatedEnvironment();
+    const origin = 'https://' + env.VERCEL_URL;
+    for (const [azp, iss, accepted] of [
+        [origin, env.CAISSA_CLERK_ISSUER, true], [undefined, env.CAISSA_CLERK_ISSUER, false],
+        ['https://example.invalid', env.CAISSA_CLERK_ISSUER, false], [origin, env.CAISSA_CLERK_ISSUER + '/other', false]
+    ]) {
+        const authenticate = createAuthenticateRequest({ env, verifyToken: async (_token, opts) => {
+            assert.deepEqual(opts.authorizedParties, [origin]);
+            return { sub: 'synthetic', iss, azp, sid: 'session', fva: [0] };
+        } });
+        const verified = await authenticate({ headers: { authorization: 'Bearer synthetic' } });
+        assert.equal(verified.authenticated, accepted);
+        if (!accepted) assert.equal(verified.status, 401);
+    }
 });
 
 test('isolated same-origin GET accepts native Fetch metadata but never substitutes it for POST origin', async () => {

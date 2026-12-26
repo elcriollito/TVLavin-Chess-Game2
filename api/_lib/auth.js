@@ -69,6 +69,12 @@ export function createAuthenticateRequest(dependencies = {}) {
             authorizedParties
         });
 
+        // Clerk also issues server tokens without an authorized party. This
+        // browser-only profile requires a signed, exact origin on every route.
+        if (env.CAISSA_ACCOUNT_CONTROL_MODE === 'isolated_preview'
+            && (payload?.iss !== env.CAISSA_CLERK_ISSUER || payload?.azp !== isolatedAccountOrigin(env))) {
+            return failure(401, 'INVALID_TOKEN');
+        }
         if (!payload?.sub || (expectedIssuer && normalizeIssuer(payload.iss) !== expectedIssuer)) {
             return failure(401, 'INVALID_TOKEN');
         }
