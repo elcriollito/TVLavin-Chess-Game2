@@ -26,6 +26,10 @@ declare
 begin
   if has_table_privilege('service_role','public.scanner_feedback_certifications','select')
     or has_table_privilege('service_role','public.scanner_feedback_review_audit','select')
+    or exists (select from pg_proc where proname in ('submit_scanner_public_contribution_v1',
+        'reserve_scanner_public_image_upload_v03','reserve_scanner_public_image_upload_v04',
+        'submit_scanner_public_feedback_v03','caissa_account_scanner_public_evidence_count')
+      and has_function_privilege('service_role',oid,'execute'))
     or exists (select from pg_proc where proname in ('submit_scanner_public_contribution_v2',
         'reserve_scanner_public_image_upload_v05','scanner_owner_key','read_scanner_owned_snapshot')
       and (has_function_privilege('anon',oid,'execute') or has_function_privilege('authenticated',oid,'execute')))

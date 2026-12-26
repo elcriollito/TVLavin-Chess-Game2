@@ -667,6 +667,7 @@ language sql stable security definer set search_path=pg_catalog as $$
 $$;
 
 revoke all on function
+  public.reserve_scanner_public_image_upload_v03(uuid,uuid,uuid,uuid,text,text,text,text,text,bigint,text,integer,integer,bigint,bigint),
   public.reserve_scanner_public_image_upload_v04(uuid,uuid,uuid,uuid,text,text,text,text,text,bigint,text,integer,integer,bigint,bigint),
   public.submit_scanner_public_contribution_v1(uuid,jsonb,text,uuid,text,text,text,jsonb,text,jsonb)
 from public, anon, authenticated, service_role;
