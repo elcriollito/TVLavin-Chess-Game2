@@ -461,7 +461,7 @@ export function publicErrorMessage(error) {
   if (/IMAGE_TYPE|IMAGE_HASH|UNSUPPORTED/.test(code)) return 'The selected file is not a valid supported image. Choose the original JPEG, PNG, or WebP photo.';
   if (code === 'RATE_LIMITED') return 'Too many scan attempts. Wait a moment, then try again.';
   if (code === 'IMAGE_USER_COUNT_QUOTA_EXCEEDED') return 'Another private photo upload is still in progress. Wait a moment, retry, or continue without sharing.';
-  if (code === 'IMAGE_USER_BYTES_QUOTA_EXCEEDED' || code === 'IMAGE_PROJECT_BYTES_QUOTA_EXCEEDED') return 'The private photo storage limit is currently reached. Continue without sharing or contact privacy@caissa-chess.org for help.';
+  if (code === 'IMAGE_STORAGE_QUOTA_EXCEEDED' || code === 'IMAGE_USER_BYTES_QUOTA_EXCEEDED' || code === 'IMAGE_PROJECT_BYTES_QUOTA_EXCEEDED') return 'The private photo storage limit is currently reached. Continue without sharing or contact privacy@caissa-chess.org for help.';
   if (code === 'AUTH_ACCOUNT_CHANGED') return 'Your account changed. Restart this scan before sharing.';
   if (code === 'IMAGE_RESELECT_MISMATCH') return 'Reselect the original photo. This file does not match your scan.';
   if (code === 'IMAGE_UPLOAD_GRANT_EXPIRED') return 'This photo permission expired. Check your choices before retrying.';

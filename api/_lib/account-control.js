@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { createClerkClient } from '@clerk/backend';
-import { verifyAuth, respondAuthFailure, setCorsHeaders } from './auth.js';
+import { verifyAuth, respondAuthFailure, setCorsHeaders, isolatedAccountOrigin } from './auth.js';
 import { getSupabase } from './supabase.js';
 import { streamAccountExport } from './account-export-stream.js';
 import {
@@ -27,20 +27,27 @@ const RATE_LIMITS = Object.freeze({
 });
 
 export function accountControlEnvironment(env = process.env) {
-    const mode = String(env.CAISSA_ACCOUNT_CONTROL_MODE || '').trim();
+    const mode = env.CAISSA_ACCOUNT_CONTROL_MODE;
+    if (!isIdentityOwnershipEnforced(env)) return null;
+    if (mode === 'isolated_preview') {
+        const origin = isolatedAccountOrigin(env);
+        return origin ? Object.freeze({ mode, origin, projectRef: 'quqijcvbavndnijwcjkz',
+            authority: 'legacy_development' }) : null;
+    }
+    if (mode !== 'production' && mode !== 'staging') return null;
+    if (env.VERCEL_ENV && !['production', 'preview', 'development'].includes(env.VERCEL_ENV)) return null;
+    if (env.VERCEL_ENV && (env.VERCEL_ENV === 'production') !== (mode === 'production')) return null;
+    if (env.VERCEL_TARGET_ENV && env.VERCEL_TARGET_ENV !== env.VERCEL_ENV) return null;
     const expected = mode === 'staging'
         ? { authority: 'legacy_development', projectRef: STAGING_REF }
-        : mode === 'production'
-            ? { authority: 'production', projectRef: PRODUCTION_REF }
-            : null;
-    if (!expected || !isIdentityOwnershipEnforced(env)) return null;
-    const url = String(env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || '');
-    let projectRef = '';
-    try {
-        const hostname = new URL(url).hostname;
-        projectRef = hostname.endsWith('.supabase.co') ? hostname.split('.')[0] : '';
-    } catch { return null; }
-    if (projectRef !== expected.projectRef) return null;
+        : { authority: 'production', projectRef: PRODUCTION_REF };
+    const projectRef = expected.projectRef;
+    const url = 'https://' + projectRef + '.supabase.co';
+    const urls = [env.SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_URL].filter(Boolean);
+    if (!urls.length || urls.some(value => value !== url && value !== url + '/')
+        || (env.CAISSA_CLERK_AUTHORITY && env.CAISSA_CLERK_AUTHORITY !== expected.authority)
+        || (mode === 'production' && env.CLERK_SECRET_KEY
+            && !clerkSecretKeyMatchesAuthority(env.CLERK_SECRET_KEY, expected.authority))) return null;
     return Object.freeze({ mode, projectRef, authority: expected.authority });
 }
 
@@ -123,7 +130,8 @@ export function createAccountControlHandlers(dependencies = {}) {
             res.status(503).json({ code: 'ACCOUNT_CONTROL_UNAVAILABLE', error: 'Account controls are not enabled.' });
             return null;
         }
-        if (effect && !exactBrowserOrigin(req, env)) {
+        if ((environment.origin && req.headers?.origin !== environment.origin)
+            || (effect && !exactBrowserOrigin(req, env, environment.origin))) {
             res.status(403).json({ code: 'REQUEST_ORIGIN_REJECTED', error: 'Request rejected.' });
             return null;
         }
@@ -136,7 +144,8 @@ export function createAccountControlHandlers(dependencies = {}) {
             respondAuthFailure(res, auth);
             return null;
         }
-        if (auth.authority !== environment.authority) {
+        if (auth.authority !== environment.authority || (environment.origin
+            && (auth.issuer !== env.CAISSA_CLERK_ISSUER || auth.authorizedParty !== environment.origin))) {
             res.status(403).json({ code: 'IDENTITY_AUTHORITY_REJECTED', error: 'This identity authority is not permitted.' });
             return null;
         }
@@ -205,7 +214,7 @@ export function createAccountControlHandlers(dependencies = {}) {
 
     return Object.freeze({
         summary: async (req, res) => {
-            if (!routePrelude(req, res, ['GET'])) return;
+            if (!routePrelude(req, res, ['GET'], env)) return;
             const ctx = await context(req, res, { rateLimit: 'summary' });
             if (!ctx) return;
             const result = await rpc(ctx.db, 'caissa_account_control_summary', {
@@ -224,7 +233,7 @@ export function createAccountControlHandlers(dependencies = {}) {
         },
 
         exportData: async (req, res) => {
-            if (!routePrelude(req, res, ['POST'])) return;
+            if (!routePrelude(req, res, ['POST'], env)) return;
             const ctx = await context(req, res, { fresh: true, effect: true, rateLimit: 'export' });
             if (!ctx || !validEffectRequest(req, res)) return;
             rejectOwnerFields(req.body);
@@ -243,7 +252,7 @@ export function createAccountControlHandlers(dependencies = {}) {
         prepareDeletion: (req, res) => prepare(req, res, 'ACCOUNT_DELETION'),
 
         confirmReset: async (req, res) => {
-            if (!routePrelude(req, res, ['POST'])) return;
+            if (!routePrelude(req, res, ['POST'], env)) return;
             const ctx = await context(req, res, { fresh: true, effect: true, rateLimit: 'confirm' });
             if (!ctx || !validEffectRequest(req, res)) return;
             const body = safeBody(req.body);
@@ -263,7 +272,7 @@ export function createAccountControlHandlers(dependencies = {}) {
         },
 
         confirmDeletion: async (req, res) => {
-            if (!routePrelude(req, res, ['POST'])) return;
+            if (!routePrelude(req, res, ['POST'], env)) return;
             const ctx = await context(req, res, { fresh: true, effect: true, rateLimit: 'confirm' });
             if (!ctx || !validEffectRequest(req, res)) return;
             const body = safeBody(req.body);
@@ -351,7 +360,7 @@ export function createAccountControlHandlers(dependencies = {}) {
         },
 
         status: async (req, res) => {
-            if (!routePrelude(req, res, ['GET'])) return;
+            if (!routePrelude(req, res, ['GET'], env)) return;
             const ctx = await context(req, res, { rateLimit: 'status' });
             if (!ctx) return;
             const { data, error } = await ctx.db.from('caissa_account_control_operations')
@@ -363,7 +372,7 @@ export function createAccountControlHandlers(dependencies = {}) {
     });
 
     async function prepare(req, res, kind) {
-        if (!routePrelude(req, res, ['POST'])) return;
+        if (!routePrelude(req, res, ['POST'], env)) return;
         const ctx = await context(req, res, { fresh: true, effect: true, rateLimit: 'prepare' });
         if (!ctx || !validEffectRequest(req, res)) return;
         const body = safeBody(req.body);
@@ -414,8 +423,8 @@ export function createRouteHandler(name, dependencies = {}) {
     };
 }
 
-function routePrelude(req, res, methods) {
-    if (!setCorsHeaders(req, res, methods)) return false;
+function routePrelude(req, res, methods, env) {
+    if (!setCorsHeaders(req, res, methods, isolatedAccountOrigin(env))) return false;
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     if (req.method === 'OPTIONS') { res.status(200).end(); return false; }
@@ -424,9 +433,9 @@ function routePrelude(req, res, methods) {
     return true;
 }
 
-function exactBrowserOrigin(req, env) {
+function exactBrowserOrigin(req, env, exactOrigin) {
     const origin = String(req.headers?.origin || '');
-    const allowed = new Set(['https://www.caissa-chess.org', ...String(env.CAISSA_BROWSER_ORIGINS || '')
+    const allowed = exactOrigin ? new Set([exactOrigin]) : new Set(['https://www.caissa-chess.org', ...String(env.CAISSA_BROWSER_ORIGINS || '')
         .split(',').map(value => value.trim()).filter(Boolean)]);
     const fetchSite = String(req.headers?.['sec-fetch-site'] || 'same-origin');
     return allowed.has(origin) && ['same-origin', 'same-site'].includes(fetchSite);

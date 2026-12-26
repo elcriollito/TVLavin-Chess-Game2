@@ -13,17 +13,11 @@ function checked(result, code) {
 
 function mapCertification(row) {
   return {
-    id: row.id,
     feedbackId: row.feedback_id,
     action: row.action,
-    certifiedBy: row.certified_by,
     certifiedAt: row.certified_at,
     certificationVersion: row.certification_version,
-    notes: row.certification_notes,
-    targetCorpus: row.target_corpus,
-    trainingEligible: row.training_eligible,
-    reasonCodes: row.reason_codes || [],
-    duplicateOf: row.duplicate_of
+    trainingEligible: false
   };
 }
 
@@ -41,31 +35,27 @@ function mapRaw(row) {
     modelVersion: row.model_version,
     localizationVersion: row.localization_version,
     imageStorageReference: row.image_storage_reference,
-    duplicateSuspected: row.duplicate_suspected,
-    evidenceFingerprint: row.evidence_fingerprint,
-    payloadHash: row.payload_hash,
     payload: row.payload
   };
 }
 
 export function createScannerPublicSupabaseStore(client = getSupabase()) {
   return Object.freeze({
-    async getScan(scanId) {
-      return checked(await client.from('scanner_public_scans')
-        .select('scan_id,submitted_by,snapshot,snapshot_hash')
-        .eq('scan_id', scanId).maybeSingle(), 'SCANNER_PUBLIC_SCAN_READ');
+    async getScan(scanId, userId) {
+      return checked(await client.rpc('read_scanner_owned_snapshot', {
+        p_scan_id: scanId, p_user_id: userId
+      }), 'SCANNER_PUBLIC_SCAN_READ');
     },
     async putFeedback({
       userId,
       feedback,
       payloadHash,
       imageUploadId,
-      evidenceFingerprint,
       snapshot, snapshotHash, metadata,
       resultsConsentVersion,
       consentSource
     }) {
-      return checked(await client.rpc('submit_scanner_public_contribution_v1', {
+      return checked(await client.rpc('submit_scanner_public_contribution_v2', {
         p_snapshot: snapshot || null,
         p_snapshot_hash: snapshotHash || null,
         p_metadata: metadata || {},
@@ -73,13 +63,12 @@ export function createScannerPublicSupabaseStore(client = getSupabase()) {
         p_feedback: feedback,
         p_payload_hash: payloadHash,
         p_image_upload_id: imageUploadId || null,
-        p_evidence_fingerprint: evidenceFingerprint,
         p_results_consent_version: resultsConsentVersion,
         p_consent_source: consentSource
       }), 'SCANNER_PUBLIC_FEEDBACK');
     },
     async reserveImageUpload(value) {
-      return checked(await client.rpc('reserve_scanner_public_image_upload_v04', {
+      return checked(await client.rpc('reserve_scanner_public_image_upload_v05', {
         p_user_id: value.userId,
         p_upload_id: value.uploadId,
         p_scan_id: value.scanId,
@@ -144,7 +133,7 @@ export function createScannerPublicSupabaseStore(client = getSupabase()) {
       const rows = (data || []).map(mapRaw);
       if (!rows.length) return [];
       const ids = rows.map(row => row.feedbackId);
-      const history = await client.from('scanner_feedback_certifications').select('*').in('feedback_id', ids)
+      const history = await client.from('scanner_reviewable_certifications').select('*').in('feedback_id', ids)
         .order('certified_at', { ascending: false });
       if (history.error) throw new Error('SCANNER_PUBLIC_CERTIFICATION_READ');
       const grouped = Object.groupBy
@@ -158,7 +147,7 @@ export function createScannerPublicSupabaseStore(client = getSupabase()) {
       const raw = checked(await client.from('scanner_reviewable_feedback').select('*')
         .eq('feedback_id', feedbackId).maybeSingle(), 'SCANNER_PUBLIC_REVIEW_READ');
       if (!raw) return null;
-      const history = await client.from('scanner_feedback_certifications').select('*')
+      const history = await client.from('scanner_reviewable_certifications').select('*')
         .eq('feedback_id', feedbackId).order('certified_at', { ascending: false });
       if (history.error) throw new Error('SCANNER_PUBLIC_CERTIFICATION_READ');
       return { ...mapRaw(raw), certifications: (history.data || []).map(mapCertification) };

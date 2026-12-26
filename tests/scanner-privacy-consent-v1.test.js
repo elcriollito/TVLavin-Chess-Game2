@@ -148,7 +148,7 @@ test('hotfix 005 excludes stale unbound uploads from active count and preserves 
   assert.match(sql, /failure_code = coalesce\([^,]+, 'IMAGE_UPLOAD_GRANT_EXPIRED'\)/);
   assert.match(sql, /revoke all on function public\.reserve_scanner_public_image_upload_v04/);
   assert.match(sql, /grant execute on function public\.reserve_scanner_public_image_upload_v04[^;]+to service_role/);
-  assert.match(read('api/_lib/scanner-public-store.js'), /reserve_scanner_public_image_upload_v04/);
+  assert.match(read('api/_lib/scanner-public-store.js'), /reserve_scanner_public_image_upload_v05/);
 });
 
 test('database quota codes remain sanitized and actionable instead of collapsing to P0001', async () => {

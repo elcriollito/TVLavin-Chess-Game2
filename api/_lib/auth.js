@@ -55,7 +55,8 @@ export function createAuthenticateRequest(dependencies = {}) {
         log('auth_configuration_unavailable');
         return failure(503, 'AUTH_SERVICE_UNAVAILABLE');
     }
-    if (requiresBoundAuthority && (!authority || !expectedIssuer)) {
+    if ((requiresBoundAuthority && (!authority || !expectedIssuer))
+        || (env.CAISSA_ACCOUNT_CONTROL_MODE === 'isolated_preview' && !isolatedAccountOrigin(env))) {
         log('auth_authority_configuration_unavailable');
         return failure(503, 'AUTH_SERVICE_UNAVAILABLE');
     }
@@ -79,6 +80,7 @@ export function createAuthenticateRequest(dependencies = {}) {
             email: payload.email || null,
             authority,
             issuer: payload.iss || null,
+            ...(env.CAISSA_ACCOUNT_CONTROL_MODE === 'isolated_preview' ? { authorizedParty: payload.azp } : {}),
             sessionId: payload.sid || null,
             issuedAt: Number.isFinite(payload.iat) ? payload.iat : null,
             tokenId: typeof payload.jti === 'string' ? payload.jti : null,
@@ -165,7 +167,30 @@ export function chroniclesPreviewOrigin(env) {
     return 'https://' + env.VERCEL_URL;
 }
 
+// This profile can only narrow access on the designated Vercel project.
+// Values are public resource identities. No caller or free-form URL selects a trust root.
+export function isolatedAccountOrigin(env) {
+    if (env.CAISSA_ACCOUNT_CONTROL_MODE !== 'isolated_preview'
+        || env.VERCEL_ENV !== 'preview' || env.VERCEL_TARGET_ENV !== 'preview'
+        || env.VERCEL_PROJECT_ID !== 'prj_lfewii9ybSHycWnYPJe9z8ZtZOly'
+        || !/^caissa-scanner-qa-6482-[a-z0-9]{9}-elcriollitos-projects\.vercel\.app$/u.test(env.VERCEL_URL || '')
+        || env.SUPABASE_URL !== 'https://quqijcvbavndnijwcjkz.supabase.co'
+        || (env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_URL !== env.SUPABASE_URL)
+        || env.CAISSA_IDENTITY_OWNERSHIP_MODE !== 'enforced'
+        || env.CAISSA_CLERK_AUTHORITY !== 'legacy_development'
+        || env.CAISSA_CLERK_ISSUER !== 'https://teaching-racer-2450.clerk.accounts.dev'
+        || !env.CLERK_SECRET_KEY?.startsWith('sk_test_') || env.CLERK_JWT_KEY
+        || !env.SUPABASE_SECRET_KEY?.startsWith('sb_secret_') || env.SUPABASE_SERVICE_ROLE_KEY
+        || !env.CLERK_PUBLISHABLE_KEY?.startsWith('pk_test_')
+        || (env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY !== env.CLERK_PUBLISHABLE_KEY)
+        || clerkExpectedIssuer({ CLERK_PUBLISHABLE_KEY: env.CLERK_PUBLISHABLE_KEY }) !== env.CAISSA_CLERK_ISSUER
+        || env.CAISSA_BROWSER_ORIGINS || env.CAISSA_CLERK_AUTHORIZED_PARTIES) return null;
+    return 'https://' + env.VERCEL_URL;
+}
+
 function clerkAuthorizedParties(env) {
+    const isolated = isolatedAccountOrigin(env);
+    if (isolated) return [isolated];
     const configured = `${env.CAISSA_CLERK_AUTHORIZED_PARTIES || ''},${env.CAISSA_BROWSER_ORIGINS || ''}`;
     const previewOrigin = chroniclesPreviewOrigin(env);
     return [...new Set([
@@ -195,11 +220,12 @@ export function respondAuthFailure(res, auth) {
 /**
  * Standard CORS headers for API responses.
  */
-export function setCorsHeaders(req, res, methods) {
+export function setCorsHeaders(req, res, methods, exactOrigin = null) {
     const origin = String(req.headers?.origin || '');
     if (!origin) return true;
     const configured = String(process.env.CAISSA_BROWSER_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean);
-    const allowed = new Set(['https://www.caissa-chess.org', chroniclesPreviewOrigin(process.env), ...configured]);
+    const allowed = exactOrigin ? new Set([exactOrigin])
+        : new Set(['https://www.caissa-chess.org', chroniclesPreviewOrigin(process.env), ...configured]);
     if (origin === 'null' || !allowed.has(origin)) {
         res.status(403).json({ error: 'Request rejected' });
         return false;
