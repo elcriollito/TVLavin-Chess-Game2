@@ -50,6 +50,15 @@ Las revisiones independientes de código y seguridad cubren los SHA de la tabla.
 - **Restauración.** Sigue pendiente restaurar y cotejar un respaldo físico real en aislamiento. La [restauración administrada](https://supabase.com/docs/guides/platform/clone-project) puede ejecutar tareas al arrancar y factura los recursos replicados. Exigir garantías previas de aislamiento, presupuesto confirmado y aprobación. Una copia lógica o un ensayo sintético cubren riesgos distintos.
 - **Decisión.** No iniciar el corte hasta completar la custodia, resolver el tratamiento de las excepciones, verificar la restauración y autorizar una ventana controlada. Mantener las compuertas apagadas y la publicación conjunta pendiente de autorización expresa.
 
+#### Scanner · Season 002 · 26 de diciembre de 2026 UTC
+
+**NO-GO operativo.** El expediente interno `CAISSA-2027-SCANNER-RECOVERY-SEASON-002` amplía la evidencia sin cambiar los SHA de #169 y #170. #103 continúa separado.
+
+- **Ejecutado localmente.** Se verificó un segundo lote de archivos cifrados, con el catálogo y los 96 objetos íntegros. Ambas copias siguen en el mismo equipo. Los dos objetos sin vínculo permanecen excluidos de atribución, revisión y entrenamiento.
+- **Recuperación física sintética.** Un clúster PostgreSQL 17 se restauró desde una copia física con WAL. Se cotejaron tablas, permisos, políticas y páginas. Una retirada posterior al respaldo se reincorporó dos veces sin duplicar auditoría. La restauración administrada de un respaldo real sigue pendiente y requiere aislamiento de tareas y salidas antes del arranque.
+- **Accesos.** Se revisó la procedencia de las versiones antiguas y se simuló el cierre por generaciones. Los ensayos de interfaz cubrieron operaciones de Play por invitación, separación de titulares en Insights y continuidad de cuotas de Account Control. Una retirada directa de la configuración heredada rompería dependencias. Falta validar la sustitución integrada y demostrar el rechazo efectivo de los accesos antiguos en una ventana autorizada.
+- **Decisión.** Exigir custodia en otro dispositivo, recuperación real cotejada, cierre demostrado y ausencia de regresiones críticas antes de solicitar publicación conjunta. Mantener desactivadas las opciones nuevas. No se autorizaron gastos ni acciones de Production.
+
 ### Daily · evidencia histórica previa a la integración de #163
 
 [Certificado Daily y plan de reversión](CAISSA_DAILY_163.md) · Se verificaron 1.418 casos Node y 443 de navegador. El anexo refleja 18 fallos de 306 casos adicionales que coinciden con la base publicada. PostgreSQL 17 y pg_cron recuperaron 100 vencimientos sin bloquear otro torneo. Se verificaron 599 partidas puntuadas y 1.198 participaciones sin duplicación. Avance, reversión y reaplicación se ensayaron exclusivamente en laboratorio. Las dos revisiones independientes corresponden al SHA final.
