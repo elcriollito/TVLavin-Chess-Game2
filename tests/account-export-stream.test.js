@@ -9,7 +9,9 @@ const scannerPublicSections = new Set([
     'scannerPublicScans',
     'scannerPublicFeedback',
     'scannerPublicCertifications',
-    'scannerPublicReviewEvents'
+    'scannerPublicReviewEvents',
+    'scannerImageGrants',
+    'scannerConsentRecords'
 ]);
 const scannerLegacySections = new Set([
     'scannerScans', 'scannerFeedback', 'scannerFailures', 'scannerCorrections'
@@ -30,6 +32,8 @@ test('export preserves the v1 contract while every database response stays bound
         })),
         scannerPublicFeedback: [{ feedback_id: 'feedback-public-1', payload: { feedbackType: 'SCAN_FAILURE' } }],
         scannerPublicCertifications: [{ id: 1, scope: 'submittedFeedback', action: 'HOLD' }],
+        scannerImageGrants: [{ upload_id: 'fixture', status: 'revoked' }],
+        scannerConsentRecords: [{ upload_id: 'fixture', withdrawn_at: '2026-12-01T00:00:00Z' }],
         scannerPublicReviewEvents: [{ id: 2, scope: 'submittedFeedback', eventType: 'HELD' }]
     };
     const openingRows = Array.from({ length: 10 }, (_, index) => ({
@@ -81,7 +85,7 @@ test('export preserves the v1 contract while every database response stays bound
     const observed = { bytes: 0, writes: 0, headers: {}, ended: false, chunks: [] };
     const res = response(observed);
 
-    await streamAccountExport({ res, db, userId: owner, bindingId: binding, now: () => generatedAt });
+    await streamAccountExport({ scannerGovernance: true, res, db, userId: owner, bindingId: binding, now: () => generatedAt });
 
     const serialized = observed.chunks.join('');
     const payload = JSON.parse(serialized);
@@ -101,6 +105,8 @@ test('export preserves the v1 contract while every database response stays bound
         publicScans: scannerPublicRows.scannerPublicScans,
         publicFeedback: scannerPublicRows.scannerPublicFeedback,
         certifications: scannerPublicRows.scannerPublicCertifications,
+        imageGrants: scannerPublicRows.scannerImageGrants,
+        consentRecords: scannerPublicRows.scannerConsentRecords,
         reviewEvents: scannerPublicRows.scannerPublicReviewEvents
     });
     assert.deepEqual(payload.online, { profile: null, ratings: [], gameCount: 0 });
@@ -222,6 +228,8 @@ test('export honors response backpressure without duplicating a page', async () 
     await streamAccountExport({ res, db, userId: owner, bindingId: binding, now: () => generatedAt });
     assert.equal(JSON.parse(observed.chunks.join('')).account.id, owner);
     assert.equal(observed.drains, 1);
+    assert.equal('imageGrants' in JSON.parse(observed.chunks.join('')).scanner, false);
+    assert.equal('consentRecords' in JSON.parse(observed.chunks.join('')).scanner, false);
 });
 
 function response(observed, { backpressureOnce = false } = {}) {
