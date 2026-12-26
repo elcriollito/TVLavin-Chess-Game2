@@ -201,7 +201,7 @@
     els.shareCorrection.checked = els.shareImage.checked = els.sourceImageRights.checked = false;
     els.feedbackStatus.textContent = 'This draft belongs to a different account and was discarded.';
     toast(interrupted ? 'Account changed during submission. Check the previous account for any saved contribution.'
-      : 'The previous account’s draft was discarded.');
+      : 'Draft from the previous account discarded.');
   }
   let feedbackRetryAvailable = false;
   let structuralAcknowledged = false;

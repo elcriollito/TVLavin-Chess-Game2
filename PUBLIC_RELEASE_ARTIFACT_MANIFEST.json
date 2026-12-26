@@ -7248,7 +7248,7 @@
     },
     {
       "path": "scanner/scanner-app.js",
-      "sha256": "2cd65491bcbe6499544039805435f7e84d7dcb5ffa0d61ab433f75e85df1402f"
+      "sha256": "fdcacda588e2c8b5c664bfb2eb54a355c348da3f00ca03b69847b0eec7502a7c"
     },
     {
       "path": "scanner/scanner-best-move-arrow.js",
