@@ -1,10 +1,10 @@
 # CAISSA 2027 · Certificación de la cartera
 
-**25 de diciembre de 2026 UTC · cinco proyectos independientes.** [Insights Stockfish 19 #174](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/174) ya está publicado en `1e35e2e6119e87dd5e6226cb26e25e5eba29ed1f`. La base pública incorporó también [#165](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/165) en `832c3ff568f38116150e686ea24672c3233ee9f4`, READY en Vercel. La base conserva #160, #161, #162, #164 y #166. Las nuevas candidaturas web siguen en borrador y requieren decisiones separadas. La publicación de [#175](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/175) se conserva en [#188](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/188). Los dos dominios sirven [`ca156d071304417875d04fdc561a25ec0571df17`](https://github.com/elcriollito/TVLavin-Chess-Game2/commit/ca156d071304417875d04fdc561a25ec0571df17) en el proyecto principal. Quedan 55 URL en el sitemap público.
+**26 de diciembre de 2026 UTC · cinco proyectos independientes.** [Insights Stockfish 19 #174](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/174) ya está publicado en `1e35e2e6119e87dd5e6226cb26e25e5eba29ed1f`. La base pública incorporó también [#165](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/165) en `832c3ff568f38116150e686ea24672c3233ee9f4`, READY en Vercel. La base conserva #160, #161, #162, #164 y #166. Las nuevas candidaturas web siguen en borrador y requieren decisiones separadas. La publicación de [#175](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/175) se conserva en [#188](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/188). Después de [Daily #163](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/163) y el empaquetado ONNX [#190](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/190), los dos proyectos Vercel tienen Production READY en [`3f8c53707d5cb3f1eed8877fe9352b3e418406fd`](https://github.com/elcriollito/TVLavin-Chess-Game2/commit/3f8c53707d5cb3f1eed8877fe9352b3e418406fd). El sitemap público sirve 56 URL canónicas.
 
 | Proyecto | Resultado verificable | Puerta pendiente |
 |---|---|---|
-| CAISSA-WEB | UX y Play #175 y temporada 009A #188 publicadas. Daily #163 certificada por separado. | Decisión del propietario sobre la ventana Daily. OAuth y Scanner continúan separados. |
+| CAISSA-WEB | Play #175, temporada #188, Daily #163 y ONNX #190 integrados. Scanner se ensayó con dos cuentas sintéticas. | OAuth y Scanner siguen separados. Mantener las compuertas de Scanner apagadas. |
 | CAISSA-DESKTOP | Nuevo Portable y arranque nativo comprobados | QA visual y gateway privado |
 | CAISSA-MARKET | Contrato del ZIP e idempotencia SQL comprobados | Ciclo de pago y recuperación en sandbox |
 | CAISSA-BOOK-STUDIO | En otra edición, ONNX acertó 3/10 tableros y el comparador 0/10 | Revisión humana y permisos |
@@ -14,20 +14,29 @@
 
 [Informe completo](CAISSA-WEB.md) · [PR de seguimiento #167](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/167)
 
-**Inventario**. Quedan seis PR abiertas. [El propietario documentó la publicación y los cierres](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/167#issuecomment-8026158820). En el recuento de cinco borradores SUPERSEDED figuran [#44, Insights original](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/44#issuecomment-8026132252), [#168, motor e informes](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/168#issuecomment-8026141215), [#171, manifiesto](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/171#issuecomment-8026141856), [#172, navegación y CSP](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/172#issuecomment-8026142603) y, en quinto lugar, [#173, cobro idempotente](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/173#issuecomment-8026143307). Las cinco ramas siguen en sus SHA de cierre. #174 precede a la publicación de seguridad #165.
+**Inventario**. Quedan cinco PR abiertas. [El propietario documentó la publicación y los cierres](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/167#issuecomment-8026158820). En el recuento de cinco borradores SUPERSEDED figuran [#44, Insights original](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/44#issuecomment-8026132252), [#168, motor e informes](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/168#issuecomment-8026141215), [#171, manifiesto](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/171#issuecomment-8026141856), [#172, navegación y CSP](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/172#issuecomment-8026142603) y, en quinto lugar, [#173, cobro idempotente](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/173#issuecomment-8026143307). Las cinco ramas siguen en sus SHA de cierre. #174 precede a la publicación de seguridad #165.
 
 | PR abierta | SHA o base de seguimiento | Próximo paso seguro |
 |---|---|---|
 | [#149 · Lichess](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/149) | `68f6bd45e13946dda824b4a7bace057a3dc3ab30` | OAuth real bloqueado por identidades externas. Conservar la reserva y Unlink deshabilitado. |
-| [#163 · Daily](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/163) | `0149ff0f414679868f28609bd698df3ce6823c1b` | [Certificado y reversión](CAISSA_DAILY_163.md). Lista para decisión independiente del propietario. Revalidar respaldo, drenar escrituras y aceptar dos ciclos antes de publicar servidor y cliente. |
-| [#169 · Scanner](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/169) | `1356c2ffa7bf91e663f7beef9efa711b1cdde870` | Conflicto con main y esquema de laboratorio divergente. Mantener en espera. |
-| [#170 · Exportación](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/170) | `05d8542b1dc0808524c7a78063295ec4dbc07d72` | Depende de #169. No adelantar el consumidor al esquema. |
+| [#169 · Scanner](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/169) | `a6c9adb874cdbf9f5c2e4edd2c2906ba0660a5c1` | Cuatro migraciones en PostgreSQL 17 aislado. Preparar el cambio junto a #170 sin tráfico intermedio. |
+| [#170 · Exportación](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/170) | `b00aeeeaec0f843ad271fb4ffab2437f838ea29e` | Retirada concurrente y exportación ensayadas. Falta aceptación de Account Control sin ajustes de QA y autorización del propietario. |
 | [#103 · Scanner histórico](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/103) | `493be924f391ece03cca21c053c08640810e1ad0` | Preservar diferencias, migraciones y obligaciones pendientes. |
 | [#167 · Seguimiento](https://github.com/elcriollito/TVLavin-Chess-Game2/pull/167) | Rama documental `docs/caissa-backlog-closure-report` | Mantener el registro separado del código de producto. |
 
+### Scanner · aceptación alojada del 26 de diciembre de 2026 UTC
+
+Cuatro Previews protegidas READY. En un proyecto independiente se verificaron Clerk, ONNX CPU, PostgreSQL 17.12, Storage privado y la retirada durante una revisión interna. La nueva revisión quedó bloqueada. Un enlace ya firmado siguió funcionando hasta su vencimiento. El ensayo de reversión conservó recibos, auditoría y referencias de objetos.
+
+El cliente excluye señales internas de coincidencia de los recibos y las descargas. Account Control rechazó correctamente un destino ajeno a su lista. Con una vinculación exclusiva de QA, ambas cuentas exportaron sus datos y la eliminación quedó en revisión manual sin emitir confirmación. Esta vinculación está fuera del PR. [Verificación de Scanner](https://github.com/elcriollito/TVLavin-Chess-Game2/actions/runs/51891657850) · [Integridad del sitemap](https://github.com/elcriollito/TVLavin-Chess-Game2/actions/runs/51891657946).
+
+Las dos revisiones independientes cubren los SHA indicados y se limitan a pruebas aisladas. Quedan pendientes el uso interno de coincidencias, las decisiones legales y de retención, el respaldo y la restauración antes del cambio. #103 sigue abierta. Sin migraciones ni activaciones en Production.
+
+### Daily · evidencia histórica previa a la integración de #163
+
 [Certificado Daily y plan de reversión](CAISSA_DAILY_163.md) · Se verificaron 1.418 casos Node y 443 de navegador. El anexo refleja 18 fallos de 306 casos adicionales que coinciden con la base publicada. PostgreSQL 17 y pg_cron recuperaron 100 vencimientos sin bloquear otro torneo. Se verificaron 599 partidas puntuadas y 1.198 participaciones sin duplicación. Avance, reversión y reaplicación se ensayaron exclusivamente en laboratorio. Las dos revisiones independientes corresponden al SHA final.
 
-[Delta de Daily y certificación](https://github.com/elcriollito/TVLavin-Chess-Game2/compare/ca156d071304417875d04fdc561a25ec0571df17...0149ff0f414679868f28609bd698df3ce6823c1b) · [Certificación previa](https://github.com/elcriollito/TVLavin-Chess-Game2/blob/3b117818fe2222d069b16de0942c6e6cd787aaa2/docs/reports/CAISSA_DAILY_163.md). La migración sigue pendiente. No se cambió Producción.
+[Delta de Daily y certificación](https://github.com/elcriollito/TVLavin-Chess-Game2/compare/ca156d071304417875d04fdc561a25ec0571df17...0149ff0f414679868f28609bd698df3ce6823c1b) · [Certificación previa](https://github.com/elcriollito/TVLavin-Chess-Game2/blob/3b117818fe2222d069b16de0942c6e6cd787aaa2/docs/reports/CAISSA_DAILY_163.md). La certificación anterior a la integración se limitó al laboratorio.
 
 ## CAISSA-DESKTOP
 
