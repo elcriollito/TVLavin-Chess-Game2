@@ -149,8 +149,14 @@ test('claimed complete analysis without comparable scores is rejected', async ()
 test('new review budget is preserved and existing immutable reports remain readable', async () => {
     const h = harness(), body = await prepared(h), dataset = validateDataset(input).dataset;
     const current = validateSnapshot(body.snapshot, dataset);
-    assert.equal(current.policy.runMs, 1800000); assert.equal(current.policy.perPositionMs, 10000); assert.equal(current.versions.analysis, '1.1.0');
-    const old = structuredClone(body.snapshot); old.policy.runMs = 180000; old.policy.perPositionMs = 2500;
+    assert.equal(current.policy.runMs, 1800000); assert.equal(current.policy.perPositionMs, 10000); assert.equal(current.versions.analysis, '1.2.0');
+    const old = structuredClone(body.snapshot);
+    old.versions.analysis = '1.1.0';
+    assert.throws(() => validateSnapshot({ ...old, engine: { providerId: 'stockfish-19-lite' } }, dataset), /version mismatch/);
+    delete old.policy.confirmationDepth;
+    delete old.policy.confirmationMultiPv;
+    assert.equal(validateSnapshot(old, dataset).versions.analysis, '1.1.0');
+    old.policy.runMs = 180000; old.policy.perPositionMs = 2500;
     const legacy = validateSnapshot(old, dataset); assert.equal(legacy.versions.analysis, '1.0.0'); assert.equal(legacy.policy.runMs, 180000);
     const invalid = structuredClone(body.snapshot); invalid.policy.runMs = 1;
     assert.throws(() => validateSnapshot(invalid, dataset), /Unsupported review budget/);

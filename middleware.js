@@ -1,6 +1,6 @@
 import { createPrivateRunOperationalConfig } from './js/endgame-trainer/v2/private-run-operational-config.js';
 import { rewrite } from '@vercel/functions';
-import { lichessPresentationResponse } from './api/_lib/lichess-presentation.js';
+import { homeTextResponse, lichessPresentationResponse } from './api/_lib/lichess-presentation.js';
 import {
     PLAY_V2_BETA_ENTRY,
     PLAY_V2_BETA_STAGE_ENV,
@@ -21,6 +21,18 @@ export const config = {
         '/',
         '/lichess',
         '/play-hub',
+        '/llms.txt',
+        '/analyze',
+        '/gif-maker',
+        '/about',
+        '/tools/polyglot',
+        '/tools/polyglot-reader',
+        '/scanner',
+        '/pgn-replayer',
+        '/endgame-tablebase',
+        '/llms-full.txt',
+        '/.well-known/agent.json',
+        '/index.md',
         '/sitemap.xml',
         '/public/sitemap.xml',
         '/api/endgame/private-run-availability',
@@ -75,6 +87,10 @@ export default function middleware(request) {
         && (request.method === 'GET' || request.method === 'HEAD')) {
         return Response.redirect(new URL('/', url), 308);
     }
+    if (url.pathname !== '/') {
+        const alternate = homeTextResponse(request.method, url, request.headers?.get('accept') || '');
+        if (alternate) return alternate;
+    }
     if (url.pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
         if (url.searchParams.get('section') === 'yahooClassic') {
             return Response.redirect(new URL('/yahoo-classic', url), 308);
@@ -82,6 +98,8 @@ export default function middleware(request) {
         if (url.searchParams.get('action') === 'help') {
             return Response.redirect(new URL('/help', url), 308);
         }
+        const textView = homeTextResponse(request.method, url, request.headers?.get('accept') || '');
+        if (textView) return textView;
         const presentation = lichessPresentationResponse(request.method, url);
         if (presentation) return presentation;
         // A physical index.html wins over vercel.json rewrites on this static

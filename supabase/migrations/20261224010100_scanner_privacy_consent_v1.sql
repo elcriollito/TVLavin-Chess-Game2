@@ -2,6 +2,18 @@
 -- Additive release artifact. Requires 20261224010000_scanner_public_consent_governance_v02.sql.
 -- Do not apply to production without the Scanner Privacy Consent release gate.
 begin;
+set local lock_timeout = '5s';
+select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('scanner-public-image-project', 0));
+do $gate$
+begin
+  if obj_description(to_regclass('public.scanner_public_image_upload_grants'),'pg_class') is distinct from 'CAISSA 20261224010000 staged'
+    or to_regclass('public.scanner_public_consent_records') is not null then
+    raise exception 'SCANNER_HOLD_DIVERGENT_SCHEMA_02';
+  end if;
+  if exists (select from public.scanner_public_image_upload_grants)
+    then raise exception 'SCANNER_HOLD_POPULATED_INTERMEDIATE_STAGE'; end if;
+end $gate$;
+
 
 alter table public.scanner_public_image_upload_grants
   alter column feedback_id drop not null,
@@ -63,7 +75,7 @@ create table public.scanner_public_consent_records (
   ),
   check (
     (withdrawn_at is null and withdrawal_source is null)
-    or (withdrawn_at is not null and withdrawal_source in (
+    or (withdrawn_at is not null and withdrawal_source is not null and withdrawal_source in (
       'privacy-email-verified','account-request-verified','administrative-legal'
     ))
   ),
@@ -85,8 +97,8 @@ create index scanner_public_consent_upload_idx
 
 alter table public.scanner_public_consent_records enable row level security;
 alter table public.scanner_public_consent_records force row level security;
-revoke all on public.scanner_public_consent_records from public, anon, authenticated;
-grant select, insert, update on public.scanner_public_consent_records to service_role;
+revoke all on public.scanner_public_consent_records from public, anon, authenticated, service_role;
+grant select on public.scanner_public_consent_records to service_role;
 
 create or replace function private.enforce_scanner_consent_history()
 returns trigger language plpgsql security definer set search_path = pg_catalog as $$
@@ -153,7 +165,7 @@ begin
   end if;
   if p_purpose <> 'scanner-photo-improvement-review'
     or p_consent_version <> 'caissa-scanner-image-review-consent/1'
-    or p_consent_source <> 'scanner-review-consent-panel'
+    or p_consent_source is distinct from 'scanner-review-consent-panel'
     or p_rights_attestation <> 'I_HAVE_RIGHTS_TO_SHARE_FOR_PRIVATE_REVIEW'
     or p_image_hash !~ '^[A-F0-9]{64}$'
     or p_byte_size < 1 or p_byte_size > 12000000
@@ -257,10 +269,12 @@ declare v_grant public.scanner_public_image_upload_grants;
 begin
   select * into v_grant from public.scanner_public_image_upload_grants
     where upload_id = p_upload_id for update;
-  if not found or v_grant.submitted_by <> p_user_id then raise exception 'IMAGE_UPLOAD_GRANT_NOT_FOUND'; end if;
-  if p_storage_reference <> 'supabase://scanner-public-feedback-images/' || v_grant.object_key then
+  if not found or v_grant.submitted_by is distinct from p_user_id then raise exception 'IMAGE_UPLOAD_GRANT_NOT_FOUND'; end if;
+  if p_storage_reference is distinct from 'supabase://scanner-public-feedback-images/' || v_grant.object_key then
     raise exception 'IMAGE_STORAGE_REFERENCE_INVALID';
   end if;
+  if v_grant.status <> 'bound' and v_grant.expires_at <= clock_timestamp()
+    then raise exception 'IMAGE_UPLOAD_GRANT_EXPIRED'; end if;
   if v_grant.status in ('uploaded','bound') and v_grant.storage_reference = p_storage_reference then return v_grant; end if;
   if v_grant.status <> 'uploading' then raise exception 'IMAGE_UPLOAD_GRANT_INACTIVE'; end if;
   update public.scanner_public_image_upload_grants set
@@ -295,27 +309,42 @@ begin
       or p_image_upload_id is not null or v_feedback_id is null) then
     raise exception 'IMAGE_CONSENT_IDENTIFIERS_REQUIRED';
   end if;
-  if coalesce((p_feedback->'consent'->>'shareCorrectionForImprovement')::boolean, false) is not true
-    or p_results_consent_version <> 'caissa-scanner-results-consent/1'
-    or p_consent_source <> 'scanner-review-consent-panel' then
+  if p_user_id is null or v_feedback_id is null or p_payload_hash is null or p_evidence_fingerprint is null
+    or p_feedback->'consent'->'shareCorrectionForImprovement' is distinct from 'true'::jsonb
+    or p_results_consent_version is distinct from 'caissa-scanner-results-consent/1'
+    or p_consent_source is distinct from 'scanner-review-consent-panel' then
     raise exception 'RESULTS_CONSENT_REQUIRED';
   end if;
 
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('scanner-public-image-project', 0));
+  if exists (select from public.scanner_public_consent_records r where r.scan_id=v_scan_id
+      and r.submitted_by<>p_user_id) then raise exception 'SCAN_OWNER_OR_HASH_INVALID'; end if;
+  if (p_feedback->>'feedbackType' <> 'SCAN_FAILURE' and not exists (
+      select from public.scanner_public_scans s where s.scan_id=v_scan_id))
+    or exists (select from public.scanner_public_scans s where s.scan_id=v_scan_id
+      and (s.submitted_by is distinct from p_user_id or s.image_hash is distinct from (p_feedback->>'imageHash')))
+    or exists (select from public.scanner_public_image_upload_grants g where g.scan_id=v_scan_id
+      and (g.submitted_by is distinct from p_user_id or g.image_hash is distinct from (p_feedback->>'imageHash')))
+    then raise exception 'SCAN_OWNER_OR_HASH_INVALID'; end if;
   if p_image_upload_id is not null then
     select * into v_grant from public.scanner_public_image_upload_grants
       where upload_id = p_image_upload_id for update;
-    if not found or v_grant.submitted_by <> p_user_id
+    if not found or v_grant.submitted_by is distinct from p_user_id
       or v_grant.feedback_id is distinct from v_feedback_id
       or v_grant.scan_id is distinct from v_scan_id
       or v_grant.image_hash is distinct from (p_feedback->>'imageHash')
       or v_grant.status not in ('uploaded','bound')
+      or (v_grant.status = 'uploaded' and v_grant.expires_at <= clock_timestamp())
+      or not exists (select from public.scanner_public_consent_records c
+        where c.upload_id=p_image_upload_id and c.submitted_by=p_user_id and c.scan_id=v_scan_id
+          and c.permission='original-photo' and c.withdrawn_at is null)
       or v_grant.purpose <> 'scanner-photo-improvement-review'
       or v_grant.consent_version <> 'caissa-scanner-image-review-consent/1'
       or v_grant.consent_source <> p_consent_source
       or v_grant.rights_attestation <> 'I_HAVE_RIGHTS_TO_SHARE_FOR_PRIVATE_REVIEW' then
       raise exception 'IMAGE_UPLOAD_BINDING_INVALID';
     end if;
-    if coalesce((p_feedback->'consent'->>'shareImageForImprovement')::boolean, false) is not true then
+    if p_feedback->'consent'->'shareImageForImprovement' is distinct from 'true'::jsonb then
       raise exception 'IMAGE_CONSENT_REQUIRED';
     end if;
     v_reference := v_grant.storage_reference;
@@ -323,6 +352,15 @@ begin
     raise exception 'IMAGE_UPLOAD_GRANT_REQUIRED';
   end if;
 
+  -- Never create consent retroactively for a historical or withdrawn submission.
+  if exists (select from public.scanner_public_feedback_raw f where f.feedback_id=v_feedback_id
+      and (f.submitted_by is distinct from p_user_id or f.payload is distinct from p_feedback
+        or f.image_storage_reference is distinct from v_reference
+        or f.evidence_fingerprint is distinct from p_evidence_fingerprint
+        or not exists (select from public.scanner_public_consent_records c
+          where c.feedback_id=f.feedback_id and c.submitted_by=p_user_id
+            and c.permission='recognition-results' and c.withdrawn_at is null)))
+    then raise exception 'RESULTS_CONSENT_BINDING_CONFLICT'; end if;
   select * into v_result from public.submit_scanner_public_feedback(
     p_user_id, p_feedback, p_payload_hash, v_reference, p_evidence_fingerprint
   );
@@ -353,14 +391,15 @@ begin
   return query select v_result.accepted, v_result.duplicate, v_result.duplicate_suspected;
 end $$;
 
-revoke all on function public.reserve_scanner_public_image_upload_v03(uuid,uuid,uuid,uuid,text,text,text,text,text,bigint,text,integer,integer,bigint,bigint) from public, anon, authenticated;
-revoke all on function public.complete_scanner_public_image_upload_v03(uuid,uuid,text) from public, anon, authenticated;
-revoke all on function public.submit_scanner_public_feedback_v03(uuid,jsonb,text,uuid,text,text,text) from public, anon, authenticated;
-revoke all on function private.enforce_scanner_consent_history() from public, anon, authenticated;
+revoke all on function public.reserve_scanner_public_image_upload_v03(uuid,uuid,uuid,uuid,text,text,text,text,text,bigint,text,integer,integer,bigint,bigint) from public, anon, authenticated, service_role;
+revoke all on function public.complete_scanner_public_image_upload_v03(uuid,uuid,text) from public, anon, authenticated, service_role;
+revoke all on function public.submit_scanner_public_feedback_v03(uuid,jsonb,text,uuid,text,text,text) from public, anon, authenticated, service_role;
+revoke all on function private.enforce_scanner_consent_history() from public, anon, authenticated, service_role;
 grant execute on function
   public.reserve_scanner_public_image_upload_v03(uuid,uuid,uuid,uuid,text,text,text,text,text,bigint,text,integer,integer,bigint,bigint),
   public.complete_scanner_public_image_upload_v03(uuid,uuid,text),
   public.submit_scanner_public_feedback_v03(uuid,jsonb,text,uuid,text,text,text)
 to service_role;
 
+comment on table public.scanner_public_image_upload_grants is 'CAISSA 20261224010100 staged';
 commit;

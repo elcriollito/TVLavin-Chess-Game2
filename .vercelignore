@@ -136,6 +136,16 @@
 /blog/caissa-scanner-image-to-chess-analysis/*
 !/blog/el-peso-de-la-corona-ajedrez
 /blog/el-peso-de-la-corona-ajedrez/*
+!/blog/free-chess-analysis-tools-beginners
+/blog/free-chess-analysis-tools-beginners/*
+!/blog/mundial-ajedrez-rapidas-blitz-estambul-2026
+/blog/mundial-ajedrez-rapidas-blitz-estambul-2026/*
+!/blog/pgn-to-chess-gif
+/blog/pgn-to-chess-gif/*
+!/blog/polyglot-bin-weights-validation
+/blog/polyglot-bin-weights-validation/*
+!/blog/stockfish-cutechess-polyglot-book
+/blog/stockfish-cutechess-polyglot-book/*
 !/blog/what-is-a-polyglot-opening-book
 /blog/what-is-a-polyglot-opening-book/*
 !/blog/who-is-caissa-goddess-of-chess
@@ -841,6 +851,7 @@
 !/assets/blog/caissa-scanner-public-beta.jpg
 !/assets/blog/classic-online-chess-room-nostalgia.webp
 !/assets/blog/el-peso-de-la-corona-ajedrez.webp
+!/assets/blog/estambul-rapidas-blitz-2026.webp
 !/assets/blog/polyglot-opening-book-chess-engine.webp
 !/assets/css/chessboard-1.0.0.min.css
 !/assets/play/caissa-coach-goddess.png
@@ -879,7 +890,12 @@
 !/blog/caissa-polyglot-book-creator-v031/index.html
 !/blog/caissa-scanner-image-to-chess-analysis/index.html
 !/blog/el-peso-de-la-corona-ajedrez/index.html
+!/blog/free-chess-analysis-tools-beginners/index.html
 !/blog/index.html
+!/blog/mundial-ajedrez-rapidas-blitz-estambul-2026/index.html
+!/blog/pgn-to-chess-gif/index.html
+!/blog/polyglot-bin-weights-validation/index.html
+!/blog/stockfish-cutechess-polyglot-book/index.html
 !/blog/what-is-a-polyglot-opening-book/index.html
 !/blog/who-is-caissa-goddess-of-chess/index.html
 !/blog/yahoo-chess-spirit-caissa-classic/index.html

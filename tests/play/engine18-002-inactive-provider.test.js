@@ -223,7 +223,10 @@ test('versioned assets, same-origin approval, MIME, CSP, and immutable hashes sa
 
 test('protected runtime, search-policy, Bots, Analyze, board, renderer, and layout sources remain unchanged', () => {
     const baseline = JSON.parse(read('tests/fixtures/engine18/engine18-001-contracts.json'));
-    for (const [path, expected] of Object.entries(baseline.normalizedSourceGuards)) {
+    // Preserve the original inventory and freeze the exact published successors of changed files.
+    const published = JSON.parse(read('tests/fixtures/engine18/published-source-digests.json'));
+    for (const [path, original] of Object.entries(baseline.normalizedSourceGuards)) {
+        const expected = published.files[path] ?? original;
         if (path === 'js/engine-registry.js') continue;
         assert.deepEqual(normalizedDigest(path), expected, path);
     }

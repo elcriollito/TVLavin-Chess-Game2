@@ -8,7 +8,7 @@ import { load } from 'cheerio';
 const root = path.resolve(import.meta.dirname, '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 
-test('Play Hub publishes exactly the four approved destinations in order', () => {
+test('Play Hub publishes exactly the five current destinations in order', () => {
   const $ = load(read('play-hub.html'));
   const cards = $('[data-play-hub-destination]');
   assert.deepEqual(cards.toArray().map(card => ({
@@ -19,9 +19,10 @@ test('Play Hub publishes exactly the four approved destinations in order', () =>
     { id: 'play', route: '/play/games', title: 'Play' },
     { id: 'online', route: '/online', title: 'CAISSA Online' },
     { id: 'playchess', route: '/play-online/playchess', title: 'Playchess' },
-    { id: 'fics', route: '/fics', title: 'FICS' }
+    { id: 'fics', route: '/fics', title: 'FICS' },
+    { id: 'lichess', route: '/lichess', title: 'Lichess Connect' }
   ]);
-  assert.equal(cards.length, 4);
+  assert.equal(cards.length, 5);
   assert.equal($('h1').text(), 'Choose how you want to play');
   assert.equal($('[data-caissa-mobile2-header-host]').length, 1);
   assert.equal($('#mobileNavToggle, #mainNav, .caissa-standalone-mobile-toggle').length, 0);

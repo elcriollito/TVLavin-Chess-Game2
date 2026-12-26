@@ -1,6 +1,45 @@
 -- CAISSAScannerConsentGovernance@0.2.0
 -- Additive release artifact only. Do not apply without the Season 2 database gate.
 begin;
+set local lock_timeout = '5s';
+select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('scanner-public-image-project', 0));
+do $gate$
+begin
+  if to_regclass('public.scanner_public_image_upload_grants') is not null
+    or to_regclass('public.scanner_public_training_permissions') is not null
+    or to_regclass('public.scanner_public_consent_records') is not null
+    or to_regclass('public.scanner_reviewable_feedback') is not null
+    or exists (select from pg_proc where pronamespace='public'::regnamespace
+      and (proname like '%scanner_public_image_upload%' or proname like 'submit_scanner_public_feedback_v%'
+        or proname in ('withdraw_scanner_consent','scanner_mark_storage_attempt')))
+    or to_regprocedure('public.caissa_account_write_barrier()') is null
+    or (select count(*) from pg_class t where t.relnamespace='public'::regnamespace
+        and t.relname in ('scanner_public_scans','scanner_public_feedback_raw',
+          'scanner_feedback_certifications','scanner_feedback_review_audit')
+        and t.relrowsecurity and t.relforcerowsecurity
+        and not exists (select from pg_policy where polrelid=t.oid)
+        and not has_table_privilege('anon', t.oid, 'SELECT,INSERT,UPDATE,DELETE')
+        and not has_table_privilege('authenticated', t.oid, 'SELECT,INSERT,UPDATE,DELETE')) <> 4
+    or (select count(*) from information_schema.columns where table_schema='public'
+      and table_name in ('scanner_public_scans','scanner_public_feedback_raw')
+      and column_name='inserted_at' and is_nullable='NO') <> 2
+    -- Compare the previous definitions before replacing Account Control or delegating to v01.
+    or exists (select from (values
+      ('public.caissa_account_control_summary(uuid,uuid)', 'b5d4a7919c0511b3b59abb4f2c7d60c7'),
+      ('public.caissa_account_has_blocking_state(uuid)', 'b6b8ca7ea77824d48687d3b8aacff18e'),
+      ('public.caissa_account_scanner_public_evidence_count(uuid)', '3bebe9135f0dd7b976927ce2a25ce567'),
+      ('public.caissa_account_storage_reference_count(uuid)', 'f6da6a63ad469bf1462e709e3f142dd2'),
+      ('public.export_caissa_scanner_public_data_page(uuid,uuid,text,integer,integer,timestamp with time zone)', 'a17ffffe0662184d66aa715e54fe5869'),
+      ('public.record_scanner_feedback_certification(jsonb)', 'f16d083fc45cca6cb8c4e30ddcf583e5'),
+      ('public.record_scanner_feedback_review_event(uuid,uuid,text)', '794e620565b9749a97f552e91cebbed8'),
+      ('public.submit_scanner_public_feedback(uuid,jsonb,text,text,text)', '925b62b30dfc8604f7e2e3c87f81ac19'),
+      ('public.submit_scanner_public_scan(uuid,jsonb,text,jsonb)', 'e403e2d727a34656e865630c1b7322c9')
+    ) expected(signature, fingerprint) where
+      md5(pg_get_functiondef(to_regprocedure(signature))) is distinct from fingerprint) then
+    raise exception 'SCANNER_HOLD_DIVERGENT_SCHEMA_01';
+  end if;
+end $gate$;
+
 
 create table public.scanner_public_image_upload_grants (
   upload_id uuid primary key,
@@ -50,8 +89,8 @@ alter table public.scanner_public_image_upload_grants force row level security;
 alter table public.scanner_public_training_permissions force row level security;
 
 revoke all on public.scanner_public_image_upload_grants,
-  public.scanner_public_training_permissions from public, anon, authenticated;
-grant select, insert, update on public.scanner_public_image_upload_grants to service_role;
+  public.scanner_public_training_permissions from public, anon, authenticated, service_role;
+grant select on public.scanner_public_image_upload_grants to service_role;
 grant select on public.scanner_public_training_permissions to service_role;
 
 create or replace function public.reserve_scanner_public_image_upload(
@@ -157,12 +196,11 @@ begin
   select * into v_grant from public.scanner_public_image_upload_grants
     where upload_id = p_upload_id for update;
   if not found then raise exception 'IMAGE_UPLOAD_GRANT_NOT_FOUND'; end if;
-  if v_grant.submitted_by <> p_user_id or v_grant.image_hash <> p_image_hash
-    or v_grant.byte_size <> p_byte_size or v_grant.content_type <> p_content_type then
+  if v_grant.submitted_by is distinct from p_user_id or v_grant.image_hash is distinct from p_image_hash
+    or v_grant.byte_size is distinct from p_byte_size or v_grant.content_type is distinct from p_content_type then
     raise exception 'IMAGE_UPLOAD_GRANT_MISMATCH';
   end if;
-  if v_grant.expires_at <= now() then
-    update public.scanner_public_image_upload_grants set status = 'expired' where upload_id = p_upload_id;
+  if v_grant.expires_at <= clock_timestamp() then
     raise exception 'IMAGE_UPLOAD_GRANT_EXPIRED';
   end if;
   if v_grant.status in ('uploaded','bound') then
@@ -183,7 +221,7 @@ declare v_grant public.scanner_public_image_upload_grants;
 begin
   select * into v_grant from public.scanner_public_image_upload_grants
     where upload_id = p_upload_id for update;
-  if not found or v_grant.submitted_by <> p_user_id then raise exception 'IMAGE_UPLOAD_GRANT_NOT_FOUND'; end if;
+  if not found or v_grant.submitted_by is distinct from p_user_id then raise exception 'IMAGE_UPLOAD_GRANT_NOT_FOUND'; end if;
   if p_storage_reference <> 'supabase://scanner-public-feedback-images/' || v_grant.object_key then
     raise exception 'IMAGE_STORAGE_REFERENCE_INVALID';
   end if;
@@ -224,9 +262,9 @@ begin
   if p_image_upload_id is not null then
     select * into v_grant from public.scanner_public_image_upload_grants
       where upload_id = p_image_upload_id for update;
-    if not found or v_grant.submitted_by <> p_user_id
+    if not found or v_grant.submitted_by is distinct from p_user_id
       or v_grant.feedback_id <> (p_feedback->>'feedbackId')::uuid
-      or v_grant.image_hash <> p_feedback->>'imageHash'
+      or v_grant.image_hash is distinct from p_feedback->>'imageHash'
       or v_grant.status not in ('uploaded','bound')
       or v_grant.purpose <> 'scanner-feedback-improvement-review'
       or v_grant.consent_version <> 'caissa-scanner-image-review-consent/1'
@@ -269,12 +307,12 @@ create trigger scanner_training_permission_gate
 before insert on public.scanner_feedback_certifications
 for each row execute function private.enforce_scanner_training_permission();
 
-revoke all on function public.reserve_scanner_public_image_upload(uuid,uuid,uuid,text,text,text,text,bigint,text,integer,integer,bigint,bigint) from public, anon, authenticated;
-revoke all on function public.claim_scanner_public_image_upload(uuid,uuid,text,bigint,text) from public, anon, authenticated;
-revoke all on function public.complete_scanner_public_image_upload(uuid,uuid,text) from public, anon, authenticated;
-revoke all on function public.fail_scanner_public_image_upload(uuid,uuid,text) from public, anon, authenticated;
-revoke all on function public.submit_scanner_public_feedback_v02(uuid,jsonb,text,uuid,text) from public, anon, authenticated;
-revoke all on function private.enforce_scanner_training_permission() from public, anon, authenticated;
+revoke all on function public.reserve_scanner_public_image_upload(uuid,uuid,uuid,text,text,text,text,bigint,text,integer,integer,bigint,bigint) from public, anon, authenticated, service_role;
+revoke all on function public.claim_scanner_public_image_upload(uuid,uuid,text,bigint,text) from public, anon, authenticated, service_role;
+revoke all on function public.complete_scanner_public_image_upload(uuid,uuid,text) from public, anon, authenticated, service_role;
+revoke all on function public.fail_scanner_public_image_upload(uuid,uuid,text) from public, anon, authenticated, service_role;
+revoke all on function public.submit_scanner_public_feedback_v02(uuid,jsonb,text,uuid,text) from public, anon, authenticated, service_role;
+revoke all on function private.enforce_scanner_training_permission() from public, anon, authenticated, service_role;
 grant execute on function
   public.reserve_scanner_public_image_upload(uuid,uuid,uuid,text,text,text,text,bigint,text,integer,integer,bigint,bigint),
   public.claim_scanner_public_image_upload(uuid,uuid,text,bigint,text),
@@ -283,4 +321,6 @@ grant execute on function
   public.submit_scanner_public_feedback_v02(uuid,jsonb,text,uuid,text)
 to service_role;
 
+-- The next step requires this exact, unused stage. Keep all writers offline.
+comment on table public.scanner_public_image_upload_grants is 'CAISSA 20261224010000 staged';
 commit;

@@ -1,11 +1,17 @@
 (function installInsightsAnalysis(global) {
     'use strict';
-    const VERSION = '1.1.0', SCHEMA_VERSION = '1.0.0';
-    const POLICY = Object.freeze({ depth: 12, perPositionMs: 10000, runMs: 1800000, criticalLossCp: 120, phaseVersion: 'fullmove-material-v1' });
+    const VERSION = '1.2.0', SCHEMA_VERSION = '1.0.0';
+    const POLICY = Object.freeze({ depth: 12, confirmationDepth: 14, confirmationMultiPv: 3,
+        perPositionMs: 10000, runMs: 1800000, criticalLossCp: 120, phaseVersion: 'fullmove-material-v1' });
+    function certified(identity) {
+        return identity?.identityValidated === true && identity.providerId === 'stockfish-19-lite'
+            && identity.reportedUciName === 'Stockfish 19 Lite WASM'
+            && identity.reportedAuthor === 'the Stockfish developers (see AUTHORS file)';
+    }
     const unavailable = reason => ({ status: 'unavailable', reason, cp: null, mate: null, depth: null, nodes: null, pv: [], bestMove: null });
     function abortError() { return Object.assign(new Error('Analysis cancelled'), { name: 'AbortError' }); }
     function createSession(options = {}) {
-        const factory = options.engineFactory || (() => global.EngineRegistry?.createAnalyzeEngine('stockfish-18-lite', { autoStart: false }));
+        const factory = options.engineFactory || (() => global.EngineRegistry?.createInsightsEngine());
         const signal = options.signal;
         const policy = { ...POLICY, ...options.policy };
         const runId = options.runId || global.crypto.randomUUID();
@@ -13,7 +19,7 @@
         async function ready() {
             if (signal?.aborted || disposed) throw abortError();
             if (failed) return false;
-            if (engine?.isReady?.()) return true;
+            if (engine) return engine.isReady() && certified(engine.getRuntimeIdentity());
             try {
                 engine = factory();
                 if (!engine?.start || !engine?.getBestMoveAttributed) throw new Error('Attributed engine unavailable');
@@ -26,18 +32,22 @@
                     })]);
                 } finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); }
                 if (signal?.aborted || disposed) throw abortError();
-                engine.setMultiPV(1);
-                return !!engine.isReady();
+                if (!engine.isReady() || !certified(engine.getRuntimeIdentity())) throw new Error('Unexpected review engine');
+                return true;
             } catch (error) {
-                engine?.terminate?.(); failed = true;
+                engine?.terminate?.(); engine = null; failed = true;
                 if (signal?.aborted || disposed) throw abortError();
                 return false;
             }
         }
-        async function evaluate(fen) {
+        async function evaluate(fen, confirm = false) {
             if (signal?.aborted || disposed) throw abortError();
-            if (!await ready()) return unavailable('ENGINE_UNAVAILABLE');
             if (pending) throw new Error('Analysis session is busy');
+            if (!await ready()) return unavailable('ENGINE_UNAVAILABLE');
+            if (signal?.aborted || disposed) throw abortError();
+            if (pending) throw new Error('Analysis session is busy');
+            const depth = confirm ? policy.confirmationDepth : policy.depth;
+            const multiPv = confirm ? policy.confirmationMultiPv : 1;
             const requestId = `${runId}:${++sequence}`;
             return new Promise((resolve, reject) => {
                 let latest = null, generationId = null, settled = false;
@@ -65,15 +75,15 @@
                 engine.onError = onError;
                 generationId = engine.getBestMoveAttributed(fen, (bestMove, _ponder, responseId) => {
                     if (settled || signal?.aborted || responseId !== generationId) return;
-                    if (!latest || latest.depth < policy.depth || (!Number.isFinite(latest.score) && !Number.isFinite(latest.mate))) {
+                    if (!latest || !Number.isInteger(latest.depth) || latest.depth < depth || (!Number.isFinite(latest.score) && !Number.isFinite(latest.mate))) {
                         finish(unavailable('INCOMPLETE_ENGINE_RESULT')); return;
                     }
                     finish({ status: 'complete', cp: Number.isFinite(latest.score) ? Math.round(latest.score * 100) : null,
                         mate: Number.isFinite(latest.mate) ? latest.mate : null, winner: null,
                         perspective: 'white', unit: Number.isFinite(latest.mate) ? 'mate' : 'centipawn',
-                        depth: latest.depth, nodes: latest.nodes || 0, pv: (latest.pv || []).slice(0, 12), bestMove,
+                        depth: latest.depth, multiPv, nodes: latest.nodes || 0, pv: (latest.pv || []).slice(0, 12), bestMove,
                         runId, requestId, generationId, elapsedMs: Date.now() - started });
-                }, { depth: policy.depth, multiPv: 1, onInfo });
+                }, { depth, multiPv, onInfo });
                 if (!generationId) finish(unavailable('ENGINE_REQUEST_REJECTED'));
             });
         }
@@ -97,7 +107,10 @@
         const sameSource = previousDataset?.rawText === dataset.rawText
             && JSON.stringify(previousDataset?.subject) === JSON.stringify(dataset.subject)
             && JSON.stringify(previousDataset?.importMetadata) === JSON.stringify(dataset.importMetadata);
-        if (sameSource && previous?.policy?.depth === session.policy.depth && previous.schemaVersion === SCHEMA_VERSION) {
+        const resume = sameSource && previous?.policy?.depth === session.policy.depth && previous.schemaVersion === SCHEMA_VERSION
+            && previous.versions?.analysis === VERSION && certified(previous.engine);
+        const confirmed = new Map();
+        if (resume) {
             for (const prior of previous.analyses || []) {
                 const gameIndex = games.findIndex(game => game.id === prior.gameId);
                 if (gameIndex < 0 || prior.evaluations?.length !== replays[gameIndex].positions.length) continue;
@@ -106,11 +119,25 @@
                     if (evaluation?.status !== 'complete') return;
                     const terminal = evaluation.terminal ? core.terminal(fen, Chess) : null;
                     if (terminal && terminal.cp === evaluation.cp && terminal.mate === evaluation.mate && terminal.winner === evaluation.winner) cache.set(fen, terminal);
-                    else if (!evaluation.terminal && evaluation.depth >= session.policy.depth && (Number.isFinite(evaluation.cp) || Number.isFinite(evaluation.mate))) cache.set(fen, evaluation);
+                    else if (!evaluation.terminal && evaluation.depth >= session.policy.depth && (Number.isFinite(evaluation.cp) || Number.isFinite(evaluation.mate))) {
+                        cache.set(fen, evaluation);
+                        if (evaluation.depth >= session.policy.confirmationDepth && evaluation.multiPv === session.policy.confirmationMultiPv) confirmed.set(fen, evaluation);
+                    }
                 });
             }
         }
-        let runtime = sameSource ? previous?.engine || null : null, searchedPositions = 0, processedPositions = 0, reusedPositions = 0;
+        let runtime = resume ? previous.engine : null, searchedPositions = 0, processedPositions = 0, reusedPositions = 0;
+        async function confirm(fen, initial) {
+            if (signal?.aborted) throw abortError();
+            if (initial.terminal) return initial;
+            if (confirmed.has(fen)) return confirmed.get(fen);
+            if (Date.now() - started >= session.policy.runMs) return unavailable('ENGINE_TIMEOUT');
+            const result = await session.evaluate(fen, true);
+            searchedPositions++;
+            runtime = session.identity() || runtime;
+            if (result.status === 'complete') confirmed.set(fen, result);
+            return result;
+        }
         try {
             for (let gameIndex = 0; gameIndex < games.length; gameIndex++) {
                 if (signal?.aborted) throw abortError();
@@ -143,9 +170,16 @@
                     if (move.color !== game.userColor) continue;
                     const phase = core.phase(move.before);
                     analysis.eligible++; analysis.phases[phase].eligible++;
-                    const before = evaluations[move.ply], after = evaluations[move.ply + 1];
-                    const loss = core.loss(before, after, move.color);
+                    let before = evaluations[move.ply], after = evaluations[move.ply + 1];
+                    let loss = core.loss(before, after, move.color);
                     if (!loss) continue;
+                    if (loss.cp >= session.policy.criticalLossCp || loss.mateTransition) {
+                        // The report model and persistence validator recompute losses from these same positions.
+                        before = evaluations[move.ply] = await confirm(move.before, before);
+                        after = evaluations[move.ply + 1] = await confirm(move.after, after);
+                        loss = core.loss(before, after, move.color);
+                        if (!loss) continue;
+                    }
                     analysis.evaluated++; analysis.phases[phase].evaluated++;
                     if (loss.cp >= session.policy.criticalLossCp || loss.mateTransition) {
                         analysis.phases[phase].critical++;
@@ -158,6 +192,7 @@
                 analysis.status = analysis.eligible > 0 && analysis.evaluated === analysis.eligible ? 'complete' : analysis.evaluated ? 'partial' : 'unavailable';
                 analyses.push(analysis);
             }
+            if (signal?.aborted) throw abortError();
             const aggregate = core.aggregate(games, analyses);
             return { schemaVersion: SCHEMA_VERSION, method: 'engine_browser', verificationStatus: 'client_reported',
                 analysisStatus: aggregate.coverage.eligible > 0 && aggregate.coverage.evaluated === aggregate.coverage.eligible ? 'complete' : aggregate.coverage.evaluated ? 'partial' : 'unavailable',
