@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {
     accountControlEnvironment,
     createAccountControlHandlers,
+    createRouteHandler,
     freshReverification
 } from '../api/_lib/account-control.js';
 
@@ -123,7 +124,7 @@ function fixture({
         status: 'active',
         userId: authResult.userId
     }));
-    const handlers = createAccountControlHandlers({
+    const dependencies = {
         env: environment(envOverrides),
         verifyAuth: async () => authResult,
         getSupabase: () => { dbAccesses += 1; return db; },
@@ -148,9 +149,10 @@ function fixture({
             res.end();
         }),
         log: { warn() {} }
-    });
+    };
     return {
-        handlers,
+        handlers: createAccountControlHandlers(dependencies),
+        prepareDeletionRoute: createRouteHandler('prepareDeletion', dependencies),
         calls,
         sessionCalls,
         rateLimitInputs,
@@ -606,4 +608,23 @@ test('terminal integration treats modern Scanner evidence as exportable but dele
     assert.doesNotMatch(sql, /update public\.scanner_(?:public|feedback)/iu);
     assert.match(sql, /pg_catalog\.to_jsonb\(f\)-'submitted_by'/iu);
     assert.match(sql, /'feedbackId',case when f\.submitted_by=p_user_id then c\.feedback_id else null end/iu);
+});
+
+test('PostgREST account hold is actionable without disclosing arbitrary database errors', async () => {
+    for (const [message, status, code] of [
+        ['CAISSA_ACCOUNT_REVIEW_REQUIRED', 409, 'ACCOUNT_REVIEW_REQUIRED'],
+        ['CAISSA_ACCOUNT_REVIEW_REQUIRED: private details', 503, 'ACCOUNT_CONTROL_UNAVAILABLE'],
+        ['UNEXPECTED', 503, 'ACCOUNT_CONTROL_UNAVAILABLE']
+    ]) {
+        const { prepareDeletionRoute, calls } = fixture({
+            rpcImpl: async () => ({ data: null, error: { code: 'P0001', message } })
+        });
+        const res = response();
+        await prepareDeletionRoute(request('POST', { confirmation: 'DELETE' }), res);
+        assert.equal(res.statusCode, status);
+        assert.equal(res.body.code, code);
+        assert.equal(res.body.confirmationToken, undefined);
+        assert.equal(JSON.stringify(res.body).includes(message), false);
+        assert.deepEqual(calls.map(call => call.name), ['prepare_caissa_account_control']);
+    }
 });

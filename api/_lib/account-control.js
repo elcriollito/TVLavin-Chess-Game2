@@ -497,7 +497,11 @@ function mapError(error) {
     const value = String(error?.code || error?.message || '');
     if (value.includes('OWNER_FIELD_FORBIDDEN')) return response(400, 'OWNER_FIELD_FORBIDDEN', 'Account targets are resolved from the verified session.');
     if (value.includes('OWNERSHIP_REQUIRED')) return response(409, 'OWNERSHIP_REVIEW_REQUIRED', 'Account ownership must be reviewed before this operation.');
-    if (value.includes('REVIEW_REQUIRED')) return response(409, 'ACCOUNT_REVIEW_REQUIRED', 'This request requires secure manual review.');
+    // PostgREST reports an intentional database hold as P0001 plus an exact message.
+    if (value.includes('REVIEW_REQUIRED')
+        || (error?.code === 'P0001' && error.message === 'CAISSA_ACCOUNT_REVIEW_REQUIRED')) {
+        return response(409, 'ACCOUNT_REVIEW_REQUIRED', 'This request requires secure manual review.');
+    }
     if (value.includes('EXPIRED')) return response(409, 'OPERATION_EXPIRED', 'The confirmation expired. Start again.');
     if (value.includes('CONFIRMATION_INVALID')) return response(403, 'INVALID_CONFIRMATION', 'The confirmation is invalid.');
     if (value.includes('OPERATION_NOT_FOUND')) return response(404, 'OPERATION_NOT_FOUND', 'The account operation was not found.');
