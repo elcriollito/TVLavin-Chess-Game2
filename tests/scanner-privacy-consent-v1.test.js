@@ -256,7 +256,7 @@ test('physical iPhone black-bottom feedback is revalidated against the canonical
     rateLimit: () => ({ allowed: true, remaining: 5 }),
     store: {
       async getScan() { return { submitted_by: USER_ID, snapshot: source }; },
-      async putFeedback(value) { persisted = value; return { accepted: true, duplicate: false, duplicate_suspected: false }; }
+      async putFeedback(value) { persisted = value; return { accepted: true, duplicate: false, duplicate_suspected: true }; }
     }
   });
   const res = response();
@@ -269,6 +269,9 @@ test('physical iPhone black-bottom feedback is revalidated against the canonical
     feedback, imageUploadId: UPLOAD_ID }
   }, res);
   assert.equal(res.statusCode, 200);
+  assert.equal(res.body.duplicate, false);
+  assert.equal(Object.hasOwn(res.body, 'duplicateSuspected'), false);
+  assert.equal(Object.hasOwn(res.body, 'duplicate_suspected'), false);
   assert.equal(persisted.feedback.originalFEN, CANONICAL_BLACK_BOTTOM_FEN);
   assert.equal(persisted.feedback.certificationStatus, 'raw-unverified');
 });

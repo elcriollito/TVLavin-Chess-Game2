@@ -248,7 +248,7 @@ export function createScannerPublicService({
         return reply(res, 200, {
           accepted: true,
           duplicate: result?.duplicate === true,
-          duplicateSuspected: result?.duplicate_suspected === true,
+          // Only the idempotency result belongs to the submitter. Corpus matches are internal.
           feedbackId: record.feedbackId,
           certificationStatus: 'raw-unverified',
           payloadHash

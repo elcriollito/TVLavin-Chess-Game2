@@ -201,6 +201,13 @@ async function readPage({ db, userId, bindingId, generatedAt, section, offset, l
     }
     const page = data.map(row => Object.hasOwn(row || {}, 'data') ? row.data : row);
     chargeRows(budget, page.length);
+    if (section === 'scannerPublicFeedback') {
+        // The privileged RPC can carry cross-account matches, even for withdrawn evidence.
+        return page.map(item => {
+            const { duplicate_suspected, evidence_fingerprint, duplicateSuspected, evidenceFingerprint, ...own } = item;
+            return own;
+        });
+    }
     return page;
 }
 

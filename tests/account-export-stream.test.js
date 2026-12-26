@@ -77,8 +77,11 @@ test('export preserves the v1 contract while every database response stays bound
                 .slice(args.p_offset, args.p_offset + args.p_limit).map(data => ({ data })), error: null };
         }
         if (scannerPublicSections.has(args.p_section)) {
-            return { data: scannerPublicRows[args.p_section]
-                .slice(args.p_offset, args.p_offset + args.p_limit).map(data => ({ data })), error: null };
+            const rows = scannerPublicRows[args.p_section].slice(args.p_offset, args.p_offset + args.p_limit);
+            return { data: rows.map(data => ({ data: args.p_section === 'scannerPublicFeedback'
+                ? { ...data, duplicate_suspected: true, evidence_fingerprint: 'internal',
+                    duplicateSuspected: true, evidenceFingerprint: 'internal' }
+                : data })), error: null };
         }
         return { data: [], error: null };
     } };
