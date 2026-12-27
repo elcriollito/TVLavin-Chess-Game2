@@ -8,7 +8,7 @@
     },
     {
       "path": "api/_lib/account-control.js",
-      "sha256": "7174a50d00d7d80d999e2394c4e26af49beb9f783ad1e4edd48b08716f063c7a"
+      "sha256": "156b6268f52a26a765edef98a66ad9ca049c4804c974e9890aa134f1825a787d"
     },
     {
       "path": "api/_lib/account-export-stream.js",
@@ -104,7 +104,7 @@
     },
     {
       "path": "api/_lib/insights-config.js",
-      "sha256": "33e35fc9f81a27b2890c3f76fd5e6264c4bf0545c54d47e92e348d0ebf2cfe46"
+      "sha256": "f9719ede4cdae3b2082ced99092c8859fff4ae805f7c2ad11d1bbe8012fc965f"
     },
     {
       "path": "api/_lib/insights-handlers.js",
@@ -248,7 +248,7 @@
     },
     {
       "path": "api/_lib/play-beta-policy.js",
-      "sha256": "effb99cec5a941c4891e9bbed0d8a5a3555b65d3a4a7d85ef12ad377814a1309"
+      "sha256": "45c70c92e52909d89ea832dd6d51345584b272393bf261d6af13aaf335c08f54"
     },
     {
       "path": "api/_lib/play-beta-service.js",
@@ -256,7 +256,7 @@
     },
     {
       "path": "api/_lib/play-beta-store.js",
-      "sha256": "636af154aeff448dd063096a3d73721a3d96bd5e671f2828bf64dd649a423685"
+      "sha256": "ed506393d0ce59d58bdd9e99a0857e21f7e0c6cb19aa2932a6cc9d8dad2b19fa"
     },
     {
       "path": "api/_lib/play-gameplay-preview-config.js",
@@ -352,7 +352,7 @@
     },
     {
       "path": "api/_lib/supabase.js",
-      "sha256": "ca61944ced3dfbce60e4919bb57d79a303894433bda0dc797b28a8cf447d4d38"
+      "sha256": "0f369d1c1f3fc40d4b7a7f68bfee99e60e5fb5c5f21a818002d9ddbbee098851"
     },
     {
       "path": "api/_private/pgn/capablanca-games-1901-1941.pgn",
@@ -768,7 +768,7 @@
     },
     {
       "path": "api/cron/mentor-economic-maintenance.js",
-      "sha256": "de0b94134c2b9b693b16c6037fb59543109d4055d7e15ac4fe9c1cdcdfa93163"
+      "sha256": "ed23a157e20c5eab422e7072b380e8110b960ed3372253b8da77ba4d1990420f"
     },
     {
       "path": "api/eae011.js",
@@ -836,15 +836,15 @@
     },
     {
       "path": "api/mentor/chat.js",
-      "sha256": "d51aee178e89c59b1e712165d41d03a704d691966a8380688b6b94b6cbacd5d9"
+      "sha256": "bda8579311e15b6d85696493c0965cd3998803ced13ad11bd95ee92997a385e9"
     },
     {
       "path": "api/mentor/result/[operationId].js",
-      "sha256": "a5b3081a8c9a38460dd1f8451ac136643cad97d978f35f1a6cf7ae05dccc0f92"
+      "sha256": "cd3caf9bed2cc27fcc36a45ec63a3ccb5ad8bb278ea854feb85f8fdabd2e43cc"
     },
     {
       "path": "api/mentor/result/[operationId]/confirm.js",
-      "sha256": "2b45a4b770dd4b9f7fb06ab4e13f8b55d37280c58ee789dbecb99c1d2adb07e0"
+      "sha256": "87ab29c3a1bbc8554214290554f2747d1940f151418cc64628bdae2b86e751fa"
     },
     {
       "path": "api/online.js",
@@ -852,7 +852,7 @@
     },
     {
       "path": "api/opening-trainer/repertoires.js",
-      "sha256": "6c051a5bde2e2a106c6768d8d937a69e5dd0a5abc88a6b46af4cccb2f5883aed"
+      "sha256": "2a3dd9958369deafae3b75c13e22b6b96a88e62a63834eda6e84d6713b8d79ac"
     },
     {
       "path": "api/pgn/entitlements.js",
@@ -896,7 +896,7 @@
     },
     {
       "path": "api/public-auth-config.js",
-      "sha256": "3f69d6e335208898d1a407f82cde599fbbd46af60f9d76d533dc8601058f3a27"
+      "sha256": "93504158dad59fa724e08d5239ad31e7bcdf34f6aa4d6612a080123254c44b89"
     },
     {
       "path": "api/puzzles/progress.js",
@@ -996,7 +996,7 @@
     },
     {
       "path": "api/tablebase/shared-limiter.js",
-      "sha256": "2b2e9bd265625eb2f5fa35bf010f58719aced2dbf6784f6d37ba747dd1a99d60"
+      "sha256": "0fd9a6371a3a000a446d3955a34a2f7ebbd764b1b4a44afbcb6eb59cfca97346"
     },
     {
       "path": "api/tablebase/standard.js",

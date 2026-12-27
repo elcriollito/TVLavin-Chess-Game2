@@ -1,3 +1,4 @@
+import { serverConfigured, getSupabaseUrl } from './supabase.js';
 import crypto from 'node:crypto';
 
 export const PLAY_BETA = Object.freeze({
@@ -98,6 +99,6 @@ export function csrfFor(sessionHash, secret = process.env.CAISSA_PLAY_V2_SESSION
 export function environmentReady(env = process.env) {
     return env[PLAY_BETA.stageEnv] === PLAY_BETA.requiredStage
         && Buffer.byteLength(String(env.CAISSA_PLAY_V2_SESSION_SECRET || ''), 'utf8') >= 32
-        && Boolean(env.SUPABASE_SERVICE_ROLE_KEY
-            && (env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL));
+        && serverConfigured(env)
+        && (env.VERCEL_ENV !== 'production' || getSupabaseUrl(env) === 'https://jczauvkfkweuvdpurpem.supabase.co');
 }

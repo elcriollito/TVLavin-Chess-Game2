@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { verifyAuth, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
-import { getSupabase } from '../_lib/supabase.js';
+import { getSupabase, serverConfigured } from '../_lib/supabase.js';
 import { checkRateLimit } from '../_lib/rate-limit.js';
 
 const SCHEMA_VERSION = 'CaissaOpeningRepertoire@1.0.0';
@@ -31,7 +31,7 @@ export function assertOpeningTrainerDatabaseBoundary(env = process.env) {
         if (env.CAISSA_OPENING_TRAINER_SUPABASE_REF !== STAGING_PROJECT_REF || projectRef !== STAGING_PROJECT_REF) {
             throw new Error('Opening Trainer preview database boundary is not confirmed.');
         }
-        if (!env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('Opening Trainer preview database credentials are unavailable.');
+        if (!serverConfigured(env)) throw new Error('Opening Trainer preview database credentials are unavailable.');
     }
     if (env.VERCEL_ENV !== 'production' && projectRef === PRODUCTION_PROJECT_REF) {
         throw new Error('Opening Trainer non-production access to the production database is denied.');

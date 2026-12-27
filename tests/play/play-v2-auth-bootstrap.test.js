@@ -50,7 +50,10 @@ test('public auth endpoint exposes only its allowlisted public fields', () => {
         NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_live_public_identifier',
         CLERK_SECRET_KEY: 'secret-must-not-escape',
         SUPABASE_URL: 'https://private-service.invalid',
-        SUPABASE_SERVICE_ROLE_KEY: 'service-role-must-not-escape',
+        SUPABASE_SERVICE_ROLE_KEY: [
+            Buffer.from('{"alg":"HS256"}').toString('base64url'),
+            Buffer.from('{"role":"service_role"}').toString('base64url'), 'service-role-must-not-escape'
+        ].join('.'),
         CAISSA_IDENTITY_MIGRATION_MODE: 'enforced',
         CAISSA_APP_ORIGIN: 'https://www.caissa-chess.org',
         CAISSA_AUTH_DEFAULT_DESTINATION: '/online/tournaments?directory=1',

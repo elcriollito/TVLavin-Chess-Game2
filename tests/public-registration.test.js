@@ -8,13 +8,16 @@ import {
 } from '../api/_lib/public-registration.js';
 import syncHandler from '../api/user/sync.js';
 
+const legacyFixture = [Buffer.from('{"alg":"HS256"}').toString('base64url'),
+    Buffer.from('{"role":"service_role"}').toString('base64url'), 'signature'].join('.');
+
 const stagingEnv = Object.freeze({
     CAISSA_PUBLIC_REGISTRATION_MODE: 'open',
     CAISSA_IDENTITY_OWNERSHIP_MODE: 'enforced',
     CAISSA_CLERK_AUTHORITY: 'legacy_development',
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_c3ludGhldGljLmNsZXJrLmFjY291bnRzLmRldiQ',
     CLERK_SECRET_KEY: 'sk_test_private',
-    SUPABASE_SERVICE_ROLE_KEY: 'eyJhbGciOiJub25lIn0.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.signature',
+    SUPABASE_SERVICE_ROLE_KEY: legacyFixture,
     SUPABASE_URL: 'https://aqizagaskicotorfpwfn.supabase.co'
 });
 
@@ -26,7 +29,7 @@ const isolatedBetaEnv = Object.freeze({
     CAISSA_CLERK_ISSUER: 'https://cheerful-mantis-9523.clerk.accounts.dev',
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_c3ludGhldGljLmNsZXJrLmFjY291bnRzLmRldiQ',
     CLERK_JWT_KEY: '-----BEGIN PUBLIC KEY-----\nfixture\n-----END PUBLIC KEY-----',
-    SUPABASE_SERVICE_ROLE_KEY: 'eyJhbGciOiJub25lIn0.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.signature',
+    SUPABASE_SERVICE_ROLE_KEY: legacyFixture,
     SUPABASE_URL: 'https://imtwlzicxaaqjyvrkdsv.supabase.co'
 });
 

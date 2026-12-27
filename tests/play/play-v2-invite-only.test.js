@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createPlayBetaService } from '../../api/_lib/play-beta-service.js';
 import { PLAY_BETA, hashSecret, parseBetaPath } from '../../api/_lib/play-beta-policy.js';
 
-const env = { CAISSA_PLAY_V2_BETA_STAGE: 'invite-only', CAISSA_PLAY_V2_SESSION_SECRET: 'test-session-secret-not-production', SUPABASE_URL: 'https://example.invalid', SUPABASE_SERVICE_ROLE_KEY: 'test-only' };
+const env = { CAISSA_PLAY_V2_BETA_STAGE: 'invite-only', CAISSA_PLAY_V2_SESSION_SECRET: 'test-session-secret-not-production', SUPABASE_URL: 'https://example.invalid', SUPABASE_SECRET_KEY: ['sb', 'secret', 'fixture'].join('_') };
 const response = () => ({ statusCode: 200, headers: {}, body: null, setHeader(k,v){this.headers[k]=v;}, status(v){this.statusCode=v;return this;}, json(v){this.body=v;return this;}, send(v){this.body=v;return this;} });
 const request = (method, url, body = null, cookie = '') => ({ method, url, body, headers: { host: 'caissa.test', origin: 'https://caissa.test', cookie, 'content-type': 'application/json' } });
 
