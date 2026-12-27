@@ -29,7 +29,9 @@ export function createLichessUnlinkPolicy({ userAgent, fetchImpl }) {
 
     async function verifyActivity(token, reservedAccountId) {
         const grant = await inspectToken(token);
-        if (grant === null) throw new Error('LICHESS_UNLINK_VERIFICATION_EXPIRED');
+        if (grant === null || (grant.expires != null && (!Number.isSafeInteger(grant.expires) || grant.expires <= Date.now()))) {
+            throw new Error('LICHESS_UNLINK_VERIFICATION_EXPIRED');
+        }
         if (grant.userId !== reservedAccountId || grant.scopes !== UNLINK_VERIFICATION_SCOPE) {
             throw new Error('LICHESS_UNLINK_VERIFICATION_MISMATCH');
         }
@@ -55,7 +57,7 @@ export function createLichessUnlinkPolicy({ userAgent, fetchImpl }) {
         if (await inspectToken(token) !== null) throw new Error('LICHESS_REVOCATION_FAILED');
     }
 
-    return { verifyActivity, revokeAndConfirm };
+    return { inspectToken, verifyActivity, revokeAndConfirm };
 }
 
 // The caller must acquire the exclusive versioned operation before invoking

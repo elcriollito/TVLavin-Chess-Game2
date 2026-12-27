@@ -33,7 +33,8 @@
 
   .desktop-skip,
   .sidebar,
-  .shell,
+  .shell > .topbar,
+  .desktop-home,
   .mobile-nav,
   #home-settings {
     display: none !important;
@@ -565,5 +566,64 @@
   .mobile-card,
   .mobile-card-chevron {
     transition: none;
+  }
+}
+
+/* Shared guide stays readable below either Home layout, including without JS. */
+.home-guide {
+  margin: 24px auto;
+  padding: clamp(16px, 3vw, 32px);
+  background: #111620;
+  color: #edf1fa;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.home-guide :is(h2, p, summary) { color: inherit; }
+.home-guide p { max-width: 76ch; margin: 12px 0 18px; line-height: 1.65; }
+.faq-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 0 32px; }
+.home-guide :is(article, .guide-examples) { border-top: 1px solid #586477; padding-top: 18px; }
+.home-guide h3 { font-size: 1.08rem; line-height: 1.4; margin: 0; color: inherit; }
+#faq-search:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+#faq-search :is(label, output) { flex-basis: 100%; }
+#faq-search input { flex: 1 1 15rem; min-width: 0; }
+#faq-search :is(input, button) { font: inherit; border-radius: 8px; padding: 9px 12px; border: 1px solid #75839b; min-height: 44px; }
+#faq-search button { background: #15539b; color: white; cursor: pointer; }
+#faq-search button[type="reset"] { background: transparent; color: inherit; }
+.home-guide [aria-label="About and contact"] { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 14px; }
+.home-guide [aria-label="About and contact"] a { padding: 10px 0; }
+.home-guide a { color: #9ad1ff; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 720px) {
+  #main { padding: 0; }
+  .home-guide {
+    max-width: 508px;
+    margin: 0 auto;
+    padding-bottom: calc(24px + var(--mobile-safe-bottom));
+    background: #fff;
+    color: var(--mobile-ink);
+  }
+  .home-guide a { color: var(--mobile-blue-deep); }
+  .home-guide :is(article, .guide-examples) { border-color: #ccd4df; }
+}
+
+@media (max-width: 720px) {
+  .mobile-sheet-card { scroll-padding-top: 84px; }
+  [data-mobile-settings-panel="faq"] .home-guide {
+    max-width: none;
+    border-radius: 0;
+    padding: 16px 18px 24px;
+  }
+  [data-mobile-settings-panel="faq"]:not([hidden]) + .mobile-settings-panels { display: none; }
+  #faq-query { font-size: 16px; }
+  #faq-search button { flex-grow: 1; }
+}
+
+@media (max-width: 720px) {
+  [data-mobile-home] .mobile-home-title {
+    margin: 0 0 14px;
+    font-size: clamp(18px, 5vw, 22px);
+    line-height: 1.2;
+    text-wrap: balance;
+    text-align: center;
   }
 }

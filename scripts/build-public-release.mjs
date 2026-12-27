@@ -264,7 +264,7 @@ export function renderVercelIgnore(manifest = loadPublicArtifactManifest()) {
 
 export const CHESS_TV_CONTRACTS = Object.freeze([
   'route /spectator-tv exists',
-  'visible identity is Chess TV',
+  'Chess TV has the published FICS heading and visible CAISSA Chess TV identity',
   'sidebar identity is Chess TV',
   'sidebar link targets /spectator-tv',
   'HEAD, BODY, and FOOT regions exist',
@@ -378,7 +378,8 @@ export function auditChessTVContracts({ cwd = repositoryRoot, files = trackedPub
 
   const checks = [
     /"source"\s*:\s*"\/spectator-tv"[\s\S]*?"destination"\s*:\s*"\/api\/legacy-shell\?route=spectator-tv"/.test(vercel),
-    /class="spectator-title"[^>]*>[\s\S]*?Chess TV\s*<\/h1>/.test(index),
+    (index.match(/<h1 class="spectator-title">/g) || []).length === 1 &&
+      /<h1 class="spectator-title"><i class="fas fa-tv" aria-hidden="true"><\/i> Watch Live Chess on FICS<\/h1>\s*<p class="caissa-route-lede">Choose a live game on CAISSA Chess TV and follow each move on the Free Internet Chess Server\.<\/p>/.test(index),
     /data-nav-key="spectator"[^>]*aria-label="Chess TV"/.test(index) && />Chess TV<\/span>/.test(index),
     /<a href="\/spectator-tv"[^>]*data-nav-key="spectator"/.test(index),
     /class="spectator-workspace-head"/.test(index) && /class="spectator-workspace-body"/.test(index) && /class="spectator-workspace-foot"/.test(index),

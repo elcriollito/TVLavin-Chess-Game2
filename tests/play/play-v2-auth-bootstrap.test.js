@@ -62,7 +62,8 @@ test('public auth endpoint exposes only its allowlisted public fields', () => {
     try {
         handler({ method: 'GET' }, response);
         assert.equal(status, 200);
-        assert.deepEqual(Object.keys(payload).sort(), ['authDefaultDestination', 'clerkPublishableKey', 'identityOwnerHandoff', 'registrationOpen', 'registrationTracking']);
+        assert.deepEqual(Object.keys(payload).sort(), ['authDefaultDestination', 'clerkProxyUrl', 'clerkPublishableKey', 'identityOwnerHandoff', 'registrationOpen', 'registrationTracking']);
+        assert.equal(payload.clerkProxyUrl, '');
         assert.equal(payload.clerkPublishableKey, 'pk_live_public_identifier');
         assert.equal(payload.registrationTracking, true);
         assert.equal(payload.registrationOpen, false);

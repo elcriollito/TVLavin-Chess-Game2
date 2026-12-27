@@ -37,8 +37,16 @@ test('forward-only volatility correction changes only the exact helper dispositi
     assert.match(sql, /^-- PlayV2InviteOnlyFeedbackSensitivePolicy@1\.0\.1\./);
     assert.match(sql, /begin;[\s\S]*alter function public\._play_beta_feedback_contains_prohibited\(text,text,text\) stable;[\s\S]*commit;/);
     assert.doesNotMatch(sql, /\bimmutable\b|create\s+(?:or\s+replace\s+)?function|drop\s+function|grant\s+|revoke\s+|security\s+(?:definer|invoker)|set\s+search_path/i);
-    const versions = fs.readdirSync(new URL('../../supabase/migrations/', import.meta.url)).map(name => name.slice(0, 8));
-    assert.deepEqual(versions, ['20260808', '20260809', '20260810']);
+    const migrations = fs.readdirSync(new URL('../../supabase/migrations/', import.meta.url)).sort();
+    assert.deepEqual(migrations.filter(name => name.slice(0, 8) <= '20260810'), [
+        '20260808_play_v2_invite_only.sql',
+        '20260809_play_v2_feedback_sensitive_rejection.sql',
+        '20260810_play_v2_feedback_helper_stable.sql'
+    ]);
+    // The next release already shipped four files with the date 20260811.
+    // The feedback sequence ends before that release. Later timestamped versions must be unique.
+    const versions = migrations.map(name => name.split('_')[0]).filter(version => version.length === 14);
+    assert.equal(new Set(versions).size, versions.length, 'timestamped migration versions must stay unique');
 });
 
 test('SQL helper and RPC retain bounded defense, atomic rate limit, retention, and private grants', () => {

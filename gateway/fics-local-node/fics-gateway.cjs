@@ -17,7 +17,6 @@ const WS_PORT = positiveInteger(process.env.FICS_GATEWAY_PORT, 8081);
 const WS_HOST = process.env.FICS_GATEWAY_HOST || '127.0.0.1';
 const MAX_MESSAGES_PER_SECOND = positiveInteger(process.env.MAX_MESSAGES_PER_SECOND, 10);
 const MAX_MESSAGE_LENGTH = positiveInteger(process.env.MAX_MESSAGE_LENGTH, 4096);
-const TRACE_HANDSHAKE = process.env.FICS_GATEWAY_TRACE === '1';
 
 function positiveInteger(value, fallback) {
     const parsed = Number.parseInt(value, 10);
@@ -58,19 +57,13 @@ wss.on('connection', (ws, req) => {
     // arrive before the bridge is ready to forward it.
     tcp.on('data', (data) => {
         const text = decoder.write(data);
-        if (TRACE_HANDSHAKE) {
-            console.log(`[FICS Gateway] ${clientId} - TCP chunk (${data.length} bytes): ${JSON.stringify(text)}`);
-        }
         if (text && ws.readyState === WebSocket.OPEN) {
             ws.send(text);
-            if (TRACE_HANDSHAKE) {
-                console.log(`[FICS Gateway] ${clientId} - Forwarded TCP chunk to browser (${text.length} chars)`);
-            }
         }
     });
 
-    tcp.on('error', (error) => {
-        console.error(`[FICS Gateway] ${clientId} - FICS TCP error: ${error.message}`);
+    tcp.on('error', () => {
+        console.error(`[FICS Gateway] ${clientId} - FICS TCP error`);
         if (ws.readyState === WebSocket.OPEN) ws.send('Gateway error: FICS connection failed.');
         cleanupConnection(state, 1011, 'FICS TCP error');
     });
@@ -100,17 +93,20 @@ wss.on('connection', (ws, req) => {
             ws.send('Gateway error: FICS connection is not ready.');
             return;
         }
-        console.log(`[FICS Gateway] ${clientId} - Browser command: ${JSON.stringify(command)}`);
+        // Never log command contents: registered-login passwords use this same
+        // channel. Operational logs intentionally contain metadata only.
+        console.log(`[FICS Gateway] ${clientId} - Forwarding browser command (${Buffer.byteLength(command, 'utf8')} bytes)`);
         tcp.write(`${command}\n`);
     });
 
-    ws.on('close', (code, reason) => {
-        console.log(`[FICS Gateway] ${clientId} - WS client disconnected (${code} ${reason || ''})`);
-        cleanupConnection(state, code || 1000, reason?.toString() || 'WebSocket closed', false);
+    ws.on('close', code => {
+        // The optional close reason is arbitrary text supplied by the peer.
+        console.log(`[FICS Gateway] ${clientId} - WS client disconnected (${code})`);
+        cleanupConnection(state, code || 1000, 'WebSocket closed', false);
     });
 
-    ws.on('error', (error) => {
-        console.error(`[FICS Gateway] ${clientId} - WebSocket error: ${error.message}`);
+    ws.on('error', () => {
+        console.error(`[FICS Gateway] ${clientId} - WebSocket error`);
         cleanupConnection(state, 1011, 'WebSocket error');
     });
 

@@ -3,21 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CAISSA Chess — Play, Train, Analyze & Explore</title>
-  <meta name="description" content="CAISSA Chess brings play, personal coaching, game review, puzzles, analysis, opening tools and memory training together in one chess home.">
+  <title>Play Chess Online, Solve Puzzles &amp; Analyze Games | CAISSA Chess</title>
+  <meta name="description" content="Play chess online against people or bots, solve tactical puzzles and analyze PGN games with Stockfish. Explore openings and check endgames with Syzygy.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#080a0e">
   <link rel="canonical" href="https://www.caissa-chess.org/">
+  <link rel="alternate" type="text/markdown" href="https://www.caissa-chess.org/index.md" title="CAISSA Chess in Markdown">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CAISSA Chess">
   <meta property="og:url" content="https://www.caissa-chess.org/">
-  <meta property="og:title" content="CAISSA Chess — Play, Train, Analyze & Explore">
-  <meta property="og:description" content="CAISSA Chess brings play, personal coaching, game review, puzzles, analysis, opening tools and memory training together in one chess home.">
+  <meta property="og:title" content="Play Chess Online, Solve Puzzles &amp; Analyze Games | CAISSA Chess">
+  <meta property="og:description" content="Play chess online against people or bots, solve tactical puzzles and analyze PGN games with Stockfish. Explore openings and check endgames with Syzygy.">
   <meta property="og:image" content="https://www.caissa-chess.org/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="https://www.caissa-chess.org/">
-  <meta name="twitter:title" content="CAISSA Chess — Play, Train, Analyze & Explore">
-  <meta name="twitter:description" content="CAISSA Chess brings play, personal coaching, game review, puzzles, analysis, opening tools and memory training together in one chess home.">
+  <meta name="twitter:title" content="Play Chess Online, Solve Puzzles &amp; Analyze Games | CAISSA Chess">
+  <meta name="twitter:description" content="Play chess online against people or bots, solve tactical puzzles and analyze PGN games with Stockfish. Explore openings and check endgames with Syzygy.">
   <meta name="twitter:image" content="https://www.caissa-chess.org/og-image.png">
   <script type="application/ld+json">
     {
@@ -26,7 +27,7 @@
       "@id": "https://www.caissa-chess.org/#website",
       "name": "CAISSA Chess",
       "url": "https://www.caissa-chess.org/",
-      "description": "CAISSA Chess brings play, personal coaching, game review, puzzles, analysis, opening tools and memory training together in one chess home.",
+      "description": "Play chess online against people or bots, solve tactical puzzles and analyze PGN games with Stockfish. Explore openings and check endgames with Syzygy.",
       "publisher": { "@id": "https://www.caissa-chess.org/#organization" }
     }
   </script>
@@ -37,99 +38,100 @@
       "@id": "https://www.caissa-chess.org/#organization",
       "name": "CAISSA Chess",
       "url": "https://www.caissa-chess.org/",
-      "logo": "https://www.caissa-chess.org/favicon-512.png"
+      "logo": "https://www.caissa-chess.org/favicon-512.png",
+      "description": "CAISSA Chess is a browser-based chess platform for playing games, solving puzzles, analyzing positions and studying openings and endgames.",
+      "email": "caissachess@caissa-chess.org",
+      "sameAs": ["https://www.youtube.com/@CaissaChessOrg", "https://www.facebook.com/CaissaChessOrg/", "https://www.instagram.com/caissachess/", "https://www.tiktok.com/@caissachess4"]
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "@id": "https://www.caissa-chess.org/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I analyze a PGN game with Stockfish?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Load your game in CAISSA Analyze to review it with Stockfish. Portable Game Notation (PGN) stores the sequence of moves. Stop before a move you regret, try an alternative and compare the replies. A better evaluation is most useful when you can explain what the new move prevents."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I identify the Ruy Lopez opening?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The Ruy Lopez (ECO C60) starts with 1.e4 e5 2.Nf3 Nc6 3.Bb5. The bishop attacks the knight defending e5. Play 3.Bc4 instead and you reach the Italian Game (ECO C50), where the bishop aims at f7. Compare the two positions in the Opening Database."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I analyze a chess position from a screenshot?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Open a screenshot of a 2D board in CAISSA Scanner. Check the pieces, orientation and side to move. A screenshot cannot tell you whether a king or rook moved earlier, so verify castling rights against the game before analyzing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I spot a back-rank checkmate?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Look for a king trapped behind its own pawns and a rook or queen that can give check along the last rank. In chess puzzles, check three defenses before claiming mate. Can the king escape? Can a piece block the check? Can the defender capture the attacker?"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I tell if a pawn ending is won or drawn?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Check the position in the Syzygy endgame tablebase. Place White’s king on e5 and pawn on e4 against Black’s king on e7. Try each side to move and compare the results to see how opposition affects the outcome."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between PGN and a Polyglot BIN book?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "PGN records games in move order. A Polyglot BIN book stores weighted moves by position, so different games can lead to the same entry. Build a book with Polyglot Creator or inspect its moves with Polyglot Reader. The original game scores cannot reliably be recovered from the book."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where can I watch live chess games on CAISSA?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open Chess TV to choose a live game from the Free Internet Chess Server (FICS). On mobile, Watch Games opens the top-rated game selected by Lichess TV. To practice while you watch, pick a candidate move before the player moves. If they choose something else, look for a threat you missed."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How can I improve at chess after losing a game?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Replay the position just before the mistake and find one better move before checking Stockfish in CAISSA Analyze. For example, if you lost to back-rank mate, check whether moving a pawn would have given your king a safe escape square. Then try defending the back rank with a rook. Compare both moves against your opponent’s strongest reply."
+          }
+        }
+      ]
     }
   </script>
   <link rel="icon" href="/favicon.ico?v=4">
   <link rel="stylesheet" href="/assets/vendor/font-awesome/css/all-6.4.0.min.css">
-  <link rel="stylesheet" href="/css/home/home.css?v=home-006">
-  <link rel="stylesheet" href="/css/home/mobile-home.css?v=mobile-home-s001-hotfix">
+  <link rel="stylesheet" href="/css/home/home.css?v=home-008">
+  <link rel="stylesheet" href="/css/home/mobile-home.css?v=mobile-home-guide-4">
   <script src="/js/auth-config.js?v=1.0.7" defer></script>
   <script src="/js/caissa-auth.js?v=1.0.6" defer></script>
   <script src="/js/caissa-i18n.js?v=1.1.0" defer></script>
   <script src="/js/caissa-primary-navigation.js?v=1.22.0" defer></script>
-  <script src="/js/home/home.js?v=home-009" defer></script>
-<script src="/js/home/mobile-home.js?v=mobile-home-s001-webmaster" defer></script>
+  <script src="/js/home/home.js?v=home-014" defer></script>
+<script src="/js/home/mobile-home.js?v=mobile-home-faq-4" defer></script>
   <script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script>
 </head>
 <body>
   <a class="skip desktop-skip" href="#main">Skip to content</a>
   <a class="mobile-skip" href="#mobile-main">Skip to chess destinations</a>
-
-  <section class="mobile-shell" data-mobile-home aria-label="CAISSA Mobile home">
-    <header class="mobile-header">
-      <a class="mobile-header-brand" href="/" aria-label="CAISSA Mobile home">
-        <img src="/icon-192.png" alt="" width="44" height="44">
-      </a>
-      <p class="mobile-header-title"><strong>CAISSA</strong> Mobile</p>
-      <span class="mobile-header-spacer" aria-hidden="true"></span>
-    </header>
-
-    <section class="mobile-hero" aria-label="CAISSA blue knight">
-      <div class="mobile-hero-halo" aria-hidden="true"></div>
-      <img src="/icon-512.png" alt="CAISSA blue knight" width="512" height="512">
-    </section>
-
-    <main id="mobile-main" class="mobile-home-main" tabindex="-1">
-      <p id="mobile-home-intro" class="mobile-visually-hidden">Choose a CAISSA chess destination</p>
-      <div class="mobile-card-list" aria-label="Chess destinations">
-        <a class="mobile-card" data-mobile-destination="play" href="/play-hub">
-          <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-circle-play"></i></span>
-          <span class="mobile-card-copy"><strong>Play</strong><small>Choose how you want to play.</small></span>
-          <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
-        </a>
-
-        <a class="mobile-card" data-mobile-destination="puzzles" href="/puzzles">
-          <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-puzzle-piece"></i></span>
-          <span class="mobile-card-copy"><strong>Puzzles</strong><small>Train with tactics and daily challenges.</small></span>
-          <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
-        </a>
-
-        <a class="mobile-card" data-mobile-destination="bots" href="/play/bots">
-          <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-robot"></i></span>
-          <span class="mobile-card-copy"><strong>Bots</strong><small>Play practice games against CAISSA bots.</small></span>
-          <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
-        </a>
-
-        <a class="mobile-card" data-mobile-destination="coach" href="/play/coach">
-          <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></span>
-          <span class="mobile-card-copy"><strong>Coach</strong><small>Learn while you play with guided coaching.</small></span>
-          <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
-        </a>
-
-        <a class="mobile-card" data-mobile-destination="analyze" href="/analyze">
-          <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
-          <span class="mobile-card-copy"><strong>Analyze</strong><small>Review games with engine analysis and lines.</small></span>
-          <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
-        </a>
-
-        <a class="mobile-card" data-mobile-destination="scanner" href="/scanner">
-          <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-camera"></i></span>
-          <span class="mobile-card-copy"><strong>CAISSA Scanner</strong><small>Scan a chess position and continue in CAISSA.</small></span>
-          <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
-        </a>
-
-        <a class="mobile-card" data-mobile-destination="opening-explorer" href="/opening-database">
-          <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-database"></i></span>
-          <span class="mobile-card-copy"><strong>Opening Explorer</strong><small>Explore openings, ideas, and reference lines.</small></span>
-          <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
-        </a>
-
-        <a class="mobile-card" data-mobile-destination="watch-games" href="/watch/lichess-tv">
-          <span class="mobile-card-icon" aria-hidden="true"><i class="fa-regular fa-eye"></i></span>
-          <span class="mobile-card-copy"><strong>Watch Games</strong><small>High-rated chess live</small></span>
-          <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
-        </a>
-
-        <button class="mobile-card mobile-settings-entry" data-mobile-destination="settings" data-mobile-settings-open type="button">
-          <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
-          <span class="mobile-card-copy"><strong>Settings</strong><small>Customize board, app, and preferences.</small></span>
-          <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
-        </button>
-      </div>
-      <p class="mobile-home-signoff"><i class="fa-solid fa-chess-knight" aria-hidden="true"></i> CAISSA Chess</p>
-    </main>
-  </section>
 
   <aside class="sidebar" aria-label="Home navigation">
     <a class="brand" href="/" aria-label="CAISSA Chess home">
@@ -137,7 +139,7 @@
       <span>CAISSA<small>CHESS</small></span>
     </a>
     <p class="nav-caption">YOUR CHESS WORLD</p>
-    <nav>
+    <nav aria-label="Primary">
       <a class="active" href="/" aria-current="page"><i class="fa-solid fa-house" aria-hidden="true"></i>Home</a>
       <a data-tool="play" href="/play"><i class="fa-solid fa-chess-knight" aria-hidden="true"></i>Play</a>
       <a data-tool="online" href="/online"><i class="fa-solid fa-users" aria-hidden="true"></i>CAISSA Online</a>
@@ -171,38 +173,118 @@
     </header>
 
     <main id="main" tabindex="-1">
-      <div class="page-heading">
+      <section class="mobile-shell" data-mobile-home aria-label="CAISSA Mobile home">
+        <header class="mobile-header">
+          <a class="mobile-header-brand" href="/" aria-label="CAISSA Mobile home">
+            <img src="/icon-192.png" alt="" width="44" height="44">
+          </a>
+          <p class="mobile-header-title"><strong>CAISSA</strong> Mobile</p>
+          <span class="mobile-header-spacer" aria-hidden="true"></span>
+        </header>
+
+        <section class="mobile-hero" aria-label="CAISSA blue knight">
+          <div class="mobile-hero-halo" aria-hidden="true"></div>
+          <img src="/icon-512.png" alt="CAISSA blue knight" width="512" height="512">
+        </section>
+
+        <div id="mobile-main" class="mobile-home-main" tabindex="-1">
+          <p id="mobile-home-intro" class="mobile-visually-hidden">Play chess online, solve puzzles and analyze games</p>
+          <nav class="mobile-card-list" aria-label="Chess destinations">
+            <a class="mobile-card" data-mobile-destination="play" href="/play-hub">
+              <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-circle-play"></i></span>
+              <span class="mobile-card-copy"><strong>Play</strong><small>Choose a game against the computer or find an online opponent. Pick a pace that leaves time to think.</small></span>
+              <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
+            </a>
+
+            <a class="mobile-card" data-mobile-destination="puzzles" href="/puzzles">
+              <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-puzzle-piece"></i></span>
+              <span class="mobile-card-copy"><strong>Puzzles</strong><small>Practice forks, pins and checkmates. Calculate the reply before you move, then try the daily chess challenge.</small></span>
+              <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
+            </a>
+
+            <a class="mobile-card" data-mobile-destination="bots" href="/play/bots">
+              <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-robot"></i></span>
+              <span class="mobile-card-copy"><strong>Bots</strong><small>Play against the computer without registration. Pick a difficulty and review the moment the game changed, one move at a time.</small></span>
+              <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
+            </a>
+
+            <a class="mobile-card" data-mobile-destination="coach" href="/play/coach">
+              <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></span>
+              <span class="mobile-card-copy"><strong>Coach</strong><small>Get guidance during a practice game. Compare your plan with the coach’s advice before your next move.</small></span>
+              <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
+            </a>
+
+            <a class="mobile-card" data-mobile-destination="analyze" href="/analyze">
+              <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+              <span class="mobile-card-copy"><strong>Analyze</strong><small>Load a PGN or set up a position. Compare your candidate moves with Stockfish and replay the variations.</small></span>
+              <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
+            </a>
+
+            <a class="mobile-card" data-mobile-destination="scanner" href="/scanner">
+              <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-camera"></i></span>
+              <span class="mobile-card-copy"><strong>CAISSA Scanner</strong><small>Turn a screenshot or photo of a chess diagram into an editable position. Check each piece and the side to move before opening Stockfish analysis.</small></span>
+              <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
+            </a>
+
+            <a class="mobile-card" data-mobile-destination="opening-explorer" href="/opening-database">
+              <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-database"></i></span>
+              <span class="mobile-card-copy"><strong>Opening Explorer</strong><small>Play through an opening move by move. Compare replies, see game statistics and identify the ECO code.</small></span>
+              <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
+            </a>
+
+            <a class="mobile-card" data-mobile-destination="watch-games" href="/watch/lichess-tv">
+              <span class="mobile-card-icon" aria-hidden="true"><i class="fa-regular fa-eye"></i></span>
+              <span class="mobile-card-copy"><strong>Watch Games</strong><small>High-rated chess live on Lichess TV. Predict the next move and compare your idea with the player’s choice.</small></span>
+              <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
+            </a>
+
+            <button class="mobile-card mobile-settings-entry" data-mobile-destination="settings" data-mobile-settings-open type="button">
+              <span class="mobile-card-icon" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
+              <span class="mobile-card-copy"><strong>Settings</strong><small>Customize the board and app preferences. Open the FAQ for examples of game review, tactics and opening study.</small></span>
+              <i class="fa-solid fa-chevron-right mobile-card-chevron" aria-hidden="true"></i>
+            </button>
+          </nav>
+          <p class="mobile-home-signoff"><i class="fa-solid fa-chess-knight" aria-hidden="true"></i> CAISSA Chess</p>
+        </div>
+      </section>
+
+      <header class="page-heading desktop-home">
         <div>
           <p class="eyebrow">MAKE YOUR NEXT MOVE</p>
-          <h1 id="home-title">Welcome to CAISSA.</h1>
-          <p>Find your game. Sharpen your thinking. Enjoy the journey.</p>
+          <h1 id="home-title">Play chess online, solve puzzles and analyze games</h1>
+          <p>Challenge another player or a bot, then use Stockfish to compare your moves with the engine’s choices.</p>
         </div>
-      </div>
+      </header>
 
-      <div class="dashboard">
+      <div class="dashboard desktop-home">
         <div class="main-column">
           <section class="hero" aria-labelledby="hero-title">
             <div class="hero-copy">
-              <span class="pill">YOUR DAILY CHESS HABIT</span>
-              <h2 id="hero-title">One position.<br>A better player.</h2>
-              <p>Discover over 6 million puzzles.<br>Find the tactic, learn the idea, make it yours.</p>
-              <a class="button primary" data-tool="puzzles" href="/puzzles">Start training</a>
+              <span class="pill">WHITE TO MOVE</span>
+              <h2 id="hero-title">Can you find<br> mate in one?</h2>
+              <p>Look for a rook check that leaves the black king no escape. Then try another tactic from over 6 million puzzles.</p>
+              <a class="button primary" data-tool="puzzles" href="/puzzles">Solve chess puzzles</a>
               <a class="text-link" data-tool="play" href="/play">Or play a game</a>
             </div>
-            <div class="hero-position">
+            <figure class="hero-position">
               <div class="board-wrap">
-                <div class="mini-board hero-board" data-fen="6k1/5ppp/8/8/8/8/5PPP/4R1K1" role="img" aria-label="Back rank checkmate pattern: white rook on e1, white king on g1, black king on g8"></div>
+                <div class="mini-board hero-board" data-fen="6k1/5ppp/8/8/8/8/5PPP/4R1K1" role="img" aria-label="White to move. White king g1, rook e1, pawns f2, g2, h2. Black king g8, pawns f7, g7, h7."></div>
               </div>
-              <span class="position-caption">A familiar pattern. A sharper eye.</span>
-            </div>
+              <figcaption class="position-caption">
+                <details>
+                  <summary>Show the solution</summary>
+                  <p><strong>1.Re8#</strong> is back-rank mate. The rook covers f8 and h8. Black’s own pawns block f7, g7 and h7.</p>
+                </details>
+              </figcaption>
+            </figure>
           </section>
 
-          <section class="feature-strip" aria-label="Explore CAISSA highlights">
+          <div role="group" class="feature-strip" aria-label="Chess training shortcuts">
             <a data-tool="puzzles" href="/puzzles"><strong>6M+</strong><span>Chess puzzles</span></a>
             <a data-tool="endgames" href="/endgame-tablebase"><strong>Perfect play</strong><span>Syzygy endgames</span></a>
-            <a data-tool="analyze" href="/analyze"><strong>Your games</strong><span>Deeper understanding</span></a>
-            <a data-tool="arena" href="/arena"><strong>Engine Arena</strong><span>Watch ideas compete</span></a>
-          </section>
+            <a data-tool="analyze" href="/analyze"><strong>Game analysis</strong><span>Review with Stockfish</span></a>
+            <a data-tool="arena" href="/arena"><strong>Engine Arena</strong><span>Compare chess engines</span></a>
+          </div>
 
           <a class="scanner-home-card" data-tool="scanner" href="/scanner" aria-label="Open CAISSA Scanner Public Beta">
             <span class="scanner-home-icon" aria-hidden="true"><i class="fa-solid fa-camera"></i></span>
@@ -224,8 +306,8 @@
 
           <section aria-labelledby="journey-title">
             <div class="section-heading">
-              <h2 id="journey-title">Where will chess take you?</h2>
-              <span>Pick your next move</span>
+              <h2 id="journey-title">How can I practice chess?</h2>
+              <span>Play, train or review a game</span>
             </div>
             <article class="online-callout" aria-labelledby="home-online-title">
               <div class="online-callout-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></div>
@@ -235,56 +317,56 @@
               </div>
               <a class="button primary" data-tool="online" href="/online">Play online</a>
             </article>
-            <div class="tool-grid">
-              <a class="tool-card" data-tool="play" href="/play">
+            <ul class="tool-grid">
+              <li><a class="tool-card" data-tool="play" href="/play">
                 <div class="tool-heading"><i class="fa-solid fa-chess-knight" aria-hidden="true"></i><h3>Play</h3></div>
                 <div class="mini-board" data-fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR" aria-hidden="true"></div>
-                <p>A new game.<br>A new possibility.</p><span class="card-action">Play chess</span>
-              </a>
-              <a class="tool-card" data-tool="puzzles" href="/puzzles">
+                <p>Practice against a bot or play with a coach.</p><span class="card-action">Play chess</span>
+              </a></li>
+              <li><a class="tool-card" data-tool="puzzles" href="/puzzles">
                 <div class="tool-heading"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i><h3>Puzzles</h3></div>
                 <div class="mini-board" data-fen="6k1/5ppp/8/8/8/8/5PPP/4R1K1" aria-hidden="true"></div>
-                <p>Spot the tactic.<br>Build your instincts.</p><span class="card-action">Train tactics</span>
-              </a>
-              <a class="tool-card" data-tool="analyze" href="/analyze">
+                <p>Train tactics by finding a forcing move and checking the reply.</p><span class="card-action">Train tactics</span>
+              </a></li>
+              <li><a class="tool-card" data-tool="analyze" href="/analyze">
                 <div class="tool-heading"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><h3>Analyze</h3></div>
                 <div class="mini-board" data-fen="r1bqk2r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1" aria-hidden="true"></div>
-                <p>Revisit your moves.<br>See what mattered.</p><span class="card-action">Open analysis</span>
-              </a>
-              <a class="tool-card" data-tool="endgames" href="/endgame-tablebase">
+                <p>Review a PGN game with Stockfish and compare moves.</p><span class="card-action">Open analysis</span>
+              </a></li>
+              <li><a class="tool-card" data-tool="endgames" href="/endgame-tablebase">
                 <div class="tool-heading"><i class="fa-solid fa-chess-king" aria-hidden="true"></i><h3>Endgames</h3></div>
                 <div class="mini-board" data-fen="8/4k3/8/4K3/4P3/8/8/8" aria-hidden="true"></div>
-                <p>Fewer pieces.<br>Greater precision.</p><span class="card-action">Explore endings</span>
-              </a>
-            </div>
+                <p>Use Syzygy to check for a win, draw or loss.</p><span class="card-action">Explore endings</span>
+              </a></li>
+            </ul>
           </section>
 
           <section id="learn" aria-labelledby="learn-title">
-            <div class="section-heading"><h2 id="learn-title">Learn & explore</h2><span>Follow your curiosity</span></div>
-            <div class="explore-grid">
-              <a class="wide-card" data-tool="openings" href="/opening-database"><i class="fa-solid fa-book-open" aria-hidden="true"></i><div><h3>Find your opening</h3><p>Explore the lines and ideas behind your first moves.</p><span>Opening Database</span></div></a>
-              <a class="wide-card" href="/game-library/champions"><i class="fa-solid fa-crown" aria-hidden="true"></i><div><h3>World Champions</h3><p>Explore champions, title reigns, championship matches and historic PGN collections.</p><span>Explore the archive</span></div></a>
-            </div>
+            <div class="section-heading"><h2 id="learn-title">How can I learn openings from chess games?</h2></div>
+            <ul class="explore-grid">
+              <li><a class="wide-card" data-tool="openings" href="/opening-database"><i class="fa-solid fa-book-open" aria-hidden="true"></i><div><h3>Find your opening</h3><p>Compare 3.Bb5 in the Ruy Lopez with 3.Bc4 in the Italian Game.</p><span>Opening Database</span></div></a></li>
+              <li><a class="wide-card" href="/game-library/champions"><i class="fa-solid fa-crown" aria-hidden="true"></i><div><h3>World Champions</h3><p>Explore champions, title reigns, championship matches and historic PGN collections.</p><span>Explore the archive</span></div></a></li>
+            </ul>
           </section>
 
           <section id="watch" aria-labelledby="watch-title">
-            <div class="section-heading"><h2 id="watch-title">Take a seat. Watch chess.</h2></div>
-            <div class="watch-grid">
-              <a data-tool="tv" class="watch-card" href="/spectator-tv"><i class="fa-solid fa-tv" aria-hidden="true"></i><h3>Chess TV</h3><p>A window into the game.</p><span>Open Chess TV</span></a>
-              <a data-tool="arena" class="watch-card" href="/arena"><i class="fa-solid fa-trophy" aria-hidden="true"></i><h3>Engine Arena</h3><p>Engines meet. Ideas collide.</p><span>Enter the arena</span></a>
-              <a class="watch-card" href="/fics"><i class="fa-solid fa-globe" aria-hidden="true"></i><h3>FICS</h3><p>Connect with a chess community.</p><span>Explore FICS</span></a>
+            <div class="section-heading"><h2 id="watch-title">Where can I watch live chess games?</h2></div>
+            <ul class="watch-grid">
+              <li><a data-tool="tv" class="watch-card" href="/spectator-tv"><i class="fa-solid fa-tv" aria-hidden="true"></i><h3>Chess TV</h3><p>Choose a live FICS game and follow each move on the board.</p><span>Open Chess TV</span></a></li>
+              <li><a data-tool="arena" class="watch-card" href="/arena"><i class="fa-solid fa-trophy" aria-hidden="true"></i><h3>Engine Arena</h3><p>Watch two chess engines play each other.</p><span>Enter the arena</span></a></li>
+              <li><a class="watch-card" href="/fics"><i class="fa-solid fa-globe" aria-hidden="true"></i><h3>FICS</h3><p>Find an opponent on the Free Internet Chess Server as a guest or registered player.</p><span>Explore FICS</span></a></li>
               <template data-lichess-entry>
-                <a class="watch-card" href="/lichess"><i class="fa-solid fa-globe" aria-hidden="true"></i><h3>Lichess Connect</h3><p>Play on the Lichess network.</p><span>Explore Lichess</span></a>
+                <li><a class="watch-card" href="/lichess"><i class="fa-solid fa-globe" aria-hidden="true"></i><h3>Lichess Connect</h3><p>Play on the Lichess network.</p><span>Explore Lichess</span></a></li>
               </template>
-            </div>
+            </ul>
           </section>
 
           <section id="all-tools" aria-labelledby="all-tools-title">
             <div class="section-heading">
               <h2 id="all-tools-title">All tools</h2>
-              <span>Every current CAISSA destination</span>
+              <span>Play, study, watch and analyze</span>
             </div>
-            <div class="all-tools-groups" id="all-tools-groups"></div>
+            <div role="group" aria-labelledby="all-tools-title"><div class="all-tools-groups" id="all-tools-groups"></div></div>
           </section>
         </div>
 
@@ -301,33 +383,95 @@
           <section class="panel chat-panel" aria-labelledby="chat-title">
             <div class="panel-title"><h2 id="chat-title">CAISSA Chat</h2><span class="pill muted">Coming next</span></div>
             <span class="chat-queen" aria-hidden="true">♛</span>
-            <h3>A companion<br>for your chess.</h3>
-            <p>A place to ask questions, explore ideas and decide what to study next.</p>
+            <h3>What will CAISSA Chat do?</h3>
+            <p>CAISSA Chat is planned to help you choose what to study and ask about positions from your games.</p>
             <div class="chat-starters" aria-hidden="true"><span>What should I train?</span><span>Explain the London System</span><span>Help me understand my game</span></div>
-            <p class="chat-note">Your next chapter in CAISSA.</p>
+            <p class="chat-note">Chat is still in development.</p>
           </section>
 
-          <section class="panel">
-            <div class="panel-title"><h2>Discover CAISSA</h2></div>
-            <a class="news-item" data-tool="puzzles" href="/puzzles"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i><div><h3>A world of tactics</h3><p>The full Lichess puzzle catalog, ready to explore.</p></div></a>
-            <a class="news-item" data-tool="endgames" href="/endgame-tablebase"><i class="fa-solid fa-chess-king" aria-hidden="true"></i><div><h3>Every move matters</h3><p>Discover the truth of a position with Syzygy.</p></div></a>
+          <section class="panel" aria-labelledby="discover-title">
+            <div class="panel-title"><h2 id="discover-title">Discover CAISSA</h2></div>
+            <a class="news-item" data-tool="puzzles" href="/puzzles"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i><div><h3>How do I train tactics?</h3><p>Solve a chess puzzle, then explain why the best defense fails.</p></div></a>
+            <a class="news-item" data-tool="endgames" href="/endgame-tablebase"><i class="fa-solid fa-chess-king" aria-hidden="true"></i><div><h3>Can this pawn promote?</h3><p>Check the pawn ending in Syzygy. Switch the side to move and compare the result.</p></div></a>
             <a class="subtle-link" href="/blog">Read the CAISSA journal</a>
           </section>
         </aside>
       </div>
 
-      <footer><span>♛ CAISSA Chess</span><p>Play. Analyze. Train. Explore.</p><a href="/help">Need a hand?</a></footer>
+      <section class="home-guide" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Frequently asked questions (FAQ)</h2>
+        <p>CAISSA Chess is a browser-based chess platform for playing games, solving puzzles, analyzing positions and studying openings and endgames.</p>
+        <form id="faq-search" role="search" aria-label="Chess questions" hidden
+              toolname="search_caissa_faq" toolautosubmit
+              tooldescription="Search public CAISSA chess questions and answers by English keywords such as Ruy Lopez or PGN.">
+          <label for="faq-query">Search the FAQ</label>
+          <input id="faq-query" name="query" toolparamdescription="Chess topic or question, such as Ruy Lopez or How do I analyze a PGN?" type="search" maxlength="100" placeholder="Try PGN or Ruy Lopez" required>
+          <button type="submit">Search</button>
+          <button type="reset">Show all</button>
+          <output for="faq-query" aria-live="polite"></output>
+        </form>
+        <div class="faq-answers">
+          <article>
+            <h3>How do I analyze a PGN game with Stockfish?</h3>
+            <p>Load your game in <a href="/analyze">CAISSA Analyze</a> to review it with Stockfish. Portable Game Notation (PGN) stores the sequence of moves. Stop before a move you regret, try an alternative and compare the replies. A better evaluation is most useful when you can explain what the new move prevents.</p>
+          </article>
+          <article>
+            <h3>How do I identify the Ruy Lopez opening?</h3>
+            <p>The <a href="/eco/C60">Ruy Lopez (ECO C60)</a> starts with 1.e4 e5 2.Nf3 Nc6 3.Bb5. The bishop attacks the knight defending e5. Play 3.Bc4 instead and you reach the <a href="/eco/C50">Italian Game (ECO C50)</a>, where the bishop aims at f7. Compare the two positions in the <a href="/opening-database">Opening Database</a>.</p>
+          </article>
+          <article>
+            <h3>Can I analyze a chess position from a screenshot?</h3>
+            <p>Yes. Open a screenshot of a 2D board in <a href="/scanner">CAISSA Scanner</a>. Check the pieces, orientation and side to move. A screenshot cannot tell you whether a king or rook moved earlier, so verify castling rights against the game before analyzing.</p>
+          </article>
+          <article>
+            <h3>How do I spot a back-rank checkmate?</h3>
+            <p>Look for a king trapped behind its own pawns and a rook or queen that can give check along the last rank. In <a href="/puzzles">chess puzzles</a>, check three defenses before claiming mate. Can the king escape? Can a piece block the check? Can the defender capture the attacker?</p>
+          </article>
+          <article>
+            <h3>How do I tell if a pawn ending is won or drawn?</h3>
+            <p>Check the position in the <a href="/endgame-tablebase">Syzygy endgame tablebase</a>. Place White’s king on e5 and pawn on e4 against Black’s king on e7. Try each side to move and compare the results to see how opposition affects the outcome.</p>
+          </article>
+          <article>
+            <h3>What is the difference between PGN and a Polyglot BIN book?</h3>
+            <p>PGN records games in move order. A Polyglot BIN book stores weighted moves by position, so different games can lead to the same entry. Build a book with <a href="/tools/polyglot">Polyglot Creator</a> or inspect its moves with <a href="/tools/polyglot-reader">Polyglot Reader</a>. The original game scores cannot reliably be recovered from the book.</p>
+          </article>
+          <article>
+            <h3>Where can I watch live chess games on CAISSA?</h3>
+            <p>Open <a href="/spectator-tv">Chess TV</a> to choose a live game from the Free Internet Chess Server (FICS). On mobile, <a href="/watch/lichess-tv">Watch Games</a> opens the top-rated game selected by Lichess TV. To practice while you watch, pick a candidate move before the player moves. If they choose something else, look for a threat you missed.</p>
+          </article>
+          <article>
+            <h3>How can I improve at chess after losing a game?</h3>
+            <p>Replay the position just before the mistake and find one better move before checking Stockfish in <a href="/analyze">CAISSA Analyze</a>. For example, if you lost to back-rank mate, check whether moving a pawn would have given your king a safe escape square. Then try defending the back rank with a rook. Compare both moves against your opponent’s strongest reply.</p>
+          </article>
+        </div>
+        <section class="guide-examples" aria-labelledby="examples-title">
+          <h2 id="examples-title">How do I use CAISSA with my own games?</h2>
+          <p><a href="/blog/caissa-scanner-image-to-chess-analysis">From a board image to chess analysis</a> shows how to turn a diagram into an editable position. Try it with a puzzle screenshot and check the side to move before asking the engine for a line.</p>
+          <p><a href="/blog/caissa-polyglot-book-creator-v031">Building an opening book with Polyglot Creator v0.3.1</a> explains how to use games in PGN format. Try two games that start with 1.e4 and compare Black’s replies in the resulting book.</p>
+        </section>
+        <div role="group" aria-label="About and contact">
+          <a href="/about">About CAISSA Chess</a>
+          <a href="/help">Chess tools help</a>
+          <a href="mailto:caissachess@caissa-chess.org">caissachess@caissa-chess.org</a>
+          <a href="https://www.youtube.com/@CaissaChessOrg">CAISSA on YouTube</a>
+          <a href="https://www.facebook.com/CaissaChessOrg/">CAISSA on Facebook</a>
+          <a href="https://www.instagram.com/caissachess/">CAISSA on Instagram</a>
+          <a href="https://www.tiktok.com/@caissachess4">CAISSA on TikTok</a>
+          <a href="https://discord.gg/TM7GJPUVfr">CAISSA on Discord</a>
+        </div>
+      </section>
+      <footer class="desktop-home"><span>♛ CAISSA Chess</span><p>Play. Analyze. Train. Explore.</p></footer>
     </main>
   </div>
 
-  <nav class="mobile-nav" aria-label="Mobile navigation">
+  <div role="group" class="mobile-nav" aria-label="Mobile navigation">
     <a href="/" aria-current="page"><i class="fa-solid fa-house" aria-hidden="true"></i>Home</a>
     <a data-tool="play" href="/play"><i class="fa-solid fa-chess-knight" aria-hidden="true"></i>Play</a>
     <a data-tool="online" href="/online"><i class="fa-solid fa-users" aria-hidden="true"></i>Online</a>
     <a data-tool="puzzles" href="/puzzles"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>Puzzles</a>
     <a data-tool="scanner" href="/scanner"><i class="fa-solid fa-camera" aria-hidden="true"></i>Scanner</a>
     <a href="#all-tools"><i class="fa-solid fa-toolbox" aria-hidden="true"></i>All tools</a>
-  </nav>
+  </div>
 
   <dialog class="mobile-sheet" id="mobile-settings" aria-labelledby="mobile-settings-title">
     <div class="mobile-sheet-card">
@@ -344,7 +488,7 @@
         </button>
       </header>
 
-      <nav class="mobile-settings-list" data-mobile-settings-list aria-label="Settings categories">
+      <div role="group" class="mobile-settings-list" data-mobile-settings-list aria-label="Settings categories">
         <button type="button" data-mobile-settings-view="account"><i class="fa-regular fa-user" aria-hidden="true"></i><span><strong>Account</strong><small>Identity and account access</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
         <button type="button" data-mobile-settings-view="board"><i class="fa-solid fa-chess-board" aria-hidden="true"></i><span><strong>Board</strong><small>Board and piece preferences</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
         <button type="button" data-mobile-settings-view="appearance"><i class="fa-regular fa-moon" aria-hidden="true"></i><span><strong>Appearance</strong><small>Display and interface choices</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
@@ -353,8 +497,10 @@
         <button type="button" data-mobile-settings-view="notation"><i class="fa-solid fa-list-ol" aria-hidden="true"></i><span><strong>Notation</strong><small>Move display preferences</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
         <button type="button" data-mobile-settings-view="accessibility"><i class="fa-solid fa-universal-access" aria-hidden="true"></i><span><strong>Accessibility</strong><small>Comfort and input support</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
         <button type="button" data-mobile-settings-view="advanced"><i class="fa-solid fa-gears" aria-hidden="true"></i><span><strong>Advanced</strong><small>Tool-specific controls</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-      </nav>
+        <button type="button" data-mobile-settings-view="faq"><i class="fa-regular fa-circle-question" aria-hidden="true"></i><span><strong>FAQ</strong><small>Search chess questions and answers</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+      </div>
 
+      <div data-mobile-settings-panel="faq" hidden></div>
       <div class="mobile-settings-panels">
         <section data-mobile-settings-panel="account" hidden><h3>Account</h3><p>Use CAISSA sign-in to access your chess identity and saved progress.</p><a href="/signin">Open account access</a></section>
         <section data-mobile-settings-panel="board" hidden><h3>Board</h3><p>Board and piece controls stay with the chess view they affect.</p><a href="/play/games">Open Play</a></section>
@@ -400,10 +546,10 @@
           </select>
         </label>
       </section>
-      <footer class="home-settings-actions">
+      <div class="home-settings-actions">
         <p>Game and board options remain inside the tools they control.</p>
         <button class="button" type="submit">Done</button>
-      </footer>
+      </div>
     </form>
   </dialog>
 </body>

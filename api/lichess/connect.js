@@ -7,7 +7,7 @@ import { lichessConnectConfig, publicLichessCapabilities } from '../_lib/lichess
 import {
     createPkceMaterial, decryptLichessSecret, encryptLichessSecret, hashLichessState, lichessCryptoReady
 } from '../_lib/lichess-crypto.js';
-import { createLichessStore } from '../_lib/lichess-store.js';
+import { createLichessStore, lichessGrantExpired } from '../_lib/lichess-store.js';
 import { createLichessUnlinkPolicy, processLichessUnlink, UNLINK_VERIFICATION_SCOPE } from '../_lib/lichess-unlink-policy.js';
 import returnToLichess, { OAUTH_CODE, OAUTH_STATE } from './callback.js';
 
@@ -67,9 +67,14 @@ export default async function handler(req, res, dependencies = {}) {
     } catch (error) { return mappedError(res, error); }
 }
 
+function oauthBinding(state, sessionId) {
+    return `oauth:${hashLichessState(state)}:session:${digest(sessionId)}`;
+}
+
 async function start(res, auth, store, config, env) {
+    if (!auth.sessionId) return respondAuthFailure(res, { status: 401 });
     const material = createPkceMaterial();
-    const encrypted = encryptLichessSecret(material.verifier, `oauth:${hashLichessState(material.state)}`, env);
+    const encrypted = encryptLichessSecret(material.verifier, oauthBinding(material.state, auth.sessionId), env);
     await store.createTransaction({
         state_hash: hashLichessState(material.state), clerk_user_id: auth.userId,
         verifier_ciphertext: encrypted.ciphertext, verifier_iv: encrypted.iv, verifier_tag: encrypted.tag,
@@ -89,8 +94,10 @@ async function status(res, auth, store) {
         ? await store.associationForUser(auth.userId)
         : await store.connectionForUser(auth.userId);
     if (!connection) return res.status(200).json({ connected: false, associated: false });
+    const expired = connection.status === 'connected' && lichessGrantExpired(connection);
     return res.status(200).json({
-        connected: connection.status === 'connected',
+        connected: connection.status === 'connected' && !expired,
+        expired,
         associated: true,
         version: connection.version,
         unlinkPending: connection.status === 'unlinking',
@@ -116,11 +123,17 @@ async function callback(req, res, auth, store, config, env, dependencies) {
         if (!await requireRecentIdentity(req, res, auth, env, dependencies)) return;
     }
     if (oauthError) return result(error === 'access_denied' ? 'cancelled' : 'oauth_error');
-    let issuedToken = null;
+    if (!auth.sessionId) return result('invalid_state');
+    let verifier;
     try {
-        const verifier = decryptLichessSecret({
+        verifier = decryptLichessSecret({
             ciphertext: transaction.verifier_ciphertext, iv: transaction.verifier_iv, tag: transaction.verifier_tag
-        }, `oauth:${hashLichessState(state)}`, env);
+        }, unlinkAuthorization ? `oauth:${hashLichessState(state)}` : oauthBinding(state, auth.sessionId), env);
+    } catch { return result('invalid_state'); }
+    if (!unlinkAuthorization && !await requireActiveIdentity(res, auth, env, dependencies)) return;
+    let issuedToken = null;
+    let writeStarted = false;
+    try {
         const anonymous = createLichessClient({ userAgent: config.userAgent, fetchImpl, requestTimeoutMs: 8_000 });
         const tokenResponse = await anonymous.request('/api/token', {
             method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -128,22 +141,35 @@ async function callback(req, res, auth, store, config, env, dependencies) {
                 redirect_uri: config.redirectUri, client_id: config.clientId })
         });
         const token = await readLichessJson(tokenResponse);
-        if (!OAUTH_CODE.test(String(token.access_token || ''))) throw new Error('LICHESS_TOKEN_INVALID');
+        if (typeof token?.access_token !== 'string' || !OAUTH_CODE.test(token.access_token)) throw new Error('LICHESS_TOKEN_INVALID');
         issuedToken = token.access_token;
         if (unlinkAuthorization) {
             const outcome = await finishPolicyOAuth({ auth, store, config, env, dependencies, transaction, token: issuedToken });
             return result(outcome.status === 'UNLINKED' ? 'unlinked' : 'unlink_retry');
         }
-        const client = createLichessClient({ token: token.access_token, userAgent: config.userAgent, fetchImpl });
+        const expires = Date.now() + token.expires_in * 1000;
+        if (String(token.token_type).toLowerCase() !== 'bearer' || !Number.isSafeInteger(token.expires_in)
+            || token.expires_in <= 0 || !Number.isFinite(new Date(expires).getTime())) throw new Error('LICHESS_TOKEN_INVALID');
+        const client = createLichessClient({ token: issuedToken, userAgent: config.userAgent, fetchImpl, requestTimeoutMs: 8_000 });
         const profile = await readLichessJson(await client.request('/api/account'));
-        if (!profile?.id || !profile?.username) throw new Error('LICHESS_PROFILE_INVALID');
+        if (typeof profile?.id !== 'string' || !profile.id || typeof profile.username !== 'string'
+            || profile.id.toLowerCase() !== profile.username.toLowerCase()) throw new Error('LICHESS_PROFILE_INVALID');
+        const policy = createLichessUnlinkPolicy({ userAgent: config.userAgent, fetchImpl });
+        const probe = await policy.inspectToken(issuedToken);
+        if (!probe || probe.userId !== profile.id.toLowerCase() || probe.scopes !== 'board:play'
+            || (probe.expires != null && !Number.isSafeInteger(probe.expires))) throw new Error('LICHESS_TOKEN_INVALID');
+        const validUntil = Math.min(expires, probe.expires ?? expires);
+        if (validUntil <= Date.now()) throw new Error('LICHESS_TOKEN_INVALID');
         const encrypted = encryptLichessSecret(token.access_token, `token:${transaction.clerk_user_id}:${String(profile.id).toLowerCase()}`, env);
+        // A failed write response can mean a committed write. Only retire
+        // the grant when no write was attempted or a rejection is definitive.
+        writeStarted = true;
         await store.upsertConnection({
             clerk_user_id: transaction.clerk_user_id,
             lichess_user_id: String(profile.id).toLowerCase(), lichess_username: String(profile.username),
             token_ciphertext: encrypted.ciphertext, token_iv: encrypted.iv, token_tag: encrypted.tag,
             token_scopes: config.scopes,
-            token_expires_at: Number.isFinite(token.expires_in) ? new Date(Date.now() + token.expires_in * 1000).toISOString() : null,
+            token_expires_at: new Date(validUntil).toISOString(),
             profile: sanitizeProfile(profile), status: 'connected', disconnected_at: null,
             updated_at: new Date().toISOString()
         }, {
@@ -161,12 +187,13 @@ async function callback(req, res, auth, store, config, env, dependencies) {
             };
             return result(results[code] || 'unlink_retry');
         }
-        if (issuedToken && ['LICHESS_ACCOUNT_ALREADY_LINKED', 'LICHESS_DIFFERENT_ACCOUNT_RESERVED',
-            'LICHESS_STALE_OAUTH_CALLBACK'].includes(code)) {
+        if (issuedToken && (!writeStarted || ['LICHESS_ACCOUNT_ALREADY_LINKED', 'LICHESS_DIFFERENT_ACCOUNT_RESERVED',
+            'LICHESS_STALE_OAUTH_CALLBACK'].includes(code))) {
             await revokeIssuedToken(issuedToken, config, fetchImpl).catch(() => {});
         }
         console.warn('caissa_lichess_oauth_callback_failed', { code });
         if (code === 'LICHESS_ACCOUNT_ALREADY_LINKED') return result('account_already_linked');
+        if (code === 'LICHESS_DIFFERENT_ACCOUNT_RESERVED') return result('different_account_reserved');
         if (code === 'LICHESS_STALE_OAUTH_CALLBACK') return result('connection_expired');
         return result('connect_failed');
     }
@@ -192,8 +219,9 @@ async function disconnect(res, auth, store, config, env, fetchImpl) {
     if (!upstream.ok && upstream.status !== 401) {
         const error = new Error('LICHESS_REVOCATION_FAILED'); error.status = upstream.status; throw error;
     }
-    await store.disconnect(auth.userId, connection.version);
+    const changed = await store.disconnect(auth.userId, connection.version);
     if (operation) await store.releaseBoardMutation(auth.userId, operation).catch(() => {});
+    if (!changed) throw new Error('LICHESS_CONNECTION_CHANGED');
     return res.status(204).end();
 }
 
@@ -299,6 +327,10 @@ async function requireRecentIdentity(req, res, auth, env, dependencies) {
         res.status(403).json({ code: 'REVERIFICATION_REQUIRED', level: 'first_factor', maxAgeMinutes: 5 });
         return false;
     }
+    return requireActiveIdentity(res, auth, env, dependencies);
+}
+
+async function requireActiveIdentity(res, auth, env, dependencies) {
     const verifySession = dependencies.verifyActiveSession || createActiveClerkSessionVerifier({
         env, getClerkSession: dependencies.getClerkSession, createClerkClient: dependencies.createClerkClient,
         log: dependencies.log
@@ -336,7 +368,7 @@ function publicAccount(connection) {
 function mappedError(res, error) {
     const code = safeCode(error);
     const status = code === 'LICHESS_ACCOUNT_ALREADY_LINKED' ? 409
-        : ['LICHESS_UNLINK_IN_PROGRESS', 'LICHESS_UNLINK_STATE_CONFLICT', 'LICHESS_BOARD_OPERATION_PENDING'].includes(code) ? 409
+        : ['LICHESS_CONNECTION_CHANGED', 'LICHESS_UNLINK_IN_PROGRESS', 'LICHESS_UNLINK_STATE_CONFLICT', 'LICHESS_BOARD_OPERATION_PENDING'].includes(code) ? 409
             : code === 'LICHESS_UNLINK_RATE_LIMITED' || code === 'LICHESS_RATE_LIMITED' ? 429
                 : code === 'LICHESS_AUTH_EXPIRED' ? 401 : 503;
     if (error?.retryAfter) res.setHeader('Retry-After', String(error.retryAfter));

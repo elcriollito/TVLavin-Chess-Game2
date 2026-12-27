@@ -81,3 +81,12 @@ body {
   .blog-tool-links { grid-template-columns: 1fr; }
   .blog-grid, .blog-card-featured { grid-template-columns: 1fr; }
 }
+
+.blog-comparison { max-width: 100%; overflow-x: auto; margin: 2rem 0; }
+.blog-comparison table { border-collapse: collapse; width: 100%; min-width: 36rem; font: 1rem/1.5 system-ui, sans-serif; }
+.blog-comparison caption { text-align: left; font-weight: 700; margin-bottom: .8rem; }
+.blog-comparison :is(th, td) { text-align: left; vertical-align: top; padding: .65rem; border: 1px solid var(--blog-border); }
+.blog-comparison th { background: var(--blog-panel); }
+.blog-faq details { border-bottom: 1px solid var(--blog-border); padding: .8rem 0; }
+.blog-faq summary { font-weight: 700; cursor: pointer; }
+.blog-prose p { overflow-wrap: anywhere; }

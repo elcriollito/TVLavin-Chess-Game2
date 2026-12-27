@@ -51,7 +51,13 @@ test('production identity contract contains no competitor names and owns no runt
 test('Simplified Play visual boundary contains no foreign product branding or external visual assets', () => {
     assert.doesNotMatch(playBoundary, /chess\.com|lichess|chess24|chessable/i);
     assert.doesNotMatch(playBoundary, /(?:src|href)\s*=\s*["']https?:\/\//i);
-    assert.doesNotMatch(playBoundary, /\.(?:png|jpe?g|webp|gif|svg)(?:\?|["'])/i);
+    // Only the existing local Caissa portrait and Classic piece ladder are in scope.
+    const portrait = "'/assets/play/caissa-coach-goddess.png'";
+    const piece = "`/img/chesspieces/wikipedia/b${PIECE_FILES[category?.piece] || 'P'}.png`";
+    assert.equal(playBoundary.split(portrait).length - 1, 1);
+    assert.equal(playBoundary.split(piece).length - 1, 2);
+    const remaining = playBoundary.replace(portrait, '').replaceAll(piece, '');
+    assert.doesNotMatch(remaining, /\.(?:png|jpe?g|webp|gif|svg)(?:\?|["'`])/i);
     assert.doesNotMatch(playBoundary, /copied-(?:asset|icon|avatar|wording)-marker/i);
 });
 

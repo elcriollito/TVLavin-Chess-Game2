@@ -196,6 +196,19 @@ test('public release audit enforces all permanent Chess TV contracts', () => {
   assert.deepEqual(files.filter(path => path.endsWith('/eco_codes.json')), ['public/data/eco/eco_codes.json']);
 });
 
+test('Chess TV guard rejects a stale heading, a missing brand or a duplicate heading', () => {
+  const files = trackedPublicFiles();
+  const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const html of [
+    index.replace('Watch Live Chess on FICS</h1>', 'Chess TV</h1>'),
+    index.replace('Choose a live game on CAISSA Chess TV', 'Choose a live game'),
+    index + '<h1 class="spectator-title">Chess TV</h1>'
+  ]) {
+    assert.throws(() => auditChessTVContracts({ files, sources: { 'index.html': html } }),
+      /published FICS heading and visible CAISSA Chess TV identity/);
+  }
+});
+
 test('Chess TV guard rejects a missing board control and a duplicate ECO catalog', () => {
   const files = trackedPublicFiles();
   const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');

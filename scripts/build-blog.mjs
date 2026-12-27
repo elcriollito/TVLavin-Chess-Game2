@@ -45,6 +45,17 @@ function validate() {
     if (!isoDate(article.publishedDate) || article.modifiedDate && !isoDate(article.modifiedDate)) throw new Error(`Invalid date: ${article.slug}`);
     if (!Array.isArray(article.body) || article.body.length < 3) throw new Error(`Article body is too thin: ${article.slug}`);
     if (!article.body.some(section => section.subheading)) throw new Error(`Article needs at least one H3: ${article.slug}`);
+    if (article.faq && (!Array.isArray(article.faq) || !article.faq.length ||
+      article.faq.some(item => !item?.question?.trim() || !item?.answer?.trim()))) {
+      throw new Error('Incomplete FAQ for ' + article.slug);
+    }
+    if (article.comparison) {
+      const { caption, columns, rows } = article.comparison;
+      if (!caption?.trim() || !Array.isArray(columns) || columns.length < 2 || !Array.isArray(rows) ||
+          !rows.length || rows.some(row => !Array.isArray(row) || row.length !== columns.length)) {
+        throw new Error('Invalid comparison table for ' + article.slug);
+      }
+    }
     if (!article.featuredImage.startsWith('/') || !article.relatedCaissaRoute.startsWith('/')) throw new Error(`Routes must be site-relative: ${article.slug}`);
     if (!Number.isInteger(article.featuredImageWidth) || !Number.isInteger(article.featuredImageHeight)) throw new Error(`Image dimensions are required: ${article.slug}`);
   }
@@ -81,6 +92,20 @@ function renderArticle(article, { preview = false } = {}) {
   const canonical = `${origin}/blog/${article.slug}`;
   const related = article.relatedArticleSlugs.map(slug => published.find(candidate => candidate.slug === slug)).filter(Boolean);
   const introduction = (article.introduction || []).map(paragraph => `<p>${renderInline(paragraph)}</p>`).join('');
+  const table = article.comparison;
+  const comparison = table ? `<div class="blog-comparison" role="region" tabindex="0" aria-label="${escape(table.caption)}">
+    <table><caption>${escape(table.caption)}</caption>
+    <thead><tr>${table.columns.map(label => `<th scope="col">${escape(label)}</th>`).join('')}</tr></thead>
+    <tbody>${table.rows.map(([name, ...cells]) => `<tr><th scope="row">${escape(name)}</th>${cells.map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  const faqHtml = article.faq ? `<section class="blog-faq"><h2>${es ? 'Preguntas frecuentes' : 'Frequently asked questions'}</h2>${article.faq.map(({question, answer}) =>
+    `<details><summary>${escape(question)}</summary><p>${escape(answer)}</p></details>`).join('')}</section>` : '';
+  const faqData = article.faq ? {
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: article.faq.map(({question, answer}) => ({
+      '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer }
+    }))
+  } : null;
+  const faqScript = faqData ? `<script type="application/ld+json">${JSON.stringify(faqData).replace(/</g, '\\u003c')}</script>` : '';
   const sections = article.body.map(section => {
     const orderedList = section.orderedList?.length
       ? `<ol>${section.orderedList.map(item => `<li>${renderInline(item)}</li>`).join('')}</ol>`
@@ -115,12 +140,12 @@ function renderArticle(article, { preview = false } = {}) {
   ${es ? '<meta property="og:locale" content="es_US">' : ''}<meta property="og:type" content="article"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${escape(article.title)}"><meta property="og:description" content="${escape(article.description)}"><meta property="og:image" content="${origin}${escape(article.featuredImage)}"><meta property="og:image:alt" content="${escape(article.featuredImageAlt)}">
   <meta property="article:published_time" content="${article.publishedDate}"><meta property="article:modified_time" content="${article.modifiedDate || article.publishedDate}"><meta property="article:section" content="${escape(article.category)}">${article.tags.map(tag => `<meta property="article:tag" content="${escape(tag)}">`).join('')}
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(article.title)}"><meta name="twitter:description" content="${escape(article.description)}"><meta name="twitter:image" content="${origin}${escape(article.featuredImage)}">
-  <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/styles.css?v=2.0.16"><link rel="stylesheet" href="/css/caissa-standalone-sidebar.css?v=1.0.1"><link rel="stylesheet" href="/css/blog.css?v=1.0.0"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script><script type="application/ld+json">${JSON.stringify(breadcrumbs)}</script><script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script></head>
+  <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/styles.css?v=2.0.16"><link rel="stylesheet" href="/css/caissa-standalone-sidebar.css?v=1.0.1"><link rel="stylesheet" href="/css/blog.css?v=${table || article.faq ? '1.1.0' : '1.0.0'}"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script><script type="application/ld+json">${JSON.stringify(breadcrumbs)}</script>${faqScript}<script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script></head>
   <body>${preview ? '<div style="position:sticky;top:0;z-index:1000;padding:.65rem 1rem;background:#8a4b08;color:#fff;text-align:center;font:700 .85rem/1.2 system-ui,sans-serif;letter-spacing:.08em">EDITORIAL DRAFT — NOT PUBLISHED</div>' : ''}<div class="caissa-standalone-layout"><div data-caissa-standalone-sidebar data-active="blog"></div><main class="blog-shell blog-article-shell">
   <nav class="blog-breadcrumbs" aria-label="${es ? 'Ruta de navegación' : 'Breadcrumb'}"><ol><li><a href="/">CAISSA Chess</a></li><li><a href="/blog">Blog</a></li><li aria-current="page">${escape(article.title)}</li></ol></nav>
   <article${article.language ? ` lang="${language}"` : ''}><header class="blog-article-header"><p class="blog-kicker">${escape(article.category)}</p><h1>${escape(article.title)}</h1><p class="blog-deck">${escape(article.excerpt)}</p><div class="blog-byline"><span>${es ? 'Por' : 'By'} ${escape(article.author)}</span><span>${es ? 'Publicado el' : 'Published'} <time datetime="${article.publishedDate}">${displayDate(article.publishedDate, language)}</time></span>${modified}</div><img${featuredImageClass} src="${escape(article.featuredImage)}" alt="${escape(article.featuredImageAlt)}" width="${article.featuredImageWidth}" height="${article.featuredImageHeight}" decoding="async"></header>
-  <div class="blog-prose">${introduction}${sections}${cta}${relatedHtml}</div></article>
+  <div class="blog-prose">${introduction}${comparison}${sections}${faqHtml}${cta}${relatedHtml}</div></article>
   <footer class="blog-footer"><p>&copy; 2026 CAISSA Chess.</p><p><a href="/blog">${es ? 'Volver al blog' : 'Back to the blog'}</a></p></footer></main></div><script src="/js/caissa-i18n.js?v=1.0.0"></script><script src="/js/caissa-primary-navigation.js?v=1.22.0"></script><script src="/js/caissa-standalone-sidebar.js?v=1.1.0"></script></body></html>`;
   const directory = preview
     ? path.join(root, 'docs', 'editorial-previews', article.slug)

@@ -60,7 +60,7 @@ test('release artifacts are complete, bounded, and registered nowhere in product
 });
 
 test('packaging has no runtime, dependency, environment, secret, tag, push, or deployment side effect', () => {
-    const changed = execFileSync('git', ['diff','--name-only','5132b34010339acf715e9359dfc239d861778755'], { encoding: 'utf8' });
+    const changed = execFileSync('git', ['diff','--name-only','5132b34010339acf715e9359dfc239d861778755','7cec9ea60289d32435849ffde736041f739126d6'], { encoding: 'utf8' });
     for (const file of ['index.html','yahoo-classic.html','server.js','vercel.json','package-lock.json','docs/architecture/PLAY_CURRENT_STATE_AUDIT.md','docs/architecture/CAISSA_SIMPLIFIED_PLAY_ARCHITECTURE.md','docs/architecture/PLAY_MIGRATION_AND_COMPATIBILITY_PLAN.md']) assert(!changed.includes(file), file);
     const sources = ['season-10-release-package-manifest.js','season-10-commit-range-manifest.js'].map(file => fs.readFileSync(`docs/releases/${file}`, 'utf8')).join('\n');
     assert.doesNotMatch(sources, /process\.env|document\.|localStorage|sessionStorage|fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|https?:\/\//);

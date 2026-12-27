@@ -21,7 +21,7 @@ if (oauthReturn || oauthResult) {
     history.replaceState(null, '', pageUrl);
 }
 const model = {
-    userId: undefined, account: null, association: null, generation: 0, tab: 'new', selected: null, game: null, review: null,
+    userId: undefined, sessionId: null, account: null, association: null, generation: 0, tab: 'new', selected: null, game: null, review: null,
     games: [], challenges: [], history: [], eventsReady: false, streamReady: false,
     searching: false, busy: false, gameBusy: false, pending: null, storageReady: true, activityReconciled: false,
     revision: 0, ongoingRequest: null, matchCandidate: null, seekingMatch: false,
@@ -36,6 +36,7 @@ let renderedGameId = null;
 let renderedMoves = '';
 let unlinkFlow;
 let unlinkAccessToken = null;
+let unlinkCheck = null;
 let unlinkIdempotencyKey = null;
 let unlinkStep = null;
 let unlinkEnabled = false;
@@ -61,6 +62,7 @@ function showError(error) {
     const errors = {
         AUTH_REQUIRED: 'Sign in to CAISSA to continue.',
         LICHESS_AUTH_EXPIRED: 'Lichess authorization expired. Disconnect and connect again.',
+        LICHESS_CONNECTION_CHANGED: 'Your connection changed. Reload to check the current Lichess account.',
         LICHESS_NOT_CONNECTED: 'Connect a Lichess account to continue.',
         LICHESS_RATE_LIMITED: 'Lichess is limiting requests. Wait a minute before retrying.',
         RATE_LIMITED: 'Too many requests. Wait a minute before retrying.',
@@ -142,18 +144,24 @@ function renderAccount() {
     const connected = Boolean(model.account);
     const associated = Boolean(model.association);
     $('connection-state').textContent = connected ? 'Connected'
+        : model.association?.expired ? 'Authorization expired · account link reserved'
         : model.association?.unlinkPending ? 'Unlink pending'
             : associated ? 'Disconnected · account link reserved' : 'Lichess disconnected';
     $('sign-in').hidden = Boolean(model.userId);
-    $('connect').hidden = !model.userId || connected || model.association?.unlinkPending;
+    $('connect').hidden = !model.userId || connected || model.association?.unlinkPending || model.association?.expired;
     $('profile').hidden = !associated;
-    $('disconnect').hidden = !connected;
+    // The database still reserves a connected row until Disconnect confirms
+    // revocation. Only then can a fresh OAuth request replace its version.
+    $('disconnect').hidden = !connected && !model.association?.expired;
     $('unlink-account').hidden = !associated || !unlinkEnabled;
     $('match-form').hidden = !connected;
     if (associated) {
         $('profile').textContent = `@${model.association.username} ↗`;
         $('profile').href = `https://lichess.org/@/${encodeURIComponent(model.association.username)}`;
-    } else $('profile').removeAttribute('href');
+    } else {
+        $('profile').textContent = '';
+        $('profile').removeAttribute('href');
+    }
     renderControls();
     renderGames();
     renderHistory();
@@ -685,7 +693,13 @@ function analyzeGame(game) {
 }
 
 async function certifyUnlinkToken(token) {
+    const flow = unlinkFlow;
+    const generation = model.generation;
+    unlinkCheck?.abort();
+    unlinkCheck = new AbortController();
+    const { signal } = unlinkCheck;
     const response = await fetch('/api/lichess/connect?action=verify-unlink', {
+        signal,
         method: 'POST', credentials: 'same-origin',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: '{}'
@@ -696,6 +710,8 @@ async function certifyUnlinkToken(token) {
         error.code = payload.code || 'REVERIFICATION_NOT_CONFIRMED';
         throw error;
     }
+    signal.throwIfAborted();
+    if (!flow || flow !== unlinkFlow || generation !== model.generation) throw new DOMException('Session changed', 'AbortError');
     unlinkAccessToken = token;
     return payload;
 }
@@ -808,8 +824,11 @@ async function completeUnlink() {
 }
 
 function cancelUnlinkDialog() {
+    unlinkCheck?.abort();
+    unlinkCheck = null;
     unlinkFlow?.cancel();
     unlinkFlow = null;
+    unlinkIdempotencyKey = null;
     unlinkAccessToken = null;
     unlinkStep = null;
     $('unlink-verification-value').value = '';
@@ -819,11 +838,18 @@ function cancelUnlinkDialog() {
 async function syncAuth(force = false) {
     const auth = window.CAISSA_AUTH;
     const userId = auth?.isSignedIn ? auth.userId : null;
-    if (!force && userId === model.userId) return;
+    const sessionId = auth?.clerk?.session?.id || null;
+    const changed = userId !== model.userId || sessionId !== model.sessionId;
+    if (!force && !changed) return;
+    if (changed && model.userId !== undefined) {
+        model.resumeId = null;
+        message();
+    }
     model.userId = userId;
+    model.sessionId = sessionId;
     const generation = ++model.generation;
     provider.stop();
-    if ($('unlink-dialog')?.open) cancelUnlinkDialog();
+    if ($('unlink-dialog')?.open || unlinkFlow) cancelUnlinkDialog();
     clearPending();
     model.finished.clear();
     if ($('promotion').open) $('promotion').close();
@@ -856,8 +882,10 @@ async function syncAuth(force = false) {
         const status = await provider.status();
         if (generation !== model.generation) return;
         model.association = (status.connected || status.associated)
-            ? { ...status.account, version: status.version, unlinkPending: status.unlinkPending === true } : null;
+            ? { ...status.account, version: status.version, unlinkPending: status.unlinkPending === true,
+                expired: status.expired === true } : null;
         model.account = status.connected ? status.account : null;
+        if (status.expired) message('Lichess authorization expired. Disconnect, then reconnect the reserved Lichess account.');
         if (model.account) {
             void refreshOngoing();
             void provider.startEvents();
@@ -887,7 +915,8 @@ function showOAuthResult(result) {
         invalid_code: 'Lichess returned an invalid authorization code. Start a new connection.',
         session_required: 'Sign in to CAISSA with the same account, then start a new Lichess connection.',
         oauth_error: 'Lichess could not authorize the connection.',
-        account_already_linked: 'This Lichess account is already linked to another CAISSA account. Sign in to your original CAISSA account and use Unlink Account before connecting it here.',
+        account_already_linked: 'This Lichess account is already linked to another CAISSA account. Sign in to your original CAISSA account to continue.',
+        different_account_reserved: 'Reconnect the Lichess account already reserved for this CAISSA profile.',
         connection_expired: 'This Lichess connection request expired. Start a new connection.',
         unlinked: 'Lichess account unlinked successfully.',
         unlink_active_game: 'Finish active games on Lichess before unlinking.',

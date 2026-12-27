@@ -45,6 +45,26 @@
         }
       }
     },
+    "comparison": {
+      "type": "object", "additionalProperties": false,
+      "required": ["caption", "columns", "rows"],
+      "properties": {
+        "caption": {"type": "string", "minLength": 1},
+        "columns": {"type": "array", "minItems": 2, "items": {"type": "string"}},
+        "rows": {"type": "array", "minItems": 1, "items": {"type": "array", "minItems": 2, "items": {"type": "string"}}}
+      }
+    },
+    "faq": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["question", "answer"],
+        "properties": {
+          "question": {"type": "string", "minLength": 1},
+          "answer": {"type": "string", "minLength": 1}
+        }
+      }
+    },
     "relatedArticleSlugs": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
     "relatedCaissaRoute": {"type": "string", "pattern": "^/"},
     "ctaHeading": {"type": "string", "minLength": 4},

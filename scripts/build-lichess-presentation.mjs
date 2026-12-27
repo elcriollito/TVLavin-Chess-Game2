@@ -35,7 +35,33 @@ const home = enableTemplates(read('home.html')).replace(
 if (!home.includes('data-tool-id="lichess"')) throw new Error('Missing Home All tools server-rendering slot');
 
 const headers = JSON.parse(read('vercel.json')).headers.find(rule => rule.source === '/(.*)').headers;
+// Generate both public text views from the standard Home, never from account or gated content.
+const standard = read('home.html');
+const faq = [...standard.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gu)]
+    .map(match => JSON.parse(match[1])).find(item => item['@type'] === 'FAQPage');
+const origin = 'https://www.caissa-chess.org';
+const guide = [
+    '# CAISSA Chess', '',
+    '> ' + standard.match(/<meta name="description" content="([^"]+)"/u)[1], '',
+    '## Play and practice', '',
+    '- [Play chess](/play): Choose a game, bot or coach.',
+    '- [Puzzles](/puzzles): Practice tactics and checkmates.',
+    '- [Chess TV](/spectator-tv): Follow live chess games move by move.', '',
+    '## Review and study', '',
+    '- [Analyze](/analyze): Review PGN games and FEN positions with Stockfish.',
+    '- [Scanner](/scanner): Turn a chessboard screenshot into an editable position.',
+    '- [Opening Database](/opening-database): Explore opening moves and variations.',
+    '- [Endgame tablebase](/endgame-tablebase): Check win, draw or loss with Syzygy.',
+    '- [Polyglot Creator](/tools/polyglot): Build a BIN opening book from PGN games.',
+    '- [Polyglot Reader](/tools/polyglot-reader): Inspect and validate a BIN opening book.', '',
+    '## Support', '',
+    '- [About CAISSA](/about): Project information and contact.',
+    '- [Help](/help): Guidance on using CAISSA tools.', ''
+].join('\n').replaceAll('](/', '](' + origin + '/');
 const sources = {
+    homeGuide: guide + '\n## Optional\n\n- [Home and FAQ](' + origin + '/index.md): Read the homepage in Markdown.\n- [Full tool guide](' + origin + '/llms-full.txt): Read the homepage and eight page guides.\n',
+    homeMarkdown: guide + '\n## Frequently asked questions\n\n'
+        + faq.mainEntity.map(q => '### ' + q.name + '\n\n' + q.acceptedAnswer.text).join('\n\n') + '\n',
     shippingHeaders: Object.fromEntries(headers.map(({ key, value }) => [key, value])),
     lichessDocument: read('lichess.html'),
     enabledHomeDocument: home,

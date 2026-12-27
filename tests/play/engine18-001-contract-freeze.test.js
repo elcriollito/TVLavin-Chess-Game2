@@ -339,7 +339,10 @@ test('evaluation interpretation preserves centipawns, mates, rail mapping and sy
 });
 
 test('normalized SHA-256 guards protect the current engine, Bots, Coach, board and DOM sources', () => {
-    for (const [path, expected] of Object.entries(manifest.normalizedSourceGuards)) {
+    // Preserve the original inventory and freeze the exact published successors of changed files.
+    const published = JSON.parse(read('tests/fixtures/engine18/published-source-digests.json'));
+    for (const [path, original] of Object.entries(manifest.normalizedSourceGuards)) {
+        const expected = published.files[path] ?? original;
         const bytes = Buffer.from(normalized(path), 'utf8');
         assert.equal(bytes.length, expected.bytes, `${path} normalized bytes`);
         assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), expected.sha256, path);

@@ -29,6 +29,38 @@
   <script src="/js/caissa-primary-navigation.js?v=1.22.0" defer></script>
   <script src="/js/caissa-standalone-sidebar.js?v=1.2.0" defer></script>
   <script type="module" src="/js/puzzles/page.js?v=0.4.1"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "CAISSA Chess Puzzles",
+      "url": "https://www.caissa-chess.org/puzzles",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Web browser",
+      "description": "Train chess tactics by theme and difficulty with curated CAISSA puzzles, immediate move feedback, session results, and optional account progress."
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "CAISSA Chess",
+          "item": "https://www.caissa-chess.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "CAISSA Chess Puzzles",
+          "item": "https://www.caissa-chess.org/puzzles"
+        }
+      ]
+    }
+  ]
+}
+  </script>
 </head>
 <body class="puzzles-page">
   <a class="skip-link" href="#puzzle-board">Skip to puzzle</a>
@@ -75,7 +107,15 @@
             <div class="puzzles-panel-foot"><button type="button" id="next-puzzle" class="puzzles-next">Next puzzle <span aria-hidden="true">→</span></button><a id="source-game" target="_blank" rel="noopener noreferrer" hidden>View source game ↗</a></div>
           </div>
         </section>
-        <p class="puzzles-attribution">Puzzles from the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener noreferrer">Lichess Open Database</a> (CC0). Puzzle ratings come from Lichess. Signed-in training progress is saved to your CAISSA account when the service is available.</p>
+        <div class="puzzles-attribution"><details class="practice-guide">
+          <summary>How do I train chess tactics with puzzles?</summary>
+          <p>Choose a theme and a difficulty you can solve without guessing. First identify the side to move. Look at both kings, then locate loose pieces and open lines. Imagine the last move in reverse. Which square was left undefended? Which rook or bishop suddenly has a clear path?</p>
+          <p>Start with checks, captures and threats. For a knight fork, picture a white knight on d5, a black king on g8 and a black queen on a8. A jump to c7 would attack a8 but would miss the king. A jump to e7 would check the king but miss the queen. Move the queen to c8 in your mental diagram. Now Ne7+ attacks both targets. Check whether another piece could take the knight before relying on that fork.</p>
+          <p>For a pin, trace a straight line from the opposing king through a defender to your bishop, rook or queen. Ask whether that defender can legally leave the line. A piece pinned to a queen can still move if it creates a stronger threat. Test the best reply for the other side before entering your solution.</p>
+          <p>If you need a hint, pause after receiving it. Calculate the remaining moves before touching the board. After a missed puzzle, explain the defensive resource in one sentence. Record whether you overlooked a check, a capture or a quiet escape square.</p>
+          <p>For a ten-minute session, spend the first half on one theme and the rest on mixed positions. Repeat a missed position the next day without looking at the solution. Recognizing a tactic without a theme label is the skill you want to carry into a game.</p>
+        </details>
+        <p>Puzzles from the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener noreferrer">Lichess Open Database</a> (CC0). Puzzle ratings come from Lichess. Signed-in training progress is saved to your CAISSA account when the service is available.</p></div>
       </main>
     </div>
   </div>
