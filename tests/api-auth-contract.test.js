@@ -342,7 +342,7 @@ test('wallet valid mocked identity preserves successful database behavior', asyn
 
 test('library valid mocked identity reaches ownership-scoped database paths', async () => {
   const userResult = { data: { id: '00000000-0000-4000-8000-000000000001' }, error: null };
-  const list = { gte() { return this; }, order() { return this; }, limit: async () => ({ data: [], error: null }) };
+  const list = { gte() { return this; }, order() { return this; }, limit: async () => ({ data: [], count: 0, error: null }) };
   const db = {
     from(name) {
       if (name === 'users') return { select: () => ({ eq: () => ({ single: async () => userResult }) }) };

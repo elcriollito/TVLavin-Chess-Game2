@@ -212,34 +212,48 @@ const CaissaSync = {
 
     async _pullRemoteChanges(token, session, advanceCursor) {
         session.check();
-        const since = session.cursor > 0 ? '?since=' + new Date(session.cursor).toISOString() : '';
-        const response = await fetch(this.API_BASE + '/pull' + since, {
+        // synced_at is assigned before commit. A delayed commit can predate
+        // the last read. Replay the bounded set until a DB revision exists.
+        // lastSyncTime is display-only and must never exclude remote rows.
+        const response = await fetch(this.API_BASE + '/pull', {
             method: 'GET', signal: session.signal, headers: { Authorization: 'Bearer ' + token }
         });
         if (!response.ok) throw new Error('Pull failed');
-        const { positions, serverTime } = await response.json();
+        const { positions, collections, serverTime, complete } = await response.json();
         session.check();
         const cursor = Date.parse(serverTime);
-        if (!Array.isArray(positions) || positions.length >= 500 || !Number.isFinite(cursor)) {
+        if (complete !== true || !Array.isArray(positions) || positions.length > 500 ||
+            !Array.isArray(collections) || collections.length > 200 || !Number.isFinite(cursor)) {
             throw new Error('Incomplete library response');
         }
-        const { POSITIONS, SYNC_METADATA } = session.db.STORES;
+        const { POSITIONS, DELETIONS, SYNC_METADATA } = session.db.STORES;
         let count = 0;
-        await this._write(session, [POSITIONS, SYNC_METADATA], tx => {
+        await this._write(session, [POSITIONS, DELETIONS, SYNC_METADATA], tx => {
             const store = tx.objectStore(POSITIONS);
+            // Queue this read before the position lookups in the same transaction.
+            // A deletion made while fetch was pending must not be resurrected.
+            const deleted = new Set();
+            const pending = tx.objectStore(DELETIONS).index('syncStatus').getAll('pending');
+            pending.onsuccess = () => {
+                for (const item of pending.result) {
+                    if (item.itemType === 'position') deleted.add(String(item.itemId));
+                }
+            };
             for (const row of positions) {
                 const request = store.get(row.local_id);
                 request.onsuccess = () => {
                     session.check();
+                    if (deleted.has(String(row.local_id))) return;
                     const local = request.result;
+                    const modified = row.synced_at ?? row.last_modified;
                     if (local && (local.syncStatus === 'pending' ||
-                        !(new Date(row.last_modified) > new Date(local.lastModified || 0)))) return;
+                        !(new Date(modified) > new Date(local.lastModified || 0)))) return;
                     store.put({
                         id: row.local_id, fen: row.fen, fenHash: row.fen_hash, title: row.title,
                         notes: row.notes, tags: row.tags || [], isFavorite: row.is_favorite || false,
                         collectionId: row.collection_id, engineReport: row.engine_report,
                         annotations: row.annotations, dateAdded: row.date_added,
-                        lastModified: row.last_modified, syncStatus: 'synced'
+                        lastModified: modified, syncStatus: 'synced'
                     });
                     count++;
                 };

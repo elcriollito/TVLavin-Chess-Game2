@@ -69,3 +69,64 @@ test('storage quota and partial writes return generic errors without confirming 
         assert.doesNotMatch(JSON.stringify(res.body), /sensitive|owner/);
     }
 });
+
+// Each limit() represents a separate read. A write can commit between them.
+function libraryReads(read) {
+    return { from(table) {
+        let since, options;
+        return {
+            select(_columns, settings) { options = settings; return this; },
+            eq() { return this; }, single() { return { data: { id: 'owner' } }; },
+            gte(_key, value) { since = value; return this; }, order() { return this; },
+            limit(max) { return read(table, since, max, options); }
+        };
+    } };
+}
+
+test('library watermark precedes both reads and replays a concurrent position inclusively', async t => {
+    const start = Date.parse('2026-01-01T00:00:00Z');
+    t.mock.timers.enable({ apis: ['Date'], now: start });
+    const rows = [];
+    const db = libraryReads((table, since) => {
+        const data = table === 'library_positions' ? rows.filter(p => Date.parse(p.synced_at) >= Date.parse(since)) : [];
+        if (table === 'library_positions' && !rows.length) {
+            rows.push({ local_id: 'concurrent', synced_at: new Date().toISOString() });
+            t.mock.timers.tick(500);
+        }
+        return { data, count: data.length };
+    });
+    const pull = async since => {
+        const res = response();
+        await pullHandler({ method: 'GET', headers: {}, query: { since } }, res, { verifyAuth, getSupabase: () => db });
+        assert.equal(res.statusCode, 200);
+        return res.body;
+    };
+    const first = await pull('0');
+    assert.deepEqual(first.positions, []);
+    assert.equal(Date.parse(first.serverTime), start);
+    assert.deepEqual((await pull(first.serverTime)).positions, rows);
+});
+
+test('library refuses truncated or unconfirmed lists without returning rows or a watermark', async () => {
+    for (const target of ['library_positions', 'library_collections']) {
+        for (const issue of ['overflow', 'upstream-cap', 'unknown-count', 'complete']) {
+            const db = libraryReads((table, _since, max, options) => {
+                if (table !== target) return { data: [], count: 0 };
+                const length = issue === 'overflow' || issue === 'complete' ? max : 1;
+                const count = issue === 'unknown-count' ? null : length + Number(issue !== 'complete');
+                return { data: Array(length).fill({ local_id: 'fixture' }), count: options?.count === 'exact' ? count : null };
+            });
+            const res = response();
+            await pullHandler({ method: 'GET', headers: {} }, res, { verifyAuth, getSupabase: () => db });
+            if (issue === 'complete') {
+                assert.equal(res.statusCode, 200);
+                assert.equal(res.body.complete, true);
+            } else {
+                assert.ok([409, 503].includes(res.statusCode));
+                assert.equal(res.body.positions, undefined);
+                assert.equal(res.body.collections, undefined);
+                assert.equal(res.body.serverTime, undefined);
+            }
+        }
+    }
+});

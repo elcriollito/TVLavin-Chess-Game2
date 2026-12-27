@@ -3,7 +3,7 @@
  *
  * Returns positions and collections modified after a given timestamp.
  * Query: ?since=ISO_TIMESTAMP (or 0 for full pull)
- * Returns: { positions, collections, serverTime }
+ * Returns: { positions, collections, serverTime, complete }
  */
 
 import { verifyAuth, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
@@ -46,11 +46,14 @@ export default async function handler(req, res, dependencies = {}) {
         }
 
         const userId = user.id;
+        // Capture before either query. The inclusive legacy filter replays
+        // intervening writes. This wall clock is not a DB commit sequence.
+        const serverTime = new Date().toISOString();
 
         // Fetch positions modified after 'since'
-        const { data: positions, error: posErr } = await supabase
+        const { data: positions, count: positionCount, error: posErr } = await supabase
             .from('library_positions')
-            .select('*')
+            .select('*', { count: 'exact' })
             .eq('user_id', userId)
             .gte('synced_at', since)
             .order('synced_at', { ascending: true })
@@ -61,9 +64,9 @@ export default async function handler(req, res, dependencies = {}) {
         }
 
         // Fetch collections modified after 'since'
-        const { data: collections, error: colErr } = await supabase
+        const { data: collections, count: collectionCount, error: colErr } = await supabase
             .from('library_collections')
-            .select('*')
+            .select('*', { count: 'exact' })
             .eq('user_id', userId)
             .gte('synced_at', since)
             .order('synced_at', { ascending: true })
@@ -74,14 +77,18 @@ export default async function handler(req, res, dependencies = {}) {
         }
 
         if (posErr || colErr) return res.status(503).json({ error: 'Library data unavailable' });
+        // An upstream page cap can also truncate below our own limits.
+        if (!Array.isArray(positions) || !Array.isArray(collections) ||
+            positions.length !== positionCount || collections.length !== collectionCount ||
+            positions.length > 500 || collections.length > 200) {
+            return res.status(409).json({ error: 'Library sync incomplete' });
+        }
         logAction('library_pull', {
-            detail: { positions: (positions || []).length, collections: (collections || []).length }
+            detail: { positions: positions.length, collections: collections.length }
         });
 
         return res.status(200).json({
-            positions: positions || [],
-            collections: collections || [],
-            serverTime: new Date().toISOString()
+            positions, collections, serverTime, complete: true
         });
 
     } catch (err) {

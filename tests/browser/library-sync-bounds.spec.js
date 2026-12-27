@@ -16,7 +16,7 @@ test('bounded batches use real IndexedDB and leave failed or edited items pendin
         })));
         const requests = [];
         window.fetch = async (url, request) => {
-            if (url.includes('/pull')) return Response.json({ positions: [], serverTime: '2026-01-01T00:00:00Z' });
+            if (url.includes('/pull')) return Response.json({ complete: true, collections: [], positions: [], serverTime: '2026-01-01T00:00:00Z' });
             const { positions = [], deletions = [] } = JSON.parse(request.body);
             const items = positions.length ? positions : deletions;
             requests.push([items.length, items[0].localId]);
@@ -59,7 +59,7 @@ test('UTF-8 batch budget holds and oversized entries cannot starve other pushes 
             if (request.headers.Authorization !== 'Bearer fixture-a') throw new Error('Token not awaited');
             if (url.includes('/pull')) {
                 pulled = true;
-                return Response.json({ serverTime: '2026-01-01T00:00:00Z', positions: [{ local_id: 1, fen: 'stale', last_modified: '2026-01-01' }] });
+                return Response.json({ complete: true, collections: [], serverTime: '2026-01-01T00:00:00Z', positions: [{ local_id: 1, fen: 'stale', last_modified: '2026-01-01' }] });
             }
             const { positions } = JSON.parse(request.body);
             requests.push([new TextEncoder().encode(request.body).length, positions.length]);
