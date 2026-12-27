@@ -1,7 +1,21 @@
 #!/usr/bin/env node
+import { serverConfigured, getSupabase } from '../api/_lib/supabase.js';
 import fs from 'node:fs';
 import { PLAY_BETA, hashSecret, randomSecret } from '../api/_lib/play-beta-policy.js';
-import { createPlayBetaStore } from '../api/_lib/play-beta-store.js';
+import { playBetaResult } from '../api/_lib/play-beta-store.js';
+
+function createPlayBetaAdminStore(client = getSupabase()) {
+    return Object.freeze({
+        adminCreateInvite: async input => playBetaResult(client.rpc('admin_create_play_beta_invite', input)),
+        adminRevokeInvite: async hash => playBetaResult(client.rpc('admin_revoke_play_beta_invite', { p_invite_hash: hash })),
+        adminRevokeInviteSessions: async hash => playBetaResult(client.rpc('admin_revoke_play_beta_invite_sessions', { p_invite_hash: hash })),
+        adminRevokeSession: async id => playBetaResult(client.rpc('admin_revoke_play_beta_session', { p_session_id: id })),
+        adminRevokeAllSessions: async () => playBetaResult(client.rpc('admin_revoke_all_play_beta_sessions')),
+        adminPurgeFeedback: async now => playBetaResult(client.rpc('admin_purge_play_beta_feedback', { p_now: now })),
+        adminSetProgram: async enabled => playBetaResult(client.rpc('admin_set_play_beta_program', { p_enabled: enabled })),
+        adminStatus: async () => playBetaResult(client.rpc('admin_get_play_beta_status'))
+    });
+}
 
 const [command, ...args] = process.argv.slice(2);
 const option = name => { const at = args.indexOf(`--${name}`); return at >= 0 ? args[at + 1] : null; };
@@ -16,13 +30,13 @@ const requireConfirmation = () => {
         throw new Error(`Refusing destructive command ${command}. Re-run with --confirm after verifying the target.`);
 };
 const requireConfig = () => {
-    if (!(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) || !process.env.SUPABASE_SERVICE_ROLE_KEY)
-        throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in this process only.');
+    if (!serverConfigured())
+        throw new Error('Provide the approved server URL and admin credentials for this process only.');
 };
 const output = value => process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
 
 async function main() {
-    requireConfig(); requireConfirmation(); const store = createPlayBetaStore();
+    requireConfig(); requireConfirmation(); const store = createPlayBetaAdminStore();
     if (command === 'create') {
         const token = randomSecret(); const cohort = option('cohort') || 'initial-five';
         const expiresAt = new Date(Date.now() + PLAY_BETA.inviteTtlMs).toISOString();

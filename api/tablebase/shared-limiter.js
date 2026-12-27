@@ -1,4 +1,4 @@
-import { getSupabase } from '../_lib/supabase.js';
+import { getSupabase, serverConfigured } from '../_lib/supabase.js';
 
 const MAX_RETRY_SECONDS = 86_400;
 
@@ -7,7 +7,7 @@ export class TablebaseLimiterUnavailable extends Error {
 }
 
 export function sharedLimiterConfigured(env = process.env) {
-    return Boolean((env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL) && env.SUPABASE_SERVICE_ROLE_KEY);
+    return serverConfigured(env);
 }
 
 export function createSharedTablebaseLimiter(db = getSupabase()) {

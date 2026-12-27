@@ -20,7 +20,10 @@ function environment(overrides = {}) {
         CAISSA_IDENTITY_OWNERSHIP_MODE: 'enforced',
         CAISSA_CLERK_AUTHORITY: 'legacy_development',
         SUPABASE_URL: 'https://aqizagaskicotorfpwfn.supabase.co',
-        SUPABASE_SERVICE_ROLE_KEY: 'service_role_fixture',
+        SUPABASE_SERVICE_ROLE_KEY: [
+            Buffer.from('{"alg":"HS256"}').toString('base64url'),
+            Buffer.from('{"role":"service_role"}').toString('base64url'), 'service_role_fixture'
+        ].join('.'),
         CLERK_SECRET_KEY: 'sk_test_fixture',
         ...overrides
     };

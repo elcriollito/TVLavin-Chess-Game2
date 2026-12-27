@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { createClerkClient } from '@clerk/backend';
 import { verifyAuth, respondAuthFailure, setCorsHeaders, isolatedAccountOrigin } from './auth.js';
-import { getSupabase } from './supabase.js';
+import { getSupabase, serverConfigured } from './supabase.js';
 import { streamAccountExport } from './account-export-stream.js';
 import {
     isIdentityOwnershipEnforced,
@@ -112,6 +112,43 @@ export function createActiveClerkSessionVerifier(dependencies = {}) {
     };
 }
 
+function hmac(secret, message) {
+    return crypto.createHmac('sha256', secret).update(message, 'utf8').digest('hex');
+}
+
+function dedicated(value) {
+    return typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/u.test(value)
+        && Buffer.from(value, 'base64url').toString('base64url') === value;
+}
+
+function accountSecrets(env, mode) {
+    const current = env.CAISSA_ACCOUNT_QUOTA_KEY;
+    const priorSlot = env.CAISSA_ACCOUNT_QUOTA_PREVIOUS_KEY;
+    const confirmation = env.CAISSA_ACCOUNT_CONFIRMATION_KEY;
+    const legacy = env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!serverConfigured(env)) return null;
+    const previous = priorSlot === 'legacy' ? legacy : priorSlot;
+    const validLegacy = () => Boolean(legacy && legacy === legacy.trim()
+        && serverConfigured({ ...env, SUPABASE_SECRET_KEY: undefined }));
+    if (priorSlot === 'legacy' && !validLegacy()) return null;
+    const compatible = (env.CAISSA_SUPABASE_KEY_MODE ?? 'compatible') === 'compatible';
+    if (current === undefined && previous === undefined && confirmation === undefined && compatible) {
+        // Preserve the original v1 inputs only until enrollment. Clerk was used
+        // by the pinned isolated fixture, never as a replacement on key removal.
+        const key = mode === 'isolated_preview' ? env.CLERK_SECRET_KEY : validLegacy() && legacy;
+        return key ? { current: key, confirmation: key, version: 1 } : null;
+    }
+    const reserved = [legacy, env.SUPABASE_SECRET_KEY, env.CLERK_SECRET_KEY];
+    if (!dedicated(current) || !dedicated(confirmation) || current === confirmation
+        || reserved.includes(current) || reserved.includes(confirmation)) return null;
+    if (previous !== undefined) {
+        const firstBridge = compatible && previous === legacy && validLegacy();
+        if ((!firstBridge && (!dedicated(previous) || reserved.includes(previous)))
+            || previous === current || previous === confirmation) return null;
+    }
+    return { current, previous, confirmation, version: 2 };
+}
+
 export function createAccountControlHandlers(dependencies = {}) {
     const authenticate = dependencies.verifyAuth || verifyAuth;
     const getDb = dependencies.getSupabase || getSupabase;
@@ -154,23 +191,14 @@ export function createAccountControlHandlers(dependencies = {}) {
             res.status(403).json({ code: 'IDENTITY_AUTHORITY_REJECTED', error: 'This identity authority is not permitted.' });
             return null;
         }
-        const db = getDb();
-        const rateSecret = String(env.SUPABASE_SERVICE_ROLE_KEY || env.CLERK_SECRET_KEY || '');
-        if (!rateSecret) {
+        const keys = accountSecrets(env, environment.mode);
+        if (!keys) {
             res.status(503).json({ code: 'ACCOUNT_CONTROL_UNAVAILABLE', error: 'Account controls are not enabled.' });
             return null;
         }
-        const [sessionMaxAttempts, sessionWindowSeconds] = RATE_LIMITS.sessionLookup;
-        const sessionScopeHash = crypto.createHmac('sha256', rateSecret)
-            .update(`account-control-session:${auth.userId}:${auth.sessionId || 'missing'}`, 'utf8')
-            .digest('hex');
-        const sessionAllowed = await consumeRateLimit({
-            db,
-            scopeHash: sessionScopeHash,
-            bucket: SESSION_LOOKUP_BUCKET,
-            maxAttempts: sessionMaxAttempts,
-            windowSeconds: sessionWindowSeconds
-        });
+        const db = getDb();
+        const sessionAllowed = await consumeRateLimit(db, keys,
+            `account-control-session:${auth.userId}:${auth.sessionId || 'missing'}`, SESSION_LOOKUP_BUCKET);
         if (sessionAllowed !== true) {
             res.status(429).json({ code: 'RATE_LIMITED', error: 'Too many requests. Try again later.' });
             return null;
@@ -189,10 +217,7 @@ export function createAccountControlHandlers(dependencies = {}) {
             });
             return null;
         }
-        const [maxAttempts, windowSeconds] = RATE_LIMITS[rateLimit] || RATE_LIMITS.summary;
-        const scopeHash = crypto.createHmac('sha256', rateSecret)
-            .update(`account-control:${auth.userId}`, 'utf8').digest('hex');
-        const allowed = await consumeRateLimit({ db, scopeHash, bucket: rateLimit, maxAttempts, windowSeconds });
+        const allowed = await consumeRateLimit(db, keys, `account-control:${auth.userId}`, rateLimit);
         if (allowed !== true) {
             res.status(429).json({ code: 'RATE_LIMITED', error: 'Too many requests. Try again later.' });
             return null;
@@ -202,19 +227,42 @@ export function createAccountControlHandlers(dependencies = {}) {
             respondIdentityOwnershipFailure(res, ownership);
             return null;
         }
-        return { auth, db, ownership, environment };
+        return { auth, db, ownership, environment, confirmationKey: keys.confirmation };
     }
 
-    async function consumeRateLimit({ db, scopeHash, bucket, maxAttempts, windowSeconds }) {
+    async function consumeRateLimit(db, keys, subject, bucket) {
+        const [maxAttempts, windowSeconds] = RATE_LIMITS[bucket === SESSION_LOOKUP_BUCKET ? 'sessionLookup' : bucket];
+        const scopeHash = hmac(keys.current, subject);
         if (dependencies.consumeAccountRateLimit) {
             return dependencies.consumeAccountRateLimit({ db, scopeHash, bucket, maxAttempts, windowSeconds });
         }
-        return rpc(db, 'consume_caissa_account_control_rate_limit', {
+        const args = {
             p_scope_hash: scopeHash,
             p_bucket: bucket,
             p_max_attempts: maxAttempts,
             p_window_seconds: windowSeconds
-        });
+        };
+        if (keys.version === 1) return rpc(db, 'consume_caissa_account_control_rate_limit', args);
+
+        const name = 'consume_caissa_account_control_rate_limit_v2';
+        const tag = secret => hmac(secret, 'caissa-account-quota-key:v2');
+        const admission = {
+            ...args,
+            p_current_tag: tag(keys.current),
+            p_previous_tag: keys.previous ? tag(keys.previous) : null,
+            p_previous_hash: keys.previous ? hmac(keys.previous, subject) : null,
+            // Never trust a browser idempotency key as an admission receipt.
+            p_request_id: crypto.randomUUID()
+        };
+        let response;
+        try {
+            response = await db.rpc(name, admission);
+        } catch {
+            return rpc(db, name, admission);
+        }
+        if (response.status === 0) return rpc(db, name, admission);
+        if (response.error) throw response.error;
+        return response.data;
     }
 
     return Object.freeze({
@@ -387,7 +435,7 @@ export function createAccountControlHandlers(dependencies = {}) {
         }
         const idempotencyKey = String(req.headers['idempotency-key']);
         const confirmationToken = deterministicConfirmationToken({
-            secret: String(env.SUPABASE_SERVICE_ROLE_KEY || env.CLERK_SECRET_KEY),
+            secret: ctx.confirmationKey,
             subject: ctx.auth.userId,
             kind,
             idempotencyKey

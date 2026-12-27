@@ -1,3 +1,4 @@
+import { serverConfigured } from './_lib/supabase.js';
 import { ownerHandoffOrigins } from './_lib/identity-owner-handoff.js';
 import { isIdentityMigrationEnforced } from './_lib/identity-resolution.js';
 import { isPublicRegistrationOpen } from './_lib/public-registration.js';
@@ -28,20 +29,11 @@ export default function handler(req, res) {
         return res.status(503).json({ error: 'AUTH_ORIGIN_INCOMPATIBLE' });
     }
 
-    const supabaseUrl =
-        process.env.SUPABASE_URL ||
-        process.env.NEXT_PUBLIC_SUPABASE_URL ||
-        '';
-
     return res.status(200).json({
         clerkPublishableKey,
         clerkProxyUrl,
         authDefaultDestination: publicAuthDefaultDestination(process.env),
-        registrationTracking: Boolean(
-            process.env.CLERK_SECRET_KEY &&
-            supabaseUrl &&
-            (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
-        ),
+        registrationTracking: Boolean(process.env.CLERK_SECRET_KEY && serverConfigured()),
         registrationOpen: isPublicRegistrationOpen(process.env),
         identityOwnerHandoff: publicOwnerHandoffMetadata(process.env)
     });

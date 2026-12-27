@@ -648,7 +648,7 @@ test('repertoire API delete is constrained by both verified owner and local id',
 test('preview database boundary fails closed unless the URL and explicit ref are staging-only', () => {
     const base = {
         VERCEL_ENV: 'preview',
-        SUPABASE_SERVICE_ROLE_KEY: 'synthetic-secret',
+        SUPABASE_SECRET_KEY: ['sb', 'secret', 'fixture'].join('_'),
         CAISSA_OPENING_TRAINER_SUPABASE_REF: 'aqizagaskicotorfpwfn'
     };
     assert.equal(assertOpeningTrainerDatabaseBoundary({

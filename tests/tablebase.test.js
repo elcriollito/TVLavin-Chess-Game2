@@ -159,7 +159,7 @@ test('production exposure stays closed until both release and shared-limiter gat
     assert.equal(publicTablebaseEnabled({ NODE_ENV: 'production' }), false);
     assert.equal(publicTablebaseEnabled({ VERCEL_ENV: 'production', CAISSA_TABLEBASE_PUBLIC_ENABLED: '1' }), false);
     assert.equal(publicTablebaseEnabled({ VERCEL_ENV: 'production', CAISSA_TABLEBASE_PUBLIC_ENABLED: '1', CAISSA_TABLEBASE_SHARED_LIMITER_READY: '1' }), false);
-    assert.equal(publicTablebaseEnabled({ VERCEL_ENV: 'production', CAISSA_TABLEBASE_PUBLIC_ENABLED: '1', CAISSA_TABLEBASE_SHARED_LIMITER_READY: '1', SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'server-only' }), true);
+    assert.equal(publicTablebaseEnabled({ VERCEL_ENV: 'production', CAISSA_TABLEBASE_PUBLIC_ENABLED: '1', CAISSA_TABLEBASE_SHARED_LIMITER_READY: '1', SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SECRET_KEY: ['sb', 'secret', 'fixture'].join('_') }), true);
     const res = response();
     await handler({ method: 'GET', query: { fen: START_FEN } }, res, {
         env: { VERCEL_ENV: 'production' }, fetch: () => { throw new Error('unexpected'); }
@@ -187,7 +187,7 @@ test('shared limiter requires a durable claim and release, and fails closed on d
 
 test('production needs a shared claim before upstream and records provider backoff on release', async () => {
     const env = { VERCEL_ENV: 'production', CAISSA_TABLEBASE_PUBLIC_ENABLED: '1', CAISSA_TABLEBASE_SHARED_LIMITER_READY: '1',
-        SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'server-only' };
+        SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SECRET_KEY: ['sb', 'secret', 'fixture'].join('_') };
     const position = '8/8/8/8/8/3k4/8/4K2R w - - 13 4';
     let fetched = 0;
     const denied = response();
@@ -213,7 +213,7 @@ test('production needs a shared claim before upstream and records provider backo
 
 test('a failed shared release never turns an upstream result into a cache hit', async () => {
     const env = { VERCEL_ENV: 'production', CAISSA_TABLEBASE_PUBLIC_ENABLED: '1', CAISSA_TABLEBASE_SHARED_LIMITER_READY: '1',
-        SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'server-only' };
+        SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SECRET_KEY: ['sb', 'secret', 'fixture'].join('_') };
     const fen = '8/8/8/8/8/2k5/8/4K2R w - - 0 1';
     const moves = new Chess(fen).moves({ verbose: true }).map(move => ({ uci: move.lan, san: move.san, category: 'loss' }));
     let fetched = 0;

@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { optionalServerClient } from '../_lib/supabase.js';
 import { authenticateRequest, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
 import { logAction, logError } from '../_lib/logger.js';
 import { MENTOR_LIMITS, validateMentorRequest, exceedsMentorHttpBodyLimit, isAllowedSharedModel } from '../_lib/mentor-request-policy.js';
@@ -13,8 +13,6 @@ const PROVIDER_ENDPOINTS = Object.freeze({
   openai: 'https://api.openai.com/v1/chat/completions', anthropic: 'https://api.anthropic.com/v1/messages'
 });
 const MENTOR_CREDIT_COST = 1;
-const defaultDb = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-  ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY) : null;
 
 const reject = (res, status, code, message) => res.status(status).json({ code, error: message });
 
@@ -51,11 +49,11 @@ async function callProvider(command, fetchImpl) {
 
 export function createMentorChatHandler(deps = {}) {
   const authenticate = deps.authenticate || authenticateRequest;
-  const db = deps.db === undefined ? defaultDb : deps.db;
   const fetchImpl = deps.fetchImpl || globalThis.fetch;
   const env = deps.env || process.env;
 
   return async function handler(req, res) {
+    const db = deps.db === undefined ? optionalServerClient() : deps.db;
     res.setHeader('Cache-Control', 'no-store');
     if (!setCorsHeaders(req, res, ['POST'])) return;
     if (req.method === 'OPTIONS') return res.status(200).end();

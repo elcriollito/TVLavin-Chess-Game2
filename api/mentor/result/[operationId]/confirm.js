@@ -1,15 +1,13 @@
-import { createClient } from '@supabase/supabase-js';
+import { optionalServerClient } from '../../../_lib/supabase.js';
 import { authenticateRequest, respondAuthFailure, setCorsHeaders } from '../../../_lib/auth.js';
 import { MentorEconomicService, validOperationId } from '../../../_lib/mentor-economic-service.js';
 
-const defaultDb = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-  ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY) : null;
 
 export function createMentorResultConfirmHandler(deps = {}) {
   const authenticate = deps.authenticate || authenticateRequest;
-  const db = deps.db === undefined ? defaultDb : deps.db;
   const env = deps.env || process.env;
   return async function handler(req, res) {
+    const db = deps.db === undefined ? optionalServerClient() : deps.db;
     res.setHeader('Cache-Control', 'no-store');
     if (!setCorsHeaders(req, res, ['POST'])) return;
     if (req.method === 'OPTIONS') return res.status(200).end();
