@@ -1,3 +1,4 @@
+import { claimResource, createInferenceAdmissionController } from './resource-admission.js';
 import { createBetaProgramService } from './beta-program-service.js';
 import { checkRateLimit } from './rate-limit.js';
 import { inferFrozenV05Onnx } from './scanner-beta-inference.js';
@@ -42,11 +43,13 @@ async function withTimeout(promise, ms) {
 
 export function createScannerBetaRecognitionService({
   env = process.env,
+  getDatabase,
   authorizeExperiment = null,
   infer = inferFrozenV05Onnx,
   rateLimit = checkRateLimit,
   log = (entry) => console.info(JSON.stringify(entry)),
   clock = () => performance.now(),
+  admission = createInferenceAdmissionController(1),
   timeoutMs = TIMEOUT_MS
 } = {}) {
   const authorize = authorizeExperiment || createBetaProgramService({ env }).authorizeExperiment;
@@ -72,7 +75,24 @@ export function createScannerBetaRecognitionService({
           res.setHeader('Retry-After', String(allowance.retryAfter || 60));
           return reply(res, 429, { error: code, retryAfter: allowance.retryAfter || 60 });
         }
-        const result = await withTimeout(infer(payload(req)), timeoutMs);
+        const release = admission.tryAcquire();
+        if (!release) {
+          code = 'INFERENCE_OVERLOADED';
+          res.setHeader('Retry-After', '1');
+          return reply(res, 503, { error: code });
+        }
+        const lease = await claimResource('scanner', 'beta:' + access.user.id, 12, { env, getDatabase });
+        if (!lease.allowed) {
+          release();
+          code = lease.status === 429 ? 'RATE_LIMITED' : 'INFERENCE_OVERLOADED';
+          res.setHeader('Retry-After', String(lease.retry));
+          return reply(res, lease.status, { error: code, retryAfter: lease.retry });
+        }
+        const work = Promise.resolve().then(() => infer(payload(req)));
+        // A timed-out observer must not free capacity while native work is running.
+        const settle = () => { release(); return lease.release(); };
+        work.then(settle, settle);
+        const result = await withTimeout(work, timeoutMs);
         res.setHeader('Server-Timing', `model;dur=${Number(result.metrics.modelLoadMs || 0).toFixed(1)}, inference;dur=${Number(result.metrics.inferenceMs || 0).toFixed(1)}`);
         return reply(res, 200, result.response);
       } catch (error) {

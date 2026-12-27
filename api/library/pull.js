@@ -7,10 +7,12 @@
  */
 
 import { verifyAuth, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
+import { claimResource, rejectResource } from '../_lib/resource-admission.js';
 import { getSupabase } from '../_lib/supabase.js';
 import { logAction, logError } from '../_lib/logger.js';
 
 export default async function handler(req, res, dependencies = {}) {
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     if (!setCorsHeaders(req, res, ['GET'])) return;
 
     if (req.method === 'OPTIONS') return res.status(200).end();
@@ -19,8 +21,16 @@ export default async function handler(req, res, dependencies = {}) {
     const auth = await (dependencies.verifyAuth || verifyAuth)(req);
     if (!auth.authenticated) return respondAuthFailure(res, auth);
 
-    const since = req.query?.since || '1970-01-01T00:00:00Z';
+    const since = req.query?.since === '0' ? '1970-01-01T00:00:00Z' : req.query?.since || '1970-01-01T00:00:00Z';
 
+    if (typeof since !== 'string' || since.length > 40 || !Number.isFinite(Date.parse(since))) {
+        return res.status(400).json({ error: 'Invalid sync timestamp' });
+    }
+
+    const shared = await claimResource('library', auth.userId, 60, {
+        env: dependencies.env, getDatabase: dependencies.getSupabase
+    });
+    if (!shared.allowed) return rejectResource(res, shared);
     try {
         const supabase = (dependencies.getSupabase || getSupabase)();
 
@@ -47,7 +57,7 @@ export default async function handler(req, res, dependencies = {}) {
             .limit(500);
 
         if (posErr) {
-            logError('library_pull_positions', posErr, { userId: auth.userId });
+            logError('library_pull_positions', 'Library operation failed');
         }
 
         // Fetch collections modified after 'since'
@@ -60,12 +70,12 @@ export default async function handler(req, res, dependencies = {}) {
             .limit(200);
 
         if (colErr) {
-            logError('library_pull_collections', colErr, { userId: auth.userId });
+            logError('library_pull_collections', 'Library operation failed');
         }
 
+        if (posErr || colErr) return res.status(503).json({ error: 'Library data unavailable' });
         logAction('library_pull', {
-            userId: auth.userId,
-            detail: { positions: (positions || []).length, collections: (collections || []).length, since }
+            detail: { positions: (positions || []).length, collections: (collections || []).length }
         });
 
         return res.status(200).json({
@@ -75,7 +85,9 @@ export default async function handler(req, res, dependencies = {}) {
         });
 
     } catch (err) {
-        logError('library_pull', err, { userId: auth.userId });
+        logError('library_pull', 'Library operation failed');
         return res.status(500).json({ error: 'Failed to fetch library data' });
+    } finally {
+        await shared.release();
     }
 }

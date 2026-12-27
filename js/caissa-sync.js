@@ -91,11 +91,28 @@ const CaissaSync = {
             return { success: false, error: 'Sync is disabled' };
         }
 
+        const key = () => {
+            const auth = window.CAISSA_AUTH || window.CaissaAuth;
+            return JSON.stringify([auth?.userId, auth?.clerk?.session?.id ?? auth?.sessionId, auth?.isSignedIn]);
+        };
+        const initial = key();
+        const controller = new AbortController();
+        const invalidate = () => {
+            if (key() !== initial || !window.CaissaAuth?.isAuthenticated()) controller.abort();
+        };
+        const onHide = () => controller.abort();
+        const check = () => {
+            invalidate();
+            controller.signal.throwIfAborted();
+        };
+        window.addEventListener('caissa-auth-change', invalidate);
+        window.addEventListener('pagehide', onHide);
         this._syncInProgress = true;
         this._status = 'syncing';
 
         try {
-            const result = await this._performSync();
+            const result = await this._performSync({ signal: controller.signal, check });
+            check();
             this._status = 'idle';
             this._lastSyncTime = Date.now();
 
@@ -112,12 +129,15 @@ const CaissaSync = {
             return { success: true, ...result };
         } catch (error) {
             this._status = 'error';
-            console.error('CaissaSync: Sync failed', error);
+            if (controller.signal.aborted) return { success: false, error: 'Sync cancelled' };
+            console.error('CaissaSync: Sync failed');
             if (window.CaissaLog) {
-                CaissaLog.error('Sync', 'Sync failed', error);
+                CaissaLog.error('Sync', 'Sync failed');
             }
             return { success: false, error: error.message };
         } finally {
+            window.removeEventListener('caissa-auth-change', invalidate);
+            window.removeEventListener('pagehide', onHide);
             this._syncInProgress = false;
         }
     },
@@ -127,17 +147,20 @@ const CaissaSync = {
      * @private
      * @returns {Promise<{pushed: number, pulled: number}>}
      */
-    async _performSync() {
+    async _performSync(session) {
         const token = await window.CaissaAuth.getToken();
+        session?.check();
         if (!token) {
             throw new Error('No auth token available');
         }
 
         // Step 1: Push local changes
-        const pushResult = await this._pushLocalChanges(token);
+        const pushResult = await this._pushLocalChanges(token, session);
+        session?.check();
 
         // Step 2: Pull remote changes
-        const pullResult = await this._pullRemoteChanges(token);
+        const pullResult = await this._pullRemoteChanges(token, session);
+        session?.check();
         if (pushResult.oversized) throw new Error('Oversized library items remain pending (64 KiB per item)');
 
         return {
@@ -152,7 +175,7 @@ const CaissaSync = {
      * @param {string} token - Auth token
      * @returns {Promise<{count: number}>}
      */
-    async _pushLocalChanges(token) {
+    async _pushLocalChanges(token, session) {
         // Get all positions with syncStatus = 'pending'
         const pendingPositions = await LibraryDB.getByIndex(
             LibraryDB.STORES.POSITIONS,
@@ -185,8 +208,9 @@ const CaissaSync = {
             let originals = [];
             const flush = async () => {
                 if (!items.length) return;
+                session?.check();
                 const response = await fetch(`${this.API_BASE}/push`, {
-                    method: 'POST',
+                    method: 'POST', signal: session?.signal,
                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                     body: prefix + items.join(',') + ']}'
                 });
@@ -195,8 +219,9 @@ const CaissaSync = {
                     throw new Error(error.error || 'Push failed');
                 }
                 const result = await response.json();
+                session?.check();
                 if (result?.synced?.[key] !== items.length) throw new Error('Incomplete library acknowledgement');
-                await this._acknowledgeBatch(storeName, originals);
+                await this._acknowledgeBatch(storeName, originals, session);
                 count += items.length;
                 bytes = overhead;
                 items = [];
@@ -231,12 +256,16 @@ const CaissaSync = {
     },
 
     // Compare and acknowledge atomically. Edits made during a request stay pending.
-    async _acknowledgeBatch(storeName, originals) {
+    async _acknowledgeBatch(storeName, originals, session) {
         await LibraryDB.ensureDB();
+        session?.check();
         return new Promise((resolve, reject) => {
             const tx = LibraryDB.getTransaction(storeName, 'readwrite');
-            tx.oncomplete = () => resolve();
-            tx.onabort = () => reject(tx.error || new Error('Local acknowledgement failed'));
+            const abort = () => { try { tx.abort(); } catch { /* Already committed. */ } };
+            session?.signal.addEventListener('abort', abort, { once: true });
+            const tidy = () => session?.signal.removeEventListener('abort', abort);
+            tx.oncomplete = () => { tidy(); resolve(); };
+            tx.onabort = () => { tidy(); reject(tx.error || new Error('Local acknowledgement failed')); };
             const store = tx.objectStore(storeName);
             for (const original of originals) {
                 const request = store.get(original.id);
@@ -255,14 +284,14 @@ const CaissaSync = {
      * @param {string} token - Auth token
      * @returns {Promise<{count: number}>}
      */
-    async _pullRemoteChanges(token) {
+    async _pullRemoteChanges(token, session) {
         // Build query with since parameter for incremental sync
         const sinceParam = this._lastSyncTime > 0
             ? `?since=${new Date(this._lastSyncTime).toISOString()}`
             : '';
 
         const response = await fetch(`${this.API_BASE}/pull${sinceParam}`, {
-            method: 'GET',
+            method: 'GET', signal: session?.signal,
             headers: {
                 'Authorization': `Bearer ${token}`
             }
@@ -274,6 +303,7 @@ const CaissaSync = {
         }
 
         const { positions, collections, serverTime } = await response.json();
+        session?.check();
 
         let updateCount = 0;
 
@@ -281,6 +311,7 @@ const CaissaSync = {
         for (const remotePos of positions) {
             const localPos = await LibraryDB.get(LibraryDB.STORES.POSITIONS, remotePos.local_id);
 
+            session?.check();
             // Conflict resolution: server wins if newer
             const shouldUpdate = !localPos || (localPos.syncStatus !== 'pending' &&
                 new Date(remotePos.last_modified) > new Date(localPos.lastModified || 0));

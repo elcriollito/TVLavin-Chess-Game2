@@ -8,6 +8,8 @@
  */
 
 import { verifyAuth, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
+import { validLibraryDeletions } from '../_lib/library-guard.js';
+import { claimResource, rejectResource } from '../_lib/resource-admission.js';
 import { getSupabase } from '../_lib/supabase.js';
 import { logAction, logError } from '../_lib/logger.js';
 
@@ -37,6 +39,7 @@ export function validateLibraryPushBody(body) {
 }
 
 export default async function handler(req, res, dependencies = {}) {
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     if (!setCorsHeaders(req, res, ['POST'])) return;
 
     if (req.method === 'OPTIONS') return res.status(200).end();
@@ -48,7 +51,14 @@ export default async function handler(req, res, dependencies = {}) {
     const bodyValidation = validateLibraryPushBody(req.body);
     if (!bodyValidation.ok) return res.status(413).json({ error: bodyValidation.error });
     const { positions, collections, deletions } = req.body;
+    if (deletions !== undefined && !validLibraryDeletions(deletions)) {
+        return res.status(400).json({ error: 'Invalid library deletion list' });
+    }
 
+    const shared = await claimResource('library', auth.userId, 60, {
+        env: dependencies.env, getDatabase: dependencies.getSupabase
+    });
+    if (!shared.allowed) return rejectResource(res, shared);
     try {
         const supabase = (dependencies.getSupabase || getSupabase)();
 
@@ -60,11 +70,12 @@ export default async function handler(req, res, dependencies = {}) {
             .single();
 
         if (userErr || !user) {
-            logError('library_push', 'User not found', { userId: auth.userId });
+            logError('library_push', 'Library operation failed');
             return res.status(404).json({ error: 'User not found' });
         }
 
         const userId = user.id;
+        let quotaExceeded = false;
         let syncedPositions = 0;
         let syncedCollections = 0;
         let syncedDeletions = 0;
@@ -97,7 +108,8 @@ export default async function handler(req, res, dependencies = {}) {
                 .upsert(batch, { onConflict: 'user_id,local_id', ignoreDuplicates: false });
 
             if (error) {
-                logError('library_push_positions', error, { userId: auth.userId });
+                quotaExceeded ||= error.message === 'LIBRARY_QUOTA_EXCEEDED';
+                logError('library_push_positions', 'Library operation failed');
             } else {
                 syncedPositions = batch.length;
             }
@@ -123,7 +135,8 @@ export default async function handler(req, res, dependencies = {}) {
                 .upsert(batch, { onConflict: 'user_id,local_id', ignoreDuplicates: false });
 
             if (error) {
-                logError('library_push_collections', error, { userId: auth.userId });
+                quotaExceeded ||= error.message === 'LIBRARY_QUOTA_EXCEEDED';
+                logError('library_push_collections', 'Library operation failed');
             } else {
                 syncedCollections = batch.length;
             }
@@ -137,7 +150,7 @@ export default async function handler(req, res, dependencies = {}) {
                     .from(table)
                     .delete()
                     .eq('user_id', userId)
-                    .eq('local_id', del.localId || del.local_id);
+                    .eq('local_id', del.localId ?? del.local_id);
 
                 if (!error) syncedDeletions++;
             }
@@ -153,8 +166,14 @@ export default async function handler(req, res, dependencies = {}) {
             });
         }
 
+        // A failed or partial push must not advance the client's cursor.
+        if (syncedPositions !== (positions?.length ?? 0) || syncedCollections !== (collections?.length ?? 0)
+            || syncedDeletions !== (deletions?.length ?? 0)) {
+            return res.status(quotaExceeded ? 409 : 503).json({
+                error: quotaExceeded ? 'Library storage limit reached' : 'Library sync incomplete'
+            });
+        }
         logAction('library_push', {
-            userId: auth.userId,
             detail: { positions: syncedPositions, collections: syncedCollections, deletions: syncedDeletions }
         });
 
@@ -164,7 +183,9 @@ export default async function handler(req, res, dependencies = {}) {
         });
 
     } catch (err) {
-        logError('library_push', err, { userId: auth.userId });
+        logError('library_push', 'Library operation failed');
         return res.status(500).json({ error: 'Failed to sync library data' });
+    } finally {
+        await shared.release();
     }
 }

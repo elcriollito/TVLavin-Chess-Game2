@@ -1,3 +1,4 @@
+import { claimResource, createInferenceAdmissionController } from './resource-admission.js';
 import { authenticateRequest } from './auth.js';
 import { checkRateLimit } from './rate-limit.js';
 import { inferFrozenV05Onnx } from './scanner-beta-inference.js';
@@ -11,23 +12,7 @@ import {
 
 const TIMEOUT_MS = 20_000;
 
-export function createInferenceAdmissionController(limit = 1) {
-  const maximum = Number.isSafeInteger(limit) && limit > 0 && limit <= 8 ? limit : 1;
-  let active = 0;
-  return Object.freeze({
-    tryAcquire() {
-      if (active >= maximum) return null;
-      active += 1;
-      let released = false;
-      return () => {
-        if (released) return;
-        released = true;
-        active = Math.max(0, active - 1);
-      };
-    },
-    snapshot() { return Object.freeze({ active, limit: maximum }); }
-  });
-}
+export { createInferenceAdmissionController };
 
 function reply(res, status, body) {
   publicHeaders(res);
@@ -58,6 +43,7 @@ function hasCredential(req) {
 
 export function createScannerPublicRecognitionService({
   env = process.env,
+  getDatabase,
   authenticate = authenticateRequest,
   infer = inferFrozenV05Onnx,
   rateLimit = checkRateLimit,
@@ -96,9 +82,17 @@ export function createScannerPublicRecognitionService({
           res.setHeader('Retry-After', '1');
           return reply(res, 503, { error: code });
         }
+        const lease = await claimResource('scanner', policy.identifier, policy.max, { env, getDatabase });
+        if (!lease.allowed) {
+          release();
+          code = lease.status === 429 ? 'RATE_LIMITED' : 'INFERENCE_OVERLOADED';
+          res.setHeader('Retry-After', String(lease.retry));
+          return reply(res, lease.status, { error: code, retryAfter: lease.retry });
+        }
         const work = Promise.resolve().then(() => infer(payload(req)));
-        // Keep the slot until native inference settles, even after HTTP timeout.
-        work.then(release, release);
+        // A timed-out observer must not free capacity while native work is running.
+        const settle = () => { release(); return lease.release(); };
+        work.then(settle, settle);
         const result = await withTimeout(work, timeoutMs);
         res.setHeader('Server-Timing', `model;dur=${Number(result.metrics.modelLoadMs || 0).toFixed(1)}, inference;dur=${Number(result.metrics.inferenceMs || 0).toFixed(1)}`);
         return reply(res, 200, result.response);

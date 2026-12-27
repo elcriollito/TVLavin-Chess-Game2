@@ -102,6 +102,7 @@ export async function fetchLichessGames(query, options = {}) {
                 Accept: 'application/x-ndjson',
                 'User-Agent': 'CAISSA-Chess/1.0 (+https://www.caissa-chess.org)'
             },
+            redirect: 'error',
             signal
         });
 
@@ -111,7 +112,7 @@ export async function fetchLichessGames(query, options = {}) {
         }
 
         const contentType = String(response.headers?.get?.('content-type') || '').toLowerCase();
-        if (!contentType.includes('json') && !contentType.includes('ndjson')) {
+        if (!['application/json', 'application/x-ndjson', 'application/ndjson'].includes(contentType.split(';')[0].trim())) {
             return { status: 502, body: { success: false, error: 'Lichess returned an invalid response' } };
         }
 
