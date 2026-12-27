@@ -254,9 +254,19 @@ async function handleCommand(req, res, auth, service, dependencies, event) {
         const replayed = game && typeof service.getEvent === 'function'
             ? await service.getEvent(event.gameId, event.eventId) : null;
         if (replayed) {
-            const rawState = dailyGame
-                ? await service.getDailyState(auth.userId, game.tournament_id, event.gameId)
-                : await service.getState(auth.userId);
+            // A lost final response may belong to a scored legacy round with no
+            // successor. Re-enter the participant-checked RPC with the same event.
+            // 'reconcile' cannot terminate a game if the replay disappeared.
+            let rawState;
+            if (dailyGame && game.status === 'completed' && replayed.event_type === 'game.result') {
+                rawState = await service.finishDailyGame({
+                    clerkId: auth.userId, gameId: event.gameId, eventId: event.eventId, reason: 'reconcile'
+                });
+            } else {
+                rawState = dailyGame
+                    ? await service.getDailyState(auth.userId, game.tournament_id, event.gameId)
+                    : await service.getState(auth.userId);
+            }
             const state = dailyGame
                 ? await mergeDailyGameState(service, auth.userId, rawState, event.gameId)
                 : focusCompletedGame(rawState, event.gameId);

@@ -43,7 +43,7 @@ test('ECO rejects unknown codes at HTTP level and opens catalog deep links', asy
 const playRoutes = [
   ['/play', 'Play Chess Online Against the Computer', '/play'],
   ['/play/games', 'Play Chess Games', '/play'],
-  ['/play/bots', 'Play Chess Against Bots', '/play/bots'],
+  ['/play/bots', 'Play Chess Against the Computer Without Registration', '/play/bots'],
   ['/play/coach', 'Play Chess with Coach', '/play/coach']
 ];
 
@@ -74,8 +74,8 @@ test('Play updates headings, metadata and history during in-place mode changes',
   await expect(page).toHaveTitle('Play Chess with Coach Guidance | CAISSA Chess');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', origin + '/play/coach');
   await page.goBack();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Play Chess Against Bots');
-  await expect(page).toHaveTitle('Play Chess Bots Online | CAISSA Chess');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Play Chess Against the Computer Without Registration');
+  await expect(page).toHaveTitle('Play Chess Against the Computer Without Registration | CAISSA');
   await page.goForward();
   await expect(page).toHaveURL(/\/play\/coach$/);
   await expect(page.locator(canonicalSelector)).toHaveAttribute('href', origin + '/play/coach');

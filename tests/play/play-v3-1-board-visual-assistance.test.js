@@ -10,7 +10,8 @@ test('Play board visual assistance uses one adapter-owned presentation pipeline'
     const css = read('css/play-simplified-shell.css');
     const legacyCss = read('styles.css');
 
-    assert.match(app, /const legalMoves = isCoachReviewExplorationActive\(\)[\s\S]*CaissaCoachReviewExploration\.movesFrom\(square\)[\s\S]*App\.game\.moves\(\{ square, verbose: true \}\)/);
+    assert.match(app, /function getActiveReviewExploration\(\) \{[\s\S]*return window\.CaissaBotsAnalysisExploration;\s*if \(isCoachReviewExplorationActive\(\)\) return window\.CaissaCoachReviewExploration;\s*return null;/);
+    assert.match(app, /const exploration = getActiveReviewExploration\(\);\s*const legalMoves = exploration\s*\? exploration\.movesFrom\(square\)\s*: App\.game\.moves\(\{ square, verbose: true \}\)/);
     assert.match(app, /legalMoves\.filter\(\(move\) => move\.captured\)/);
     assert.match(app, /handlePlayBoardSquareSelection\(event\.square\)/);
     assert.match(app, /setLegalTargets\(shouldShowLegalMoves\(\) \? App\.mobileTapTargets : \[\], \{/);
@@ -33,7 +34,8 @@ test('last move comes from authoritative history and review keeps AnalyzeSection
     assert.match(analyze, /const displayedMoveIndex = this\.currentMoveIndex/);
     assert.match(analyze, /getLoadedMoves\(\{ verbose: true \}\)\[displayedMoveIndex\]/);
     assert.match(analyze, /fen: typeof selected\?\.fenAfter === 'string' \? selected\.fenAfter : game\.fen\(\)/);
-    assert.match(analyze, /!coachReviewActive && selected/);
+    assert.match(analyze, /const selected = this\.analysisPhase === 'complete' \? this\.analysisResults\[this\.currentMoveIndex\] : null;/);
+    assert.match(analyze, /authoritativeIndex: this\.currentMoveIndex,\s*displayedMoveIndex,\s*showsFenBefore: false/);
     for (const duplicateOwner of ['reviewLastMoveIndex', 'reviewMoveIndex', 'coachReviewMove']) {
         assert.doesNotMatch(app + analyze, new RegExp(duplicateOwner));
     }

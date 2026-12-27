@@ -8,7 +8,8 @@ const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(`${pro
 
 test('Coach phase-shell integration leaves the game-over domain owner byte-identical', () => {
     const expected = new Map([
-        ['js/play/native-coach/coach-game-over-presentation.js', '6eee3135d10502a7fce3f38a77a44d4b79fddc1bf0d7737fd09715c1b81a19e1']
+        // Published owner at 0dccf5b6c447dbf0968ee0fc37b98a51cc5294f5
+        ['js/play/native-coach/coach-game-over-presentation.js', '98f124e764aff36084b47737c0fb2f95f69a6c46abd90f7dc21ed1c28421bfab']
     ]);
     for (const [file, digest] of expected) assert.equal(sha256(file), digest, file);
 });

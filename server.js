@@ -23,7 +23,7 @@ import { renderBetaCenter, renderBetaDenied } from './api/_lib/beta-center-docum
 import { fetchLichessGames } from './api/_lib/lichess-games.js';
 import tablebaseHandler from './api/tablebase/standard.js';
 import onlineHandler from './api/online.js';
-import { lichessPresentationResponse } from './api/_lib/lichess-presentation.js';
+import { homeTextResponse, lichessPresentationResponse } from './api/_lib/lichess-presentation.js';
 import lichessConnectHandler from './api/lichess/connect.js';
 import lichessBoardHandler from './api/lichess/board.js';
 import lichessCallbackHandler from './api/lichess/callback.js';
@@ -167,7 +167,16 @@ async function handleLichessProxy(req, res, url) {
     res.end(JSON.stringify({ success: false, error: 'Method not allowed' }));
     return;
   }
-  const result = await fetchLichessGames(url.searchParams);
+  const client = new AbortController();
+  const disconnect = () => client.abort();
+  res.once('close', disconnect);
+  let result;
+  try {
+    result = await fetchLichessGames(url.searchParams, { signal: client.signal });
+  } finally {
+    res.off('close', disconnect);
+  }
+  if (client.signal.aborted) return;
   res.writeHead(result.status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store, max-age=0',
@@ -867,7 +876,9 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('X-Robots-Tag', pathname === '/online' || pathname === '/online/'
       ? 'index, follow' : 'noindex, nofollow, noarchive');
   }
-  const presentation = lichessPresentationResponse(req.method, url);
+  if (pathname === '/') res.setHeader('Vary', 'Accept');
+  const presentation = homeTextResponse(req.method, url, req.headers.accept)
+    || lichessPresentationResponse(req.method, url);
   if (presentation) {
     res.writeHead(presentation.status, Object.fromEntries(presentation.headers));
     res.end(req.method === 'HEAD' ? undefined : await presentation.text());

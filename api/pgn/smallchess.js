@@ -1,4 +1,7 @@
-const ALLOWED_FILES = new Set([
+/* Retained only as an explicit tombstone for old clients. The authoritative
+ * collections are served from CAISSA-owned storage; this legacy public proxy
+ * must not be reactivated without shared admission and bounded streaming. */
+const RETIRED_FILES = new Set([
     "Adolf Anderssen.pgn",
     "Alexander Alekhine.pgn",
     "Alexander Grischuk.pgn",
@@ -65,8 +68,6 @@ const ALLOWED_FILES = new Set([
     "Wilhelm Steinitz.pgn",
     "Yu Yangyi.pgn"
 ]);
-const MAX_BYTES = 10 * 1024 * 1024;
-
 export default async function handler(req, res) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.setHeader('Allow', 'GET, HEAD');
@@ -74,40 +75,9 @@ export default async function handler(req, res) {
     }
 
     const requested = Array.isArray(req.query?.file) ? req.query.file[0] : req.query?.file;
-    if (!requested || !ALLOWED_FILES.has(requested)) {
+    if (!requested || !RETIRED_FILES.has(requested)) {
         return res.status(404).json({ error: 'Unknown PGN collection' });
     }
-
-    const upstreamUrl = `https://www.smallchess.com/Games/${encodeURIComponent(requested)}`;
-
-    try {
-        const upstream = await fetch(upstreamUrl, {
-            method: req.method === 'HEAD' ? 'HEAD' : 'GET',
-            headers: { Accept: 'text/plain, application/x-chess-pgn;q=0.9, */*;q=0.1' }
-        });
-
-        if (!upstream.ok) {
-            return res.status(upstream.status === 404 ? 404 : 502).json({ error: 'PGN source unavailable' });
-        }
-
-        const declaredLength = Number(upstream.headers.get('content-length') || 0);
-        if (declaredLength > MAX_BYTES) {
-            return res.status(413).json({ error: 'PGN collection exceeds safety limit' });
-        }
-
-        res.setHeader('Content-Type', 'application/x-chess-pgn; charset=utf-8');
-        res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
-        res.setHeader('X-Content-Type-Options', 'nosniff');
-
-        if (req.method === 'HEAD') return res.status(200).end();
-
-        const body = Buffer.from(await upstream.arrayBuffer());
-        if (body.byteLength > MAX_BYTES) {
-            return res.status(413).json({ error: 'PGN collection exceeds safety limit' });
-        }
-
-        return res.status(200).send(body);
-    } catch (_) {
-        return res.status(502).json({ error: 'PGN source unavailable' });
-    }
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.status(410).json({ error: 'Legacy PGN proxy retired' });
 }

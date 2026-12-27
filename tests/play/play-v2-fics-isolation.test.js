@@ -98,6 +98,10 @@ test('an unclassified FICS script still fails generation', async () => {
     try {
         await mkdir(join(directory, 'scripts', 'lib'), { recursive: true });
         await mkdir(join(directory, 'api', '_lib'), { recursive: true });
+        await mkdir(join(directory, 'js', 'play'), { recursive: true });
+        for (const file of ['api/_lib/play-route-metadata.js', 'js/play/play-route-metadata.js']) {
+            await writeFile(join(directory, file), await read(file));
+        }
         await writeFile(join(directory, 'scripts', 'build-play-v2.mjs'), await read('scripts/build-play-v2.mjs'));
         await writeFile(join(directory, 'scripts', 'lib', 'canonical-text.mjs'),
             await read('scripts/lib/canonical-text.mjs'));

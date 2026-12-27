@@ -23,6 +23,10 @@ end $$;
 \ir ../../supabase/migrations/20261122002401_caissa_recurring_unskip_audit_hfx_003.sql
 \ir ../../supabase/migrations/20261126023746_caissa_tournament_chronicles_s003.sql
 
+-- Rated completion under service_role reads the public identity mapping.
+-- Mirror only the SELECT part of the bootstrap grant in this loopback lab.
+grant select on table public.users to service_role;
+
 insert into public.users(clerk_id,email,role)
 select 'chronicles_test_'||n, 'chronicles'||n||'@example.test', 'user' from generate_series(1,8) n;
 do $$

@@ -15,9 +15,9 @@ export const PLAY_ROUTE_METADATA = Object.freeze({
   }),
   '/play/bots': Object.freeze({
     mode: 'bots',
-    heading: 'Play Chess Against Bots',
-    intro: 'Pick a bot and difficulty, then review your game move by move.',
-    title: 'Play Chess Bots Online | CAISSA Chess',
+    heading: 'Play Chess Against the Computer Without Registration',
+    intro: 'No registration required. Pick a bot at a comfortable strength, then review your game move by move.',
+    title: 'Play Chess Against the Computer Without Registration | CAISSA',
     description: 'Play chess against CAISSA bots with selectable strength and game settings, then review the completed game move by move.'
   }),
   '/play/coach': Object.freeze({

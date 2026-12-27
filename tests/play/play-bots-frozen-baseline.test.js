@@ -8,7 +8,8 @@ const sha256 = file => crypto.createHash('sha256').update(read(file).replace(/\r
 
 test('COACH-GUARD-001 keeps the direct Play and Bots setup owners byte-identical to production', () => {
     const productionOwners = new Map([
-        ['js/play/games-panel.js', 'b65c35eab85e217dbbf2e4deda5d60a3e83cdd014702951a931a7ac12295d46d'],
+        // Published owner at 0dccf5b6c447dbf0968ee0fc37b98a51cc5294f5
+        ['js/play/games-panel.js', '501f0315182322942e9dc5f49bf9f491c2e24eb22a1542ca230542c098a9feb5'],
         ['js/play/bots-panel.js', '5775e49868f9f0bdf681ed739267496bb46283529e62050a9f47e5f8c74e9b1e']
     ]);
     for (const [file, digest] of productionOwners) assert.equal(sha256(file), digest, file);

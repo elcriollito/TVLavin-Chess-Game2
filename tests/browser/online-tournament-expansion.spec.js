@@ -441,6 +441,30 @@ function dailyGame() {
     };
 }
 
+test('background Live polling preserves a selected Daily board until explicit Return to game', async ({ page }) => {
+    const harness = harnesses.get(page);
+    harness.state.daily.games = [dailyGame()];
+    await page.goto('/online?games=daily');
+    await page.locator('.daily-game-row').click();
+    const title = page.locator('#workspace-title');
+    await expect(title).toContainText('Playing Opponent');
+    harness.state.daily.game = null;
+    harness.state.game = {
+        ...dailyGame(), id: weeklyId, tournament_id: null, pool: 'blitz', play_category: 'live',
+        black_clerk_id: 'live_player', black_display_name: 'Live player', days_per_move: null,
+        move_deadline_at: null, white_time_ms: 300000, black_time_ms: 300000,
+        clock_started_at: '2026-11-23T22:00:00.000Z'
+    };
+    let polls = 0;
+    harness.beforeState = async () => { polls++; };
+    await expect.poll(() => polls, { timeout: 12000 }).toBeGreaterThanOrEqual(2);
+    await expect(title).toContainText('Playing Opponent');
+    await expect(page.locator('#clock-bottom')).toContainText(/d|h|m/);
+    await page.locator('#tab-lobby').click();
+    await page.locator('#return-to-game').click();
+    await expect(title).toContainText('Playing Live player');
+});
+
 test('a member posts and cancels a seven-day offer and accepts an open seat', async ({ page }) => {
     const harness = harnesses.get(page);
     harness.capabilities.dailyOffers = true;

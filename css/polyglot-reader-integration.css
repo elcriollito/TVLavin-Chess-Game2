@@ -13,3 +13,7 @@
 .reader-guide ol { margin: 0.7rem 0; padding-left: 1.4rem; }
 .reader-related { display: flex; flex-wrap: wrap; gap: 0.65rem 1rem; margin-top: 1rem; }
 .reader-related a { color: #9bc9ff; font-weight: 700; text-underline-offset: 0.2em; }
+
+.reader-guide details { border-bottom: 1px solid var(--line); padding: .7rem 0; }
+.reader-guide summary { cursor: pointer; font-weight: 600; }
+.reader-guide p + h2 { margin-top: 1.5rem; }

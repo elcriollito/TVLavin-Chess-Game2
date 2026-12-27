@@ -35,10 +35,152 @@
     return Object.freeze({ state: 'ready', rating: Math.round(rating), solved, failed, attempts });
   }
 
-  global.CaissaHomeContract = Object.freeze({ classifyAuth, normalizePuzzleProgress, tools });
+  // Use the same matching rules for agent requests and the visible FAQ.
+  const filler = new Set('a an the do does i my how can where what is to with in on for'.split(' '));
+  function searchTerms(query) {
+    if (typeof query !== 'string' || query.length > 100) return [];
+    const words = query.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]+/gu) || [];
+    return words.filter(word => !filler.has(word));
+  }
+
+  function modelContextFor(document) {
+    return typeof document.modelContext?.registerTool === 'function'
+      ? document.modelContext : document.defaultView?.navigator?.modelContext;
+  }
+
+  // Keep the agent's index independent of accounts, recent activity and user input.
+  async function registerPublicSearch(document) {
+    try {
+      const context = modelContextFor(document);
+      if (typeof context?.registerTool !== 'function') return 'unavailable';
+      const resources = [
+        ['/play', 'Play chess'],
+        ['/play/bots', 'Play chess against a bot or practice against computer bots'],
+        ['/play/coach', 'Practice chess with a coach'],
+        ['/online', 'CAISSA Online multiplayer chess'],
+        ['/puzzles', 'Chess puzzles and tactics training'],
+        ['/analyze', 'Analyze games and positions with Stockfish engine analysis, PGN and FEN'],
+        ['/opening-database', 'Opening Database and opening explorer'],
+        ['/eco', 'ECO chess opening codes'],
+        ['/pgn-replayer', 'Replay PGN games with CAISSA PGN Reader'],
+        ['/game-library/champions', 'World chess champions and historic games'],
+        ['/opening-trainer', 'Practice chess openings with Opening Trainer'],
+        ['/spectator-tv', 'Watch live chess games on FICS with CAISSA Chess TV'],
+        ['/watch/lichess-tv', 'Watch live chess games selected by Lichess TV'],
+        ['/arena', 'Watch chess engines compete in Engine Arena'],
+        ['/endgame-tablebase', 'Syzygy endgame tablebase'],
+        ['/scanner', 'CAISSA Scanner for photos and screenshots of chess boards'],
+        ['/tools/polyglot', 'Polyglot Book Creator for PGN to BIN conversion'],
+        ['/tools/polyglot-reader', 'Polyglot BIN opening book reader and validator'],
+        ['/downloads', 'Chess software downloads'],
+        ['/blog', 'CAISSA chess blog and articles'],
+        ['/about', 'About CAISSA and contact information'],
+        ['/help', 'Help with chess tools']
+      ];
+      await context.registerTool({
+        name: 'search_caissa',
+        description: 'Find public CAISSA chess tools and resources by keyword or short English question. For opening codes like C60 use lookup_caissa_eco.',
+        annotations: { readOnlyHint: true },
+        inputSchema: {
+          type: 'object',
+          properties: { query: { type: 'string', description: 'For example: How do I analyze a PGN?', minLength: 1, maxLength: 100 } },
+          required: ['query'],
+          additionalProperties: false
+        },
+        async execute({ query } = {}) {
+          const words = searchTerms(query);
+          if (!words.length) return '[]';
+          const matches = resources.filter(([path, title]) =>
+            words.every(word => (title.toLowerCase() + ' ' + path).includes(word)));
+          return JSON.stringify(matches.map(([path, title]) => ({
+            title, url: 'https://www.caissa-chess.org' + path
+          })));
+        }
+      });
+      return 'registered';
+    } catch {
+      console.warn('CAISSA public search registration failed.');
+      return 'rejected';
+    }
+  }
+
+  // Exact lookups use the same public catalog as /eco. Never fetch a supplied URL.
+  async function registerOpeningLookup(document) {
+    try {
+      const context = modelContextFor(document);
+      if (typeof context?.registerTool !== 'function') return 'unavailable';
+      await context.registerTool({
+        name: 'lookup_caissa_eco',
+        description: 'Look up a chess opening by ECO code, e.g. C60. Returns the catalog name, example moves and link.',
+        annotations: { readOnlyHint: true },
+        inputSchema: {
+          type: 'object',
+          properties: { code: { type: 'string', pattern: '^[A-Ea-e][0-9]{2}$' } },
+          required: ['code'],
+          additionalProperties: false
+        },
+        async execute({ code } = {}) {
+          if (typeof code !== 'string' || !/^[A-Ea-e][0-9]{2}$/.test(code)) return '{"status":"invalid_code"}';
+          const key = code.toUpperCase();
+          try {
+            const response = await global.fetch('/public/data/eco/eco_codes.json', {
+              credentials: 'omit', redirect: 'error', signal: global.AbortSignal.timeout(5000)
+            });
+            if (!response.ok) return '{"status":"unavailable"}';
+            const entry = (await response.json()).find(item => item.code === key);
+            if (!entry) return '{"status":"not_in_catalog"}';
+            return JSON.stringify({ code: key, name: entry.name, moves: entry.moves,
+              url: 'https://www.caissa-chess.org/eco/' + key });
+          } catch {
+            return '{"status":"unavailable"}';
+          }
+        }
+      });
+      return 'registered';
+    } catch {
+      console.warn('CAISSA opening lookup registration failed.');
+      return 'rejected';
+    }
+  }
+
+  function setupFaqSearch(document) {
+    const form = document.getElementById('faq-search');
+    if (!form) return;
+    const input = form.elements.namedItem('query');
+    const status = form.querySelector('output');
+    const entries = Array.from(document.querySelectorAll('#faq .faq-answers article'), node => ({
+      node, question: node.querySelector('h3').textContent, answer: node.querySelector('p').textContent
+    }));
+    function reset() {
+      entries.forEach(({ node }) => { node.hidden = false; });
+      status.textContent = '';
+    }
+    form.addEventListener('reset', reset);
+    input.addEventListener('input', () => { if (!input.value.trim()) reset(); });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const words = searchTerms(input.value);
+      const matches = [];
+      for (const { node, question, answer } of entries) {
+        const text = (question + ' ' + answer).toLowerCase();
+        node.hidden = !words.length || !words.every(word => text.includes(word));
+        if (!node.hidden) matches.push({ question, answer });
+      }
+      status.textContent = matches.length ? 'Matching answers: ' + matches.length : 'No matches. Try another keyword or select Show all.';
+      if (event.agentInvoked && typeof event.respondWith === 'function') {
+        event.respondWith(Promise.resolve(matches));
+      }
+    });
+    form.hidden = false;
+  }
+
+  global.CaissaHomeContract = Object.freeze({ classifyAuth, normalizePuzzleProgress, tools, registerPublicSearch, registerOpeningLookup, setupFaqSearch });
   if (!global.document) return;
 
   const document = global.document;
+  void registerPublicSearch(document);
+  void registerOpeningLookup(document);
+  setupFaqSearch(document);
   const topbarAccount = document.getElementById('topbar-account');
   const accountPanel = document.getElementById('account-panel');
   const accountContent = document.getElementById('account-content');
