@@ -12,8 +12,17 @@ test('official Play needs no invite, session, account, cookie, or Supabase', asy
 });
 
 test('homepage enters official Play and canonical navigation is responsive', async ({ page, request }) => {
-  const root=await request.get('/',{maxRedirects:0});expect(root.status()).toBe(308);expect(root.headers().location).toBe('/play');
-  await page.setViewportSize({width:1366,height:768});await page.goto('/');await expect(page).toHaveURL(/\/play$/);
+  const root = await request.get('/', { maxRedirects: 0 });
+  expect(root.status()).toBe(200);
+  expect(root.headers().location).toBeUndefined();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.caissa-chess.org/');
+  const playLink = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Play', exact: true });
+  await expect(playLink).toBeVisible();
+  await expect(playLink).toHaveAttribute('href', '/play');
+  await playLink.click();
+  await expect(page).toHaveURL(/\/play$/);
   const nav=page.getByRole('navigation',{name:'CAISSA main navigation'});await expect(nav).toBeVisible();
   await expect(nav.getByRole('link',{name:'Play',exact:true})).toHaveAttribute('aria-current','page');
   expect(await nav.locator('.nav-item').evaluateAll(nodes=>nodes.filter(node=>getComputedStyle(node).display!=='none')[0]?.textContent.trim())).toBe('Play');
@@ -22,18 +31,28 @@ test('homepage enters official Play and canonical navigation is responsive', asy
   await expect(nav.getByRole('link',{name:'Mentor',exact:true})).toHaveCount(0);
   const desktopBoard=await page.locator('#chessboard').boundingBox();expect(Math.abs(desktopBoard.width-desktopBoard.height)).toBeLessThanOrEqual(1);expect(desktopBoard.width).toBeGreaterThan(400);
   await expect(page.getByText('Internal preview',{exact:true})).toHaveCount(0);await expect(page.getByText('Public Beta',{exact:true})).toHaveCount(0);
-  await page.setViewportSize({width:390,height:844});const launcher=page.getByRole('button',{name:'Open navigation menu'});await expect(launcher).toBeVisible();await launcher.click();await expect(nav).toBeVisible();await page.keyboard.press('Escape');
-  await expect(launcher).toBeFocused();expect(await nav.locator('.nav-item').evaluateAll(nodes=>nodes.filter(node=>getComputedStyle(node).display!=='none')[0]?.textContent.trim())).toBe('Play');const mobileBoard=await page.locator('#chessboard').boundingBox();expect(Math.abs(mobileBoard.width-mobileBoard.height)).toBeLessThanOrEqual(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+  await page.setViewportSize({width:390,height:844});const launcher=page.getByRole('button',{name:'Open navigation menu'});await expect(launcher).toBeVisible();await launcher.click();await expect(nav).toBeVisible();
+  expect(await nav.locator('.nav-item').evaluateAll(nodes=>nodes.filter(node=>getComputedStyle(node).display!=='none')[0]?.textContent.trim())).toBe('Play');
+  await page.keyboard.press('Escape');
+  await expect(launcher).toBeFocused();
+  await expect(nav).toBeHidden();
+  const mobileBoard=await page.locator('#chessboard').boundingBox();expect(Math.abs(mobileBoard.width-mobileBoard.height)).toBeLessThanOrEqual(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
 });
 
 test('restored global destinations remain lazy and Discord opens only by explicit click',async({page,context})=>{
+  await page.addInitScript(() => { window.CAISSA_FICS_AUTO_GUEST_ENABLED = false; });
   await context.route('https://discord.gg/TM7GJPUVfr',route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>CAISSA Discord</title>'}));
   const requests=[];page.on('request',request=>requests.push(request.url()));await page.goto('/play',{waitUntil:'networkidle'});const nav=page.getByRole('navigation',{name:'CAISSA main navigation'});
   expect(requests.some(url=>/\/(?:academy|endgame-(?:trainer|library)|yahoo-classic|fics|spectator-tv)(?:[/?#]|$)/.test(url))).toBe(false);expect(requests.some(url=>/(?:fics-client|fics-style|spectator-tv-)/i.test(url))).toBe(false);expect(requests.some(url=>/^wss?:/i.test(url))).toBe(false);expect(requests.some(url=>url==='https://discord.gg/TM7GJPUVfr')).toBe(false);
   const discord=nav.getByRole('link',{name:'CAISSA Discord',exact:true});await expect(discord).toHaveAttribute('href','https://discord.gg/TM7GJPUVfr');await expect(discord).toHaveAttribute('target','_blank');await expect(discord).toHaveAttribute('rel',/noopener/);await expect(discord).toHaveAttribute('rel',/noreferrer/);
   const popupPromise=context.waitForEvent('page');await discord.click();const popup=await popupPromise;expect(popup.url()).toBe('https://discord.gg/TM7GJPUVfr');await popup.close();
   for(const[label,route]of[['CAISSA Classic','/yahoo-classic'],['Academy','/academy'],['Endgame Trainer','/endgame-trainer'],['Endgame Library','/endgame-library']]){await nav.getByRole('link',{name:label,exact:true}).click();await expect(page).toHaveURL(new RegExp(`${route.replaceAll('/','\\/')}$`));await page.goBack();await expect(page).toHaveURL(/\/play$/);}
-  await nav.getByRole('link',{name:'FICS',exact:true}).click();await expect(page).toHaveURL(/\/fics$/);await expect(page.locator('#ficsSection')).toHaveClass(/active/);await expect(page.locator('#ficsConnectionStatus')).toBeVisible();await page.goBack();await expect(page).toHaveURL(/\/play$/);
+  await nav.getByRole('link',{name:'FICS',exact:true}).click();await expect(page).toHaveURL(/\/fics$/);await expect(page.locator('#ficsSection')).toHaveClass(/active/);await expect(page.locator('#ficsConnectionStatus')).toHaveCount(1);
+  await expect(page.locator('.fics-rd7-session-button')).toBeVisible();
+  const identity = page.locator('.fics-rd7-session-identity');
+  await expect(identity).toBeVisible();
+  await expect(identity).toHaveText('Disconnected');
+  await page.goBack();await expect(page).toHaveURL(/\/play$/);
   await nav.getByRole('link',{name:'Chess TV',exact:true}).click();await expect(page).toHaveURL(/\/spectator-tv$/);await expect(page.locator('#spectatorSection')).toHaveClass(/active/);await expect(page.locator('#spectatorSection')).toBeVisible();await page.goBack();await expect(page).toHaveURL(/\/play$/);
 });
 
@@ -54,7 +73,12 @@ test('real public document starts exactly one Games session and accepts one lega
 
 test('Classic remains isolated from official Play',async({page})=>{await page.goto('/yahoo-classic');await expect(page.locator('body[data-caissa-play-v2-entry]')).toHaveCount(0);await expect(page.getByRole('button',{name:'Report an issue'})).toHaveCount(0);});
 
-test('public Bots owns one Worker from Play through PostGame and tears down cleanly',async({page})=>{await instrumentPlay(page);await page.goto('/play/bots');expect(await page.evaluate(()=>window.CaissaPlayV2BotWorkerReadiness.getSnapshot().activeWorkerCount)).toBe(0);await page.getByLabel(/Casual, Unrated/).check();await page.locator('[data-bot-primary]').click();await expect.poll(()=>page.evaluate(()=>window.CaissaPlayV2BotWorkerReadiness.getSnapshot().activeWorkerCount)).toBe(1);page.once('dialog',dialog=>dialog.accept());await page.locator('[data-active-game-action="resign"]').click();await expect(page.locator('[data-play-v2-post-game-core]')).toBeVisible();expect(await page.evaluate(()=>window.CaissaPlayV2BotWorkerReadiness.getSnapshot().activeWorkerCount)).toBe(0);await page.locator('[data-post-game-action="new-game"]').click();expect(await page.evaluate(()=>window.CaissaPlayV2BotWorkerReadiness.getSnapshot().activeWorkerCount)).toBe(0);});
+test('public Bots owns one Worker from Play through PostGame and tears down cleanly',async({page})=>{await instrumentPlay(page);await page.goto('/play/bots');expect(await page.evaluate(()=>window.CaissaPlayV2BotWorkerReadiness.getSnapshot().activeWorkerCount)).toBe(0);
+  const alternate = page.getByRole('radio', { name: /^Nia, 150 Elo target,/ });
+  await alternate.check();
+  await expect(alternate).toBeChecked();
+  expect(await page.evaluate(() => window.CaissaPlayV2BotWorkerReadiness.getSnapshot().activeWorkerCount)).toBe(0);
+  await page.locator('[data-bot-primary]').click();await expect.poll(()=>page.evaluate(()=>window.CaissaPlayV2BotWorkerReadiness.getSnapshot().activeWorkerCount)).toBe(1);page.once('dialog',dialog=>dialog.accept());await page.locator('[data-active-game-action="resign"]').click();await expect(page.locator('[data-play-v2-post-game-core]')).toBeVisible();expect(await page.evaluate(()=>window.CaissaPlayV2BotWorkerReadiness.getSnapshot().activeWorkerCount)).toBe(0);await page.locator('[data-post-game-action="new-game"]').click();expect(await page.evaluate(()=>window.CaissaPlayV2BotWorkerReadiness.getSnapshot().activeWorkerCount)).toBe(0);});
 
 test('public completed game opens canonical Analyze and returns safely',async({page})=>{
   await instrumentPlay(page,{autoReply:false});
