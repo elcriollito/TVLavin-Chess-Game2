@@ -474,6 +474,7 @@
      */
     function _notifyListeners() {
         const signature = JSON.stringify({
+            sessionId: _clerkInstance?.session?.id || null,
             isLoaded: window.CAISSA_AUTH.isLoaded,
             isSignedIn: window.CAISSA_AUTH.isSignedIn,
             userId: window.CAISSA_AUTH.userId,

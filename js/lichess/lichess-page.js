@@ -915,7 +915,7 @@ function showOAuthResult(result) {
         invalid_code: 'Lichess returned an invalid authorization code. Start a new connection.',
         session_required: 'Sign in to CAISSA with the same account, then start a new Lichess connection.',
         oauth_error: 'Lichess could not authorize the connection.',
-        account_already_linked: 'This Lichess account is already linked to another CAISSA account. Sign in to your original CAISSA account and use Unlink Account before connecting it here.',
+        account_already_linked: 'This Lichess account is already linked to another CAISSA account. Sign in to your original CAISSA account to continue.',
         different_account_reserved: 'Reconnect the Lichess account already reserved for this CAISSA profile.',
         connection_expired: 'This Lichess connection request expired. Start a new connection.',
         unlinked: 'Lichess account unlinked successfully.',

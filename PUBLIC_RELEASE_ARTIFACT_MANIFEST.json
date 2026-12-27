@@ -2268,7 +2268,7 @@
     },
     {
       "path": "js/caissa-auth.js",
-      "sha256": "621e3a8ba5fe5af17d7499b45a07ff48868c39cb58588b14d19fb1b103f9322b"
+      "sha256": "0aee3cd7e98a1ee0d7b2a2e54417b40553a5c9ce0f1eddfee911dd07c0f9ebb0"
     },
     {
       "path": "js/caissa-board-interaction.js",
@@ -2876,7 +2876,7 @@
     },
     {
       "path": "js/lichess/lichess-page.js",
-      "sha256": "a214038b2aebc3fe4642767db53c7e076b3a84632936a12cb26d081e45dbe999"
+      "sha256": "381305bd15f9475653a4578f2693a20f160b3b3cdc940c626edec45f9a3d2172"
     },
     {
       "path": "js/lichess/lichess-provider.js",
@@ -7308,7 +7308,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "66986fe585b3e7c5ddb05a989f6006090a076b567e95c8c6a44513f0c61022be"
+      "sha256": "d5f44a43b46286615454c60a9ee083f3e98c0b0c9a77f3638a127cee0ffa25ef"
     },
     {
       "path": "worker/stats-worker.js",

@@ -217,7 +217,10 @@ test('OAuth callback posts with the loaded Clerk session, cleans the URL and pre
     await expect(page.locator('#connection-state')).toHaveText('Connected');
     await page.reload();
     await expect(page.getByRole('link', { name: '@QAUser ↗' })).toHaveAttribute('href', 'https://lichess.org/@/QAUser');
+    const revoked = page.waitForResponse(response => response.request().method() === 'DELETE'
+        && response.url().endsWith('action=disconnect'));
     await page.getByRole('button', { name: 'Disconnect' }).click();
+    expect((await revoked).status()).toBe(204);
     expect(data.connected).toBe(false);
     await expect(page.getByRole('button', { name: 'Connect Lichess Account' })).toBeEnabled();
 });
@@ -673,4 +676,60 @@ test('phone reload keeps an expired association reserved and never opens a game 
     await expect(page.locator('#match-form')).toBeHidden();
     expect(await page.evaluate(() => window.qaLichessConnections)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('real auth bridge resets Lichess on a new Clerk session for the same owner', async ({ page, context }) => {
+    const data = await fixture(context, { connected: false });
+    // Let caissa-auth.js register its actual SDK listener and emit the event.
+    // Only the external SDK and its public configuration are synthetic.
+    await page.route(/\/js\/caissa-auth\.js(?:\?|$)/u, route => route.continue());
+    await page.route(/\/js\/auth-config\.js(?:\?|$)/u, route => route.fulfill({
+        contentType: 'text/javascript',
+        body: "window.CAISSA_AUTH_CONFIG={CLERK_PUBLISHABLE_KEY:'fixture',DEFAULT_FREE_CREDITS:0," +
+            "STORAGE_KEYS:{USER_PROFILE:'qa-profile',AUTH_STATE:'qa-auth'}};" +
+            "window.CAISSA_AUTH_CONFIG_UTILS={isValidClerkPublishableKey:key=>key==='fixture'};"
+    }));
+    await context.addInitScript(() => {
+        window.Clerk = {
+            load: async () => {},
+            user: { id: 'qa', fullName: 'QA' },
+            session: { id: 'session-a', getToken: async () => 'first' },
+            addListener(listener) { window.notifyClerk = listener; }
+        };
+    });
+    await page.goto('/lichess');
+    await expect(page.locator('#profile')).toContainText('@QAUser');
+    data.associated = false;
+    const requests = [];
+    page.on('request', request => {
+        if (request.url().endsWith('action=status')) requests.push(request.headers().authorization);
+    });
+    const changes = await page.evaluate(() => {
+        const owners = [];
+        if (window.CAISSA_AUTH.status !== 'authenticated') throw new Error('Fixture authentication did not finish');
+        window.addEventListener('caissa-auth-change', event => owners.push(event.detail.userId));
+        window.notifyClerk();
+        window.Clerk.session = { id: 'session-b', getToken: async () => 'second' };
+        window.notifyClerk();
+        window.notifyClerk();
+        return owners;
+    });
+    expect(changes).toEqual(['qa']);
+    await expect(page.locator('#connection-state')).toHaveText('Lichess disconnected');
+    await expect(page.locator('#profile')).toHaveText('');
+    await expect(page.locator('#profile')).not.toHaveAttribute('href', /.+/);
+    expect(requests).toEqual(['Bearer second']);
+});
+
+test('reserved account recovery never recommends the unavailable Unlink action', async ({ page, context }) => {
+    await fixture(context, { connected: false, associated: false, unlinkEnabled: false });
+    await page.route('**/api/lichess/connect?action=callback', route => route.fulfill({
+        json: { result: 'account_already_linked' }
+    }));
+    await page.goto('/lichess#lichessReturn=1&state=' + 'A'.repeat(43) + '&code=FIXTURE_CODE');
+    await expect(page.locator('#lichess-recovery a')).toBeVisible();
+    await expect(page.locator('#lichess-recovery a')).toHaveAttribute('href', '/signin?redirect_url=%2Flichess');
+    await expect(page.locator('#lichess-message')).toContainText('original CAISSA account');
+    expect(await page.locator('#lichess-message').textContent()).not.toMatch(/unlink/iu);
+    await expect(page.locator('#unlink-account')).toBeHidden();
 });
