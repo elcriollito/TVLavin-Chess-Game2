@@ -16,7 +16,10 @@ test('bounded batches use real IndexedDB and leave failed or edited items pendin
         })));
         const requests = [];
         window.fetch = async (url, request) => {
-            if (url.includes('/pull')) return Response.json({ complete: true, collections: [], positions: [], serverTime: '2026-01-01T00:00:00Z' });
+            if (url.includes('/pull')) return Response.json({ complete: true, collections: [],
+                positions: Array.from({ length: 205 }, (_, i) => ({
+                    local_id: String(i + 1), fen: i === 0 ? 'edited' : 'fixture', synced_at: '2026-01-01T00:00:00Z'
+                })), serverTime: '2026-01-01T00:00:00Z' });
             const { positions = [], deletions = [] } = JSON.parse(request.body);
             const items = positions.length ? positions : deletions;
             requests.push([items.length, items[0].localId]);

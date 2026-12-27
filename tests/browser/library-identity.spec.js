@@ -150,6 +150,66 @@ test('bounded replay respects edits and deletions queued during a pull', async (
         return { outcome, edited: await db.get(POSITIONS, 'editing'), restored: !!(await db.get(POSITIONS, 'deleted')),
             deletion: (await db.get(DELETIONS, 1)).syncStatus };
     });
-    expect(result).toEqual({ outcome: { success: true, pushed: 0, pulled: 0 },
+    expect(result).toEqual({ outcome: { success: false, error: 'Library reconciliation required' },
         edited: { id: 'editing', fen: 'local', syncStatus: 'pending' }, restored: false, deletion: 'pending' });
+});
+
+test('unreconciled remote changes block the entire library batch and keep the last good marker', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+        await CaissaSync.setEnabled(true);
+        const db = CaissaSync._session.db;
+        const { POSITIONS, SYNC_METADATA } = db.STORES;
+        const base = { local_id: 'known', fen: 'old', notes: 'trusted', synced_at: '2026-01-01T00:00:02Z' };
+        const other = { local_id: 'other', fen: 'new', synced_at: '2026-01-01T00:00:03Z' };
+        const rounds = [
+            [[base]], [[{ ...base, synced_at: '2026-01-01T00:00:04Z' }]],
+            [[other, { ...base, fen: 'changed', synced_at: '2026-01-01T00:00:01Z' }]],
+            [[other, { ...base, notes: 'changed', synced_at: '2026-01-01T00:00:04Z' }]],
+            [[other, { ...base, fen: 'late', synced_at: '2026-01-01T00:00:03Z' }]],
+            [[other, { ...base, tags: ['changed'], synced_at: undefined }]],
+            [[other]], [[other, base], [{ local_id: 'unsupported' }]],
+            [[other, { ...base, collection_local_id: 'unsupported' }]],
+            [[other, base, base]]
+        ];
+        const outcomes = [];
+        for (const [positions, collections = []] of rounds) {
+            window.fetch = async () => Response.json({ complete: true, positions, collections,
+                serverTime: '2026-01-01T00:00:1' + outcomes.length + 'Z' });
+            const outcome = await CaissaSync.syncNow();
+            outcomes.push(outcome.success ? outcome.pulled : outcome.error);
+        }
+        return { outcomes, known: (await db.get(POSITIONS, 'known')).fen, inserted: !!await db.get(POSITIONS, 'other'),
+            marker: (await db.get(SYNC_METADATA, 'lastSyncTime')).value, reported: CaissaSync.getLastSyncTime() };
+    });
+    expect(result).toEqual({ outcomes: [1, 0, ...Array(8).fill('Library reconciliation required')], known: 'old',
+        inserted: false, marker: Date.parse('2026-01-01T00:00:11Z'), reported: Date.parse('2026-01-01T00:00:11Z') });
+});
+
+test('unsupported local collections and ambiguous deletions stay queued without any push', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+        const outcomes = [], requests = [];
+        window.fetch = async url => {
+            requests.push(url);
+            return Response.json({ synced: { deletions: 1, positions: 1 }, complete: true,
+                positions: [], collections: [], serverTime: '2026-01-01T00:00:00Z' });
+        };
+        for (const item of ['collection', 'deletion', 'reference', 'collision']) {
+            changeSession(item, item + '-1');
+            await CaissaSync.setEnabled(true);
+            const db = CaissaSync._session.db;
+            const { POSITIONS, COLLECTIONS, DELETIONS } = db.STORES;
+            if (item === 'collection') await db.put(COLLECTIONS, { id: 'c', name: 'local' });
+            if (item === 'deletion' || item === 'collision') {
+                await db.put(DELETIONS, { id: 'd', itemId: 'key', syncStatus: 'pending',
+                    itemType: item === 'collision' ? 'position' : 'collection' });
+            }
+            if (item !== 'deletion') await db.put(POSITIONS, { id: 'key', fen: 'local', syncStatus: 'pending',
+                collectionId: item === 'reference' ? 'c' : null });
+            const outcome = await CaissaSync.syncNow();
+            outcomes.push([outcome.success, (await db.getByIndex(POSITIONS, 'syncStatus', 'pending')).length,
+                (await db.getByIndex(DELETIONS, 'syncStatus', 'pending')).length]);
+        }
+        return { outcomes, requests };
+    });
+    expect(result).toEqual({ outcomes: [[false, 1, 0], [false, 0, 1], [false, 1, 0], [false, 1, 1]], requests: [] });
 });

@@ -97,19 +97,18 @@ const CaissaSync = {
 
     async _pushLocalChanges(token, session) {
         session.check();
-        // Get all positions with syncStatus = 'pending'
-        const pendingPositions = await session.db.getByIndex(
-            session.db.STORES.POSITIONS,
-            'syncStatus',
-            'pending'
-        );
-
-        // Get all pending deletions
-        const pendingDeletions = await session.db.getByIndex(
-            session.db.STORES.DELETIONS,
-            'syncStatus',
-            'pending'
-        );
+        const { POSITIONS, COLLECTIONS, DELETIONS } = session.db.STORES;
+        const unsupported = () => new Error('Library reconciliation required');
+        if (await session.db.count(COLLECTIONS) || await session.db.count(POSITIONS) > 500) throw unsupported();
+        const local = await session.db.getAll(POSITIONS);
+        const pendingDeletions = await session.db.getByIndex(DELETIONS, 'syncStatus', 'pending');
+        const ids = new Set(local.map(row => String(row.id)));
+        if (local.length > 500 || ids.size !== local.length || local.some(row => row.collectionId != null) ||
+            pendingDeletions.some(item => item.itemType !== 'position' || ids.has(String(item.itemId)))) {
+            throw unsupported();
+        }
+        const pendingPositions = local.filter(row => row.syncStatus === 'pending');
+        session.check();
 
         // Nothing to push
         if (pendingPositions.length === 0 && pendingDeletions.length === 0) {
@@ -226,40 +225,68 @@ const CaissaSync = {
             !Array.isArray(collections) || collections.length > 200 || !Number.isFinite(cursor)) {
             throw new Error('Incomplete library response');
         }
-        const { POSITIONS, DELETIONS, SYNC_METADATA } = session.db.STORES;
-        let count = 0;
-        await this._write(session, [POSITIONS, DELETIONS, SYNC_METADATA], tx => {
-            const store = tx.objectStore(POSITIONS);
-            // Queue this read before the position lookups in the same transaction.
-            // A deletion made while fetch was pending must not be resurrected.
-            const deleted = new Set();
-            const pending = tx.objectStore(DELETIONS).index('syncStatus').getAll('pending');
-            pending.onsuccess = () => {
-                for (const item of pending.result) {
-                    if (item.itemType === 'position') deleted.add(String(item.itemId));
-                }
-            };
-            for (const row of positions) {
-                const request = store.get(row.local_id);
-                request.onsuccess = () => {
-                    session.check();
-                    if (deleted.has(String(row.local_id))) return;
-                    const local = request.result;
-                    const modified = row.synced_at ?? row.last_modified;
-                    if (local && (local.syncStatus === 'pending' ||
-                        !(new Date(modified) > new Date(local.lastModified || 0)))) return;
-                    store.put({
-                        id: row.local_id, fen: row.fen, fenHash: row.fen_hash, title: row.title,
-                        notes: row.notes, tags: row.tags || [], isFavorite: row.is_favorite || false,
-                        collectionId: row.collection_id, engineReport: row.engine_report,
-                        annotations: row.annotations, dateAdded: row.date_added,
-                        lastModified: modified, syncStatus: 'synced'
-                    });
-                    count++;
-                };
+        if (!advanceCursor) return { count: 0, cursor: session.cursor };
+        const remote = new Map();
+        for (const row of positions) {
+            const key = String(row?.local_id);
+            if (row?.local_id == null || remote.has(key) || row.collection_local_id != null ||
+                row.collection_id != null || typeof row.fen !== 'string' || !row.fen) {
+                throw new Error('Library reconciliation required');
             }
-            if (advanceCursor) tx.objectStore(SYNC_METADATA).put({ key: 'lastSyncTime', value: cursor });
+            remote.set(key, {
+                id: row.local_id, fen: row.fen, fenHash: row.fen_hash, title: row.title,
+                notes: row.notes, tags: row.tags || [], isFavorite: row.is_favorite || false,
+                collectionId: null, engineReport: row.engine_report, annotations: row.annotations,
+                dateAdded: row.local_created_at ?? row.date_added,
+                lastModified: row.synced_at ?? row.last_modified, syncStatus: 'synced'
+            });
+        }
+        if (collections.length) throw new Error('Library reconciliation required');
+
+        // Validate the full bounded snapshot before queuing any write. An absent
+        // row is not a deletion instruction. Equal or reversed clocks cannot
+        // select between different contents without durable server revisions.
+        const content = row => JSON.stringify([row.fen, row.fenHash ?? null, row.title ?? null,
+            row.notes ?? null, row.tags ?? [], row.isFavorite ?? false, row.engineReport ?? null,
+            row.annotations ?? [], row.dateAdded ?? null]);
+        const { POSITIONS, DELETIONS, COLLECTIONS, SYNC_METADATA } = session.db.STORES;
+        let count = null;
+        await this._write(session, [POSITIONS, DELETIONS, COLLECTIONS, SYNC_METADATA], tx => {
+            const store = tx.objectStore(POSITIONS);
+            const collectionsCount = tx.objectStore(COLLECTIONS).count();
+            const deletionsCount = tx.objectStore(DELETIONS).count();
+            const existing = store.getAll(undefined, 501);
+            existing.onsuccess = () => {
+                session.check();
+                if (collectionsCount.result || deletionsCount.result || existing.result.length > remote.size) return;
+                const incoming = new Map(remote);
+                const refreshed = [];
+                const seen = new Set();
+                for (const local of existing.result) {
+                    const key = String(local.id);
+                    const row = incoming.get(key);
+                    if (!row || seen.has(key) || local.syncStatus !== 'synced' || local.collectionId != null) return;
+                    seen.add(key);
+                    if (content(local) === content(row)) {
+                        // Remember a newer observation even if the content did
+                        // not change, so a later stale replay cannot win.
+                        if (row.lastModified != null && new Date(row.lastModified) > new Date(local.lastModified ?? 0)) {
+                            refreshed.push({ ...local, lastModified: row.lastModified });
+                        }
+                        incoming.delete(key);
+                        continue;
+                    }
+                    if (row.lastModified == null || local.lastModified == null ||
+                        !(new Date(row.lastModified) > new Date(local.lastModified))) return;
+                    row.id = local.id;
+                }
+                for (const row of refreshed) store.put(row);
+                for (const row of incoming.values()) store.put(row);
+                tx.objectStore(SYNC_METADATA).put({ key: 'lastSyncTime', value: cursor });
+                count = incoming.size;
+            };
         });
+        if (count === null) throw new Error('Library reconciliation required');
         return { count, cursor };
     },
 
