@@ -36,17 +36,19 @@ export function publicLichessCapabilities(env = process.env) {
 
 function allowedBaseUrl(env) {
     const configured = String(env.CAISSA_LICHESS_BASE_URL || '').replace(/\/+$/u, '');
-    if (configured) {
-        try {
-            const url = new URL(configured);
-            if (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname)) return '';
-            return url.origin;
-        } catch { return ''; }
+    const production = 'https://www.caissa-chess.org';
+    if (env.VERCEL_ENV === 'preview') {
+        if (!/^[a-z0-9-]+\.vercel\.app$/u.test(String(env.VERCEL_URL || ''))) return '';
+        const preview = `https://${env.VERCEL_URL}`;
+        return !configured || configured === preview ? preview : '';
     }
-    if (env.VERCEL_ENV === 'preview' && /^[a-z0-9-]+\.vercel\.app$/u.test(String(env.VERCEL_URL || ''))) {
-        return `https://${env.VERCEL_URL}`;
-    }
-    return 'https://www.caissa-chess.org';
+    if (env.VERCEL_ENV === 'production') return !configured || configured === production ? production : '';
+    if (!configured) return production;
+    try {
+        const url = new URL(configured);
+        const loopback = ['localhost', '127.0.0.1'].includes(url.hostname) && url.protocol === 'http:';
+        return url.origin === configured && (url.protocol === 'https:' || loopback) ? configured : '';
+    } catch { return ''; }
 }
 
 function boundedInteger(value, fallback, min, max) {

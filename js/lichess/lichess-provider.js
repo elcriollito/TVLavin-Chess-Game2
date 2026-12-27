@@ -7,6 +7,7 @@ export function createLichessProvider(options = {}) {
     const fetchImpl = options.fetchImpl || fetch;
     let eventAbort = null, gameAbort = null, seekAbort = null, account = null, activeGame = null, disposed = false;
     let eventLeader = false, eventsReady = false, sessionVersion = 0;
+    let sessionRequests = new AbortController();
     const challenges = new Map();
     const eventChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('caissa-lichess-events-s001') : null;
     eventChannel?.addEventListener('message', ({ data }) => {
@@ -48,11 +49,20 @@ export function createLichessProvider(options = {}) {
 
     async function request(path, init = {}) {
         const { accessToken, ...requestInit } = init;
+        // Streams have their own controller. All short requests share the
+        // current session lifetime, including OAuth redirects and Disconnect.
+        const session = sessionRequests.signal;
+        const signal = init.signal || session;
         const token = accessToken || await tokenProvider();
+        session.throwIfAborted();
+        signal.throwIfAborted();
         if (!token) throw providerError('AUTH_REQUIRED');
-        const response = await fetchImpl(path, { ...requestInit, headers: { 'Content-Type': 'application/json', ...(requestInit.headers || {}), Authorization: `Bearer ${token}` } });
+        const response = await fetchImpl(path, { ...requestInit, signal, headers: { 'Content-Type': 'application/json', ...(requestInit.headers || {}), Authorization: `Bearer ${token}` } });
+        session.throwIfAborted();
+        signal.throwIfAborted();
         if (!response.ok) {
             const body = await response.json().catch(() => ({}));
+            session.throwIfAborted();
             const error = providerError(body.code || (response.status === 401 ? 'LICHESS_AUTH_EXPIRED' : 'LICHESS_PROVIDER_UNAVAILABLE'));
             error.status = response.status;
             const retryAfter = response.headers.get('Retry-After');
@@ -72,8 +82,10 @@ export function createLichessProvider(options = {}) {
     }
 
     async function connect() {
+        const session = sessionRequests.signal;
         const response = await request('/api/lichess/connect?action=start', { method: 'POST' });
         const value = await response.json();
+        session.throwIfAborted();
         if (!/^https:\/\/lichess\.org\/oauth\?/u.test(value.authorizationUrl || '')) throw providerError('LICHESS_OAUTH_URL_INVALID');
         location.assign(value.authorizationUrl);
     }
@@ -95,15 +107,17 @@ export function createLichessProvider(options = {}) {
     }
 
     async function unlink(accessToken, idempotencyKey, version) {
+        const session = sessionRequests.signal;
         const response = await request('/api/lichess/connect?action=unlink', {
             method: 'POST', accessToken,
             headers: { 'Idempotency-Key': idempotencyKey },
             body: JSON.stringify({ confirmation: 'UNLINK', version, remoteMatchmakingAcknowledged: true })
         });
         const result = await response.json();
+        session.throwIfAborted();
         if (result.status === 'AUTHORIZATION_REQUIRED') {
             const target = new URL(result.authorizationUrl);
-            if (target.origin !== 'https://lichess.org' || target.pathname !== '/oauth') {
+            if (target.origin !== 'https://lichess.org' || target.pathname !== '/oauth' || target.username || target.password || target.hash) {
                 throw new Error('LICHESS_UNLINK_REDIRECT_INVALID');
             }
             window.location.assign(target.href);
@@ -324,6 +338,8 @@ export function createLichessProvider(options = {}) {
 
     function stop() {
         sessionVersion++;
+        sessionRequests.abort();
+        if (!disposed) sessionRequests = new AbortController();
         if (eventLeader) {
             setEventsReady(false);
             broadcastEventState();

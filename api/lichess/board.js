@@ -5,7 +5,7 @@ import { createLichessClient, formBody, readLichessJson } from '../_lib/lichess-
 import { validateChallenge, validateSeek, validGameId, validMove } from '../_lib/lichess-board-policy.js';
 import { lichessConnectConfig } from '../_lib/lichess-connect-config.js';
 import { decryptLichessSecret } from '../_lib/lichess-crypto.js';
-import { createLichessStore } from '../_lib/lichess-store.js';
+import { createLichessStore, lichessGrantExpired } from '../_lib/lichess-store.js';
 
 const BOARD_ACTIONS = new Set(['events', 'game-stream', 'seek', 'ongoing', 'challenge', 'move', 'resign', 'abort', 'draw', 'history']);
 const CHALLENGE_ACTIONS = new Set(['accept', 'decline', 'cancel']);
@@ -31,6 +31,7 @@ export default async function handler(req, res, dependencies = {}) {
         const store = dependencies.store || createLichessStore();
         const connection = await store.connectionForUser(auth.userId);
         if (!connection) return res.status(409).json({ code: 'LICHESS_NOT_CONNECTED' });
+        if (lichessGrantExpired(connection)) return res.status(401).json({ code: 'LICHESS_AUTH_EXPIRED' });
         const writes = config.unlinkEnabled && req.method === 'POST'
             && ['seek', 'challenge', 'move', 'resign', 'abort', 'draw'].includes(action);
         if (writes) {

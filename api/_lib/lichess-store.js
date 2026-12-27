@@ -1,5 +1,10 @@
 import { getSupabase } from './supabase.js';
 
+// Historical grants may have no expiration. Reject invalid timestamps rather than using a stale token.
+export function lichessGrantExpired(connection, now = Date.now()) {
+    return connection.token_expires_at != null && !(Date.parse(connection.token_expires_at) > now);
+}
+
 export function createLichessStore({ db = getSupabase() } = {}) {
     return {
         async createTransaction(row) {
@@ -88,7 +93,7 @@ export function createLichessStore({ db = getSupabase() } = {}) {
         },
         async associationForUser(clerkUserId) {
             const { data, error } = await db.from('caissa_lichess_connections')
-                .select('status,version,lichess_user_id,lichess_username,profile')
+                .select('status,version,lichess_user_id,lichess_username,profile,token_expires_at')
                 .eq('clerk_user_id', clerkUserId).neq('status', 'unlinked').maybeSingle();
             if (error) throw storeError(error, 'LICHESS_CONNECTION_READ_FAILED');
             return data || null;

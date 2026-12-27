@@ -132,7 +132,7 @@
     },
     {
       "path": "api/_lib/lichess-connect-config.js",
-      "sha256": "d9f7150cfe878543a32030700e6be2f7708681767d4c69b8e5c681c70836f2f1"
+      "sha256": "043c713798834196af4d4a0ec36c49b7d9002cf9093a7dfe80bf0a854f9158f1"
     },
     {
       "path": "api/_lib/lichess-crypto.js",
@@ -152,11 +152,11 @@
     },
     {
       "path": "api/_lib/lichess-store.js",
-      "sha256": "9ecf3d3faae62f495d32a823d212a44e288b25316d6568e6a5d7fd616816af9a"
+      "sha256": "01652019099f7b2fde23125b117e61b70211bb2d33003ca3771fa9ca3fd2683b"
     },
     {
       "path": "api/_lib/lichess-unlink-policy.js",
-      "sha256": "c88989c31b266a6de512283adfa21523a6b3e671529a7adc2255bf55be29a225"
+      "sha256": "94d44b5446c88addb091d6c0cee9e8d824ca9a6890a3a418f4d5dd8f11bbf1e6"
     },
     {
       "path": "api/_lib/logger.js",
@@ -820,7 +820,7 @@
     },
     {
       "path": "api/lichess/board.js",
-      "sha256": "80a8b737c689a750ba1ac0a0ded8a4edd53611b977263e304dfeb550010cfb21"
+      "sha256": "974af14ebceb4f33eb0901ebc05fdc340f38927bf67f56cefc05840af515a073"
     },
     {
       "path": "api/lichess/callback.js",
@@ -828,7 +828,7 @@
     },
     {
       "path": "api/lichess/connect.js",
-      "sha256": "71c3f1324a5786a3fb12f4646353c48c84d416afce4457d55246c3ed354abe03"
+      "sha256": "22bd6b5fdd97a99205b31e7347e1f8c5b4c2a71b12bff3c046d147d25fcd7247"
     },
     {
       "path": "api/lichess/games.js",
@@ -2876,11 +2876,11 @@
     },
     {
       "path": "js/lichess/lichess-page.js",
-      "sha256": "126d5785b743e2d56d168e700252b0424bcfef250fefdbafd771fa91ef3ba647"
+      "sha256": "a214038b2aebc3fe4642767db53c7e076b3a84632936a12cb26d081e45dbe999"
     },
     {
       "path": "js/lichess/lichess-provider.js",
-      "sha256": "1f973e9192a2754ff401a9a9cfc724e78956d60d8262077d60306e4e55c957f6"
+      "sha256": "8f7deac49fe25246ff49a58283f317a72287af5f5c14f45f80aa2f567a03cff6"
     },
     {
       "path": "js/live-tournaments-config.js",

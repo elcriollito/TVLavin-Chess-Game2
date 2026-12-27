@@ -621,3 +621,56 @@ for (const [device, project] of [['iPhone 13', 'webkit'], ['Pixel 7', 'chromium'
         } finally { await context.close(); }
     });
 }
+
+test('a Clerk identity switch clears a reserved account and cancels the pending OAuth redirect', async ({ page, context }) => {
+    const data = await fixture(context, { connected: false });
+    let release;
+    const waiting = new Promise(resolve => { release = resolve; });
+    const redirects = [];
+    await page.route('https://lichess.org/**', route => { redirects.push('redirect'); return route.abort(); });
+    await page.route('**/api/lichess/connect?action=start', async route => {
+        await waiting;
+        await route.fulfill({ json: { authorizationUrl: 'https://lichess.org/oauth?state=fixture' } });
+    });
+    await page.goto('/lichess');
+    await expect(page.locator('#profile')).toContainText('@QAUser');
+    const started = page.waitForRequest('**/api/lichess/connect?action=start');
+    const aborted = page.waitForEvent('requestfailed', req => req.url().endsWith('action=start'));
+    await page.locator('#connect').click();
+    await started;
+    data.associated = false;
+    await page.evaluate(() => {
+        window.CAISSA_AUTH.userId = 'qa-other';
+        window.dispatchEvent(new Event('caissa-auth-change'));
+    });
+    release();
+    await aborted;
+    await expect(page.locator('#connection-state')).toHaveText('Lichess disconnected');
+    await expect(page.locator('#profile')).toHaveText('');
+    await expect(page.locator('#profile')).not.toHaveAttribute('href', /.+/);
+    await expect(page.locator('#connect')).toBeEnabled();
+    expect(redirects).toEqual([]);
+});
+
+test('phone reload keeps an expired association reserved and never opens a game stream', async ({ page, context }) => {
+    const data = await fixture(context);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.route('**/api/lichess/connect?action=status', route => route.fulfill({
+        json: { connected: false, associated: true, expired: data.connected, version: 6,
+            account: { id: 'qauser', username: 'QAUser' } }
+    }));
+    await page.goto('/lichess');
+    await expect(page.locator('#lichess-message')).toContainText('authorization expired');
+    await page.reload();
+    await expect(page.locator('#connection-state')).toContainText('account link reserved');
+    await expect(page.locator('#connect')).toBeHidden();
+    await expect(page.locator('#disconnect')).toBeEnabled();
+    await expect(page.locator('#unlink-account')).toBeHidden();
+    await page.locator('#disconnect').click();
+    await expect(page.locator('#connect')).toBeVisible();
+    await expect(page.locator('#connect')).toBeEnabled();
+    await expect(page.locator('#disconnect')).toBeHidden();
+    await expect(page.locator('#match-form')).toBeHidden();
+    expect(await page.evaluate(() => window.qaLichessConnections)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

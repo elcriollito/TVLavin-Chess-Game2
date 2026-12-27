@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import handler from '../../api/lichess/connect.js';
 import { encryptLichessSecret, hashLichessState } from '../../api/_lib/lichess-crypto.js';
 import { createLichessStore } from '../../api/_lib/lichess-store.js';
@@ -8,7 +9,9 @@ const key = Buffer.alloc(32, 9).toString('base64');
 const env = { CAISSA_LICHESS_CONNECT_ENABLED: '1', CAISSA_LICHESS_TOKEN_ENCRYPTION_KEY: key,
     CAISSA_LICHESS_UNLINK_ENABLED: '1',
     CAISSA_LICHESS_BASE_URL: 'https://preview.example.test', CAISSA_LICHESS_CLIENT_ID: 'preview.example.test' };
-const auth = async () => ({ authenticated: true, userId: 'user_owner1' });
+const auth = async () => ({ authenticated: true, userId: 'user_owner1', sessionId: 'sess_owner1' });
+const verifyActiveSession = async () => ({ authenticated: true });
+const sessionDigest = createHash('sha256').update('sess_owner1').digest('hex');
 
 function response() {
     return { statusCode: 200, headers: {}, body: null, setHeader(key, value) { this.headers[key] = value; },
@@ -49,7 +52,7 @@ test('OAuth navigation returns to Lichess Connect without depending on the old C
 });
 
 test('OAuth completion consumes owner-bound state, exchanges PKCE, verifies account, and encrypts the access token', async () => {
-    const state = 'A'.repeat(43), verifier = 'B'.repeat(86), binding = `oauth:${hashLichessState(state)}`;
+    const state = 'A'.repeat(43), verifier = 'B'.repeat(86), binding = `oauth:${hashLichessState(state)}:session:${sessionDigest}`;
     const encryptedVerifier = encryptLichessSecret(verifier, binding, env);
     let saved;
     const store = {
@@ -67,7 +70,8 @@ test('OAuth completion consumes owner-bound state, exchanges PKCE, verifies acco
     ];
     const req = { method: 'POST', query: { action: 'callback' }, headers: {}, body: { state, code: 'CODE_12345678' } };
     const res = response();
-    await handler(req, res, { env, store, authenticate: auth, fetchImpl: async (url, options) => {
+    await handler(req, res, { env, store, authenticate: auth, verifyActiveSession, fetchImpl: async (url, options) => {
+        if (new URL(url).pathname === '/api/token/test') return Response.json({ token_ABC12345: { userId: 'alice', scopes: 'board:play' } });
         if (new URL(url).pathname === '/api/token') {
             const exchange = new URLSearchParams(options.body);
             assert.equal(exchange.get('redirect_uri'), 'https://preview.example.test/api/lichess/callback');
@@ -197,11 +201,11 @@ test('unknown connect actions are rejected before authentication or rate-limit a
 
 test('a cross-account unique conflict is reported specifically and the orphan OAuth token is revoked', async () => {
     const state = 'H'.repeat(43), verifier = 'I'.repeat(86);
-    const encryptedVerifier = encryptLichessSecret(verifier, `oauth:${hashLichessState(state)}`, env);
+    const encryptedVerifier = encryptLichessSecret(verifier, `oauth:${hashLichessState(state)}:session:${sessionDigest}`, env);
     let revoked = false;
     const res = response();
     await handler({ method: 'POST', query: { action: 'callback' }, headers: {}, body: { state, code: 'CODE_12345678' } }, res, {
-        env, authenticate: auth, rateLimit: () => ({ allowed: true }),
+        env, authenticate: auth, verifyActiveSession, rateLimit: () => ({ allowed: true }),
         store: {
             consumeTransaction: async () => ({
                 clerk_user_id: 'user_owner1', verifier_ciphertext: encryptedVerifier.ciphertext,
@@ -213,8 +217,9 @@ test('a cross-account unique conflict is reported specifically and the orphan OA
         fetchImpl: async (url, options = {}) => {
             const path = new URL(url).pathname;
             if (path === '/api/token' && options.method === 'POST') {
-                return new Response(JSON.stringify({ access_token: 'token_CONFLICT123' }), { status: 200 });
+                return new Response(JSON.stringify({ token_type: 'Bearer', expires_in: 3600, access_token: 'token_CONFLICT123' }), { status: 200 });
             }
+            if (path === '/api/token/test') return Response.json({ token_CONFLICT123: { userId: 'alice', scopes: 'board:play' } });
             if (path === '/api/account') return new Response(JSON.stringify({ id: 'Alice', username: 'Alice' }), { status: 200 });
             if (path === '/api/token' && options.method === 'DELETE') {
                 revoked = true; return new Response(null, { status: 204 });
