@@ -7312,7 +7312,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "66986fe585b3e7c5ddb05a989f6006090a076b567e95c8c6a44513f0c61022be"
+      "sha256": "de6099868c0ef3ff85734e815de5f918d53e872e050cd5a7e68a4e5d79b82778"
     },
     {
       "path": "worker/stats-worker.js",
