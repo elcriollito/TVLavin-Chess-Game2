@@ -1196,18 +1196,19 @@ const LibraryUI = {
 
         if (!indicatorEl || !window.CaissaSync) return;
 
-        // Check if user is authenticated
-        const isAuth = window.CaissaAuth?.isAuthenticated();
-        const isEnabled = window.CaissaSync.isEnabled();
-        const status = window.CaissaSync.getStatus();
-        const lastSyncText = window.CaissaSync.getLastSyncText();
-
-        // Hide if not authenticated
-        if (!isAuth) {
+        // The legacy local database has no verified owner. Never offer its
+        // contents for upload on sign-in or reuse a previous session's status.
+        if (!window.CaissaSync.isEnabled()) {
+            indicatorEl.textContent = '';
             indicatorEl.style.display = 'none';
-            if (btnEl) btnEl.style.display = 'none';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.style.display = 'none';
+            }
             return;
         }
+        const status = window.CaissaSync.getStatus();
+        const lastSyncText = window.CaissaSync.getLastSyncText();
 
         indicatorEl.style.display = 'flex';
         if (btnEl) btnEl.style.display = 'block';
@@ -1215,11 +1216,7 @@ const LibraryUI = {
         // Update status icon and text
         let icon, text, statusClass;
 
-        if (!isEnabled) {
-            icon = 'cloud-slash';
-            text = libraryText('library.syncDisabled', 'Sync disabled');
-            statusClass = 'disabled';
-        } else if (status === 'syncing') {
+        if (status === 'syncing') {
             icon = 'sync fa-spin';
             text = libraryText('library.syncing', 'Syncing…');
             statusClass = 'syncing';
@@ -1252,21 +1249,19 @@ const LibraryUI = {
      * Handle sync now button click
      */
     async handleSyncNow() {
-        if (!window.CaissaSync) {
+        if (!window.CaissaSync?.isEnabled()) {
             this.showNotification(libraryText('library.syncUnavailable', 'Sync not available'), 'error');
             return;
         }
 
-        if (!window.CaissaAuth?.isAuthenticated()) {
-            this.showNotification(libraryText('library.signInSync', 'Sign in to sync your library'), 'error');
-            return;
-        }
+        const activeSession = window.CAISSA_AUTH?.clerk?.session?.id;
 
         // Update indicator to syncing state
         this.renderSyncIndicator();
 
         try {
             const result = await window.CaissaSync.syncNow();
+            if (!window.CaissaSync.isEnabled() || activeSession !== window.CAISSA_AUTH?.clerk?.session?.id) return;
 
             if (result.success) {
                 const { pushed, pulled } = result;
@@ -1275,15 +1270,6 @@ const LibraryUI = {
                     : libraryText('library.upToDate', 'Library is up to date');
                 this.showNotification(msg);
 
-                // Refresh lists if changes were pulled
-                if (pulled > 0 && this.isOpen) {
-                    if (this.currentTab === 'positions') {
-                        await this.renderPositionList();
-                    } else if (this.currentTab === 'games') {
-                        await this.renderCollectionList();
-                    }
-                    await this.updateStats();
-                }
             } else {
                 this.showNotification(result.error || libraryText('library.syncFailed', 'Sync failed'), 'error');
             }

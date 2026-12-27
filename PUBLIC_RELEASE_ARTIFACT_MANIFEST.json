@@ -1608,7 +1608,7 @@
     },
     {
       "path": "caissa-library-ui.js",
-      "sha256": "7c1ec392e04a49780e579400edc1b312c669575b69741d83dc75515dc26ad669"
+      "sha256": "71752d49a7b35d5f8a2d3f8a8f23aa71b37aac3a407a20419ec7179863bd2e8f"
     },
     {
       "path": "caissa-library.css",
@@ -2344,7 +2344,7 @@
     },
     {
       "path": "js/caissa-sync.js",
-      "sha256": "0688c193d8200d59542fb24ad5bba555cf250806eb6e5250267fa1a741540ecc"
+      "sha256": "697706a57f75e1ce9cf1ddc57c373baf53a1d15ab03fd6c2d3bb806c8824e233"
     },
     {
       "path": "js/caissa-ui-auth.js",
@@ -7308,7 +7308,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "66986fe585b3e7c5ddb05a989f6006090a076b567e95c8c6a44513f0c61022be"
+      "sha256": "40c9aa15c1ce696490fc7991d23a3622ef090792ea1fa6fbb1bf8779259d7334"
     },
     {
       "path": "worker/stats-worker.js",
