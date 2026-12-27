@@ -1,15 +1,7 @@
 import { test, expect } from '@playwright/test';
-import fs from 'node:fs';
+import { openInternalQa } from '../play/internal-qa-document.js';
 import { positions } from '../play/fixtures/positions.js';
 import { instrumentPlay, loadPosition, playMove } from '../play/playwright-helpers.js';
-
-const internalQaDocument = fs.readFileSync(new URL('../../play-v2.html', import.meta.url), 'utf8');
-async function openInternalQa(page) {
-  await page.route('**/play?simplified=1', route => route.request().resourceType() === 'document'
-    ? route.fulfill({ status: 200, contentType: 'text/html', body: internalQaDocument }) : route.continue());
-  await page.goto('/play?simplified=1');
-  await expect(page.locator('body[data-caissa-play-v2-entry="qa-only"]')).toHaveCount(1);
-}
 
 test('internal QA keeps FICS Players and educational ownership outside Play v2',async({page})=>{
   await openInternalQa(page);await expect(page.locator('#chessboard .board-b72b1')).toHaveCount(1);

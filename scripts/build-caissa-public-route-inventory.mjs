@@ -172,7 +172,21 @@ The visible order remains owned only by \`CaissaPrimaryNavigation\`; adapters mu
 \`PLAY & COMPETE\` inserts standalone Lichess Connect immediately after FICS when enabled and preserves the relative order of Playchess and Fritz. \`LEARN & IMPROVE\` begins with native CAISSA Puzzles. \`ANALYZE & WATCH\` places the native CAISSA PGN Reader directly after Analyze, then retains Lichess TV, Live Blitz, and the active ChessBase Live Tournaments gateway before Arena. Secondary and institutional destinations live under \`More\`; official social destinations live in the fixed icon-only sidebar footer. Interactive Diagrams is fully retired with no public route, alias, redirect, or replacement relationship.
 `;
 
-fs.mkdirSync(path.join(root, 'config'), { recursive: true });
-fs.writeFileSync(path.join(root, 'config/caissa-public-route-inventory.json'), `${JSON.stringify(inventory, null, 2)}\n`);
-fs.writeFileSync(path.join(root, 'docs/architecture/CAISSA_PUBLIC_ROUTE_AND_NAVIGATION_INVENTORY.md'), markdown);
-console.log(`Generated ${contractId}: ${counts.totalInventoriedRecords} records`);
+const outputs = [
+  ['config/caissa-public-route-inventory.json', JSON.stringify(inventory, null, 2) + '\n'],
+  ['docs/architecture/CAISSA_PUBLIC_ROUTE_AND_NAVIGATION_INVENTORY.md', markdown]
+];
+const check = process.argv.includes('--check');
+for (const [file, content] of outputs) {
+  const destination = path.join(root, file);
+  if (check) {
+    if (!fs.readFileSync(destination).equals(Buffer.from(content))) {
+      console.error('Stale route inventory in ' + file);
+      process.exitCode = 1;
+    }
+  } else {
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, content);
+  }
+}
+if (!process.exitCode) console.log((check ? 'Verified ' : 'Generated ') + contractId + ' · ' + counts.totalInventoriedRecords + ' records');

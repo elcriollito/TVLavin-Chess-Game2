@@ -1660,7 +1660,7 @@
     },
     {
       "path": "config/caissa-public-route-inventory.json",
-      "sha256": "d6e95805c1ecc7903a6d9d5cca5324d8df4c47f64b392b5b1fae6c30bc97a528"
+      "sha256": "463a2f4e705d58e1e95fcff78afc5d7142a809f95ac5e70567749a57eb56e86d"
     },
     {
       "path": "config/scanner-flags.js",
@@ -7312,7 +7312,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "de6099868c0ef3ff85734e815de5f918d53e872e050cd5a7e68a4e5d79b82778"
+      "sha256": "8897a3d54f783bc31c2317b0c79465c1bf25e887a6fd4a8848fd55414cf4a94d"
     },
     {
       "path": "worker/stats-worker.js",

@@ -1,7 +1,22 @@
 import { test, expect } from '@playwright/test';
+import { openInternalQa } from '../play/internal-qa-document.js';
 
-test('internal stage reserves canonical beta routes for the direct public-beta gate',async({page})=>{
-  for(const path of ['/play/beta','/play/beta/games','/play/beta/bots','/play/beta/coach','/play/beta/invite','/play/beta/players']){await page.goto(path);await expect(page).toHaveTitle(/Play Beta Unavailable/);await expect(page.locator('script')).toHaveCount(0);}
+test('retired public aliases redirect only to their official equivalents without credentials', async ({ request }) => {
+  for (const suffix of ['', '/games', '/bots', '/coach']) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await request.fetch('/play/beta' + suffix + '?token=fabricated', { method, maxRedirects: 0 });
+      expect(response.status()).toBe(308);
+      expect(response.headers().location).toBe('/play' + suffix);
+    }
+  }
+});
+
+test('retired private beta entries remain unavailable without a runtime', async ({ page }) => {
+  for (const path of ['/play/beta/invite', '/play/beta/players']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(/Play Beta Unavailable/);
+    await expect(page.locator('script')).toHaveCount(0);
+  }
 });
 
 test('direct Play v2 documents and variants are runtime-free and fail closed',async({page})=>{
@@ -11,7 +26,13 @@ test('direct Play v2 documents and variants are runtime-free and fail closed',as
   }
 });
 
-test('internal local QA remains explicit while Classic and Legacy defaults remain unchanged',async({page})=>{
-  await page.goto('/play?simplified=1');await expect(page.locator('body[data-caissa-play-v2-entry="qa-only"]')).toHaveCount(1);await expect(page.locator('#chessboard .board-b72b1')).toHaveCount(1);
-  for(const path of ['/','/play','/yahoo-classic']){await page.goto(path);await expect(page.locator('body[data-caissa-play-v2-entry]')).toHaveCount(0);}
+test('internal local QA is explicit and cannot follow a user onto public routes', async ({ page }) => {
+  await openInternalQa(page);
+  await expect(page.locator('#chessboard .board-b72b1')).toHaveCount(1);
+  for (const path of ['/', '/play', '/yahoo-classic']) {
+    await page.goto(path);
+    await expect(page.locator('body[data-caissa-play-v2-entry="qa-only"]')).toHaveCount(0);
+    await expect(page.locator('body[data-caissa-play-v2-entry]')).toHaveCount(path === '/play' ? 1 : 0);
+    if (path === '/play') await expect(page.locator('body[data-caissa-play-v2-entry="official"]')).toHaveCount(1);
+  }
 });

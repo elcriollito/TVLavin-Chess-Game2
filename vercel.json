@@ -1,5 +1,5 @@
 {
-  "git": { "deploymentEnabled": { "recovery/scanner-credentials-quotas-s003": false } },
+  "git": { "deploymentEnabled": { "recovery/scanner-integracion-s004": false } },
   "installCommand": "ONNXRUNTIME_NODE_INSTALL=skip npm ci",
   "outputDirectory": ".",
   "functions": {

@@ -28,3 +28,5 @@
 /experiments/lc0-browser-lab/patches/*.patch text eol=lf
 /experiments/lc0-preview-relay/engine/artifacts/** -text -diff
 /experiments/lc0-preview-relay/engine/lab-manifest.json text eol=lf
+/config/caissa-public-route-inventory.json text eol=lf
+/docs/architecture/CAISSA_PUBLIC_ROUTE_AND_NAVIGATION_INVENTORY.md text eol=lf

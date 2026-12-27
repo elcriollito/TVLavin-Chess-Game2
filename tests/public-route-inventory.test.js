@@ -91,7 +91,7 @@ test('redirects and protected families remain owned and fail closed', () => {
 test('JSON and Markdown regenerate byte-for-byte without drift', () => {
   const beforeJson = read('config/caissa-public-route-inventory.json');
   const beforeMarkdown = read('docs/architecture/CAISSA_PUBLIC_ROUTE_AND_NAVIGATION_INVENTORY.md');
-  const result = spawnSync(process.execPath, ['scripts/build-caissa-public-route-inventory.mjs'], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  const result = spawnSync(process.execPath, ['scripts/build-caissa-public-route-inventory.mjs', '--check'], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(read('config/caissa-public-route-inventory.json'), beforeJson);
   assert.equal(read('docs/architecture/CAISSA_PUBLIC_ROUTE_AND_NAVIGATION_INVENTORY.md'), beforeMarkdown);
