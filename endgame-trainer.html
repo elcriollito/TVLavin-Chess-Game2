@@ -11,11 +11,11 @@
     <meta property="og:description" content="Train chess endgames with rating-matched positions from CAISSA's full Lichess puzzle catalog.">
     <meta property="og:url" content="https://www.caissa-chess.org/endgame-trainer">
     <meta property="og:image" content="https://www.caissa-chess.org/og-image.png">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/assets/vendor/font-awesome/css/all-6.4.0.min.css">
     <link rel="stylesheet" href="/css/caissa-board.css?v=1.0.0">
     <link rel="stylesheet" href="/css/endgame-trainer.css">
     <link rel="stylesheet" href="/css/caissa-standalone-sidebar.css?v=1.3.0">
-    <script type="importmap">{"imports":{"chess.js":"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm"}}</script>
+    <script type="importmap">{"imports":{"chess.js":"/assets/vendor/chess.js/chess-1.4.0.esm.js"}}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"CAISSA Endgame Trainer","url":"https://www.caissa-chess.org/endgame-trainer","description":"Train chess endgames with rating-matched positions from CAISSA's full Lichess puzzle catalog.","isPartOf":{"@type":"WebSite","name":"CAISSA Chess","url":"https://www.caissa-chess.org/"}}</script>
 <script src="/js/caissa-vercel-analytics.js?v=1.0.0" defer></script>
 </head>
@@ -61,18 +61,18 @@
     <main class="endgame-trainer-page__main">
         <noscript>
             <section class="endgame-trainer-page__no-js" aria-labelledby="endgame-no-js-title">
-                <h1 id="endgame-no-js-title">CAISSA Endgame Trainer</h1>
+                <div role="heading" aria-level="1" id="endgame-no-js-title">CAISSA Endgame Trainer</div>
                 <p>CAISSA Endgame Trainer requires JavaScript to load the interactive board.</p>
                 <p><a href="/endgame-library">Explore the Endgame Library</a></p>
             </section>
             <style>[data-trainer-bootstrap],.endgame-trainer-page__workspace,.endgame-trainer-page__header{display:none!important}</style>
         </noscript>
         <section class="endgame-trainer-page__bootstrap" data-trainer-bootstrap aria-labelledby="trainer-bootstrap-title">
-            <h1 id="trainer-bootstrap-title">Loading Endgame Trainer…</h1>
+            <div role="heading" aria-level="1" id="trainer-bootstrap-title">Loading Endgame Trainer…</div>
             <p>Preparing the interactive board.</p>
         </section>
         <section class="endgame-trainer-page__load-error" data-trainer-load-error hidden aria-labelledby="trainer-load-error-title">
-            <h1 id="trainer-load-error-title" tabindex="-1">We could not load the trainer</h1>
+            <div role="heading" aria-level="1" id="trainer-load-error-title" tabindex="-1">We could not load the trainer</div>
             <p>This is a technical issue. Try again or open the compatibility view.</p>
             <div><button type="button" data-trainer-retry>Retry</button><a href="/endgame-trainer?legacy=1">Open Compatibility View</a><a href="/endgame-library">Explore the Endgame Library</a></div>
         </section>
@@ -157,7 +157,7 @@
         <header class="endgame-trainer-page__header">
             <p class="endgame-trainer-page__kicker">CAISSA Training</p>
             <div class="endgame-trainer-page__title-row">
-                <h1>Endgame Trainer</h1>
+                <div role="heading" aria-level="1">Endgame Trainer</div>
                 <span class="endgame-trainer-page__badge">Beta</span>
                 <span class="endgame-trainer-page__free">Free during beta</span>
             </div>
@@ -171,7 +171,7 @@
             <section class="endgame-trainer-page__board-panel" aria-labelledby="board-title">
                 <section class="endgame-v2" data-endgame-v2-shell hidden aria-labelledby="endgame-v2-title">
                     <header class="endgame-v2__header">
-                        <div><p class="endgame-trainer-page__kicker">General training workspace · Quick Challenge</p><h1 id="endgame-v2-title">CAISSA Endgame Trainer</h1><p>Practice key endgame ideas with guided positions, clear goals, and immediate feedback.</p></div>
+                        <div><p class="endgame-trainer-page__kicker">General training workspace · Quick Challenge</p><div role="heading" aria-level="1" id="endgame-v2-title">CAISSA Endgame Trainer</div><p>Practice key endgame ideas with guided positions, clear goals, and immediate feedback.</p></div>
                         <button type="button" data-v2-open-modes aria-haspopup="dialog">Modes</button>
                     </header>
                     <p class="endgame-v2__disclosure">Solve five curated endgame positions. Your local practice results stay on this page and are not saved as learning evidence.</p>

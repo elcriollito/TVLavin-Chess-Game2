@@ -26,7 +26,7 @@ function metadata(relative) {
 
 test('Home and Play expose distinct complete metadata in their initial HTML', () => {
   const home = metadata('home.html');
-  assert.equal(home.title, 'CAISSA Chess — Play, Train, Analyze & Explore');
+  assert.equal(home.title, 'Play Chess Online, Solve Puzzles & Analyze Games | CAISSA Chess');
   assert.equal(home.canonical, `${origin}/`);
   assert.equal(home.ogUrl, `${origin}/`);
   assert.equal(home.twitterUrl, `${origin}/`);

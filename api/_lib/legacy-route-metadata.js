@@ -38,16 +38,19 @@ export const LEGACY_ROUTE_METADATA = Object.freeze({
     initialSection: 'ficsSection'
   }),
   '/academy': Object.freeze({
+    initialSection: 'academySection',
     title: 'CAISSA Academy Preview | Chess Learning Paths',
     description: 'Preview the planned CAISSA Academy learning paths, course structure, mentor roles, and certification framework before lessons become active.',
     robots: 'noindex, follow'
   }),
   '/history': Object.freeze({
+    initialSection: 'historySection',
     title: 'Game History Preview | CAISSA Chess',
     description: 'Preview the CAISSA game history workspace. The full browser is still under construction; saved games remain available through Game Library.',
     robots: 'noindex, follow'
   }),
   '/cheater-insight': Object.freeze({
+    initialSection: 'cheater-insightSection',
     title: 'Chess.com Fair Play Account Status | CAISSA Chess',
     description: 'Review opponents whose public Chess.com accounts were later closed for Fair Play violations. Results do not prove cheating in any individual game.',
     robots: 'index, follow'
@@ -116,7 +119,7 @@ function scopeWorkspace(html, section) {
   const heading = html.indexOf('<h1', start);
   if (heading < 0) return html;
   const boundary = html.slice(start).search(/\n            <\/section>\s*(?:<!-- SECTION:|<\/main>)/);
-  if (boundary > 0 && !html.includes('data-workspace-guide')) {
+  if (boundary > 0 && practiceGuides[section] && !html.includes('data-workspace-guide')) {
     const [question, ...steps] = practiceGuides[section];
     const guide = '<details data-workspace-guide><summary>' + question + '</summary>'
       + steps.map(step => '<p>' + step + '</p>').join('') + '</details>';
@@ -147,11 +150,12 @@ export function applyLegacyRouteMetadata(html, pathname) {
   output = replaceMeta(output, ['name', 'twitter:description'], metadata.description);
   output = replaceMeta(output, ['name', 'twitter:url'], canonical);
   if (metadata.initialSection) {
-    output = output
-      .replace('id="yahooClassicSection" class="content-section active"', 'id="yahooClassicSection" class="content-section"')
-      .replace(`id="${metadata.initialSection}" class="content-section"`, `id="${metadata.initialSection}" class="content-section active"`);
-  }
-  if (['/analyze', '/spectator-tv', '/arena', '/fics'].includes(pathname)) {
+    // Match only workspace opening tags so route-specific classes and labels survive.
+    output = output.replace(/<section id="([^"]+)" class="content-section\b([^"]*)"/g, (tag, id, suffix) => {
+      const classes = suffix.split(/\s+/).filter(name => name && name !== 'active');
+      if (id === metadata.initialSection) classes.push('active');
+      return '<section id="' + id + '" class="' + ['content-section', ...classes].join(' ') + '"';
+    });
     output = scopeWorkspace(output, metadata.initialSection);
   }
   return replaceCanonical(output, canonical);

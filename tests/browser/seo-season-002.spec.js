@@ -140,7 +140,7 @@ test('Home retains a single accessible page heading on desktop and mobile', asyn
   await page.setViewportSize({ width: 1440, height: 900 });
   const response = await page.goto('/', { waitUntil: 'load' });
   const initial = load(await response.text());
-  expect(initial('h1').text()).toBe('Welcome to CAISSA.');
+  expect(initial('h1').text()).toBe('Play chess online, solve puzzles and analyze games');
   expect(initial('h1')).toHaveLength(1);
   expect(initial(robotsSelector)).toHaveLength(1);
   expect(initial(robotsSelector).attr('content')).toBe('index, follow');
@@ -149,21 +149,21 @@ test('Home retains a single accessible page heading on desktop and mobile', asyn
   await expect(page.locator(robotsSelector)).toHaveAttribute('content', 'index, follow');
   await expect(page.locator(canonicalSelector)).toHaveAttribute('href', origin + '/');
   await expect(page.locator('h1')).toHaveCount(1);
-  await expect(page.getByRole('heading', { level: 1, name: 'Welcome to CAISSA.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Play chess online, solve puzzles and analyze games' })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('#mobile-main').getByRole('heading', {
-    level: 1, name: 'Choose a CAISSA chess destination'
+    level: 1, name: 'Play chess online, solve puzzles and analyze games'
   })).toBeVisible();
   await expect(page.locator('[data-mobile-destination="play"]')).toBeVisible();
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('#mobile-main').getByRole('heading', {
-    level: 1, name: 'Choose a CAISSA chess destination'
+    level: 1, name: 'Play chess online, solve puzzles and analyze games'
   })).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.getByRole('heading', { level: 1, name: 'Welcome to CAISSA.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Play chess online, solve puzzles and analyze games' })).toBeVisible();
 });
 
 test('shared routes keep server and browser search metadata aligned', async ({ page }) => {
@@ -216,7 +216,7 @@ test('sitemap keeps one entry per indexable route and omits intentional exclusio
 test('Play and Downloads localize the new copy in Spanish and Portuguese', async ({ page }) => {
   await page.goto('/play/bots', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => window.CaissaI18n.setLocale('es'));
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Juega ajedrez contra bots');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Juega al ajedrez contra la computadora sin registrarte');
   await page.evaluate(() => window.CaissaI18n.setLocale('pt'));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jogue xadrez contra bots');
   await page.goto('/downloads', { waitUntil: 'domcontentloaded' });

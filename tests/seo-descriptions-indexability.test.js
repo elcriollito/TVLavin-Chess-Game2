@@ -100,7 +100,9 @@ test('hosting routes shared shells through the metadata renderer and removes art
 test('approved Opening Explorer copy ships in HTML and every supported locale', () => {
   const html = read('opening-database.html');
   assert.match(html, /<h1[^>]*>Chess Opening Explorer<\/h1>/);
-  assert.match(html, /Explore our free online chess database move by move with the CAISSA Opening Explorer\./);
+  const approved = 'Identify a chess opening by playing its moves. Try 1.e4 e5 2.Nf3 Nc6 3.Bb5 for the Ruy Lopez, then compare replies, game statistics and ECO codes. Check your ideas with Stockfish.';
+  assert.equal(load(html)('.openingdb-intro-copy').text(), approved);
+  assert.ok(read('js/caissa-i18n.js').includes(approved));
   const page = metadata(html);
   for (const phrase of ['free online chess database', 'chess opening explorer', 'study chess openings']) {
     assert.match(page.description.toLowerCase(), new RegExp(phrase));
