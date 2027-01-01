@@ -136,13 +136,17 @@ function scopeWorkspace(html, section) {
   });
 }
 
-export function applyLegacyRouteMetadata(html, pathname) {
+function robotsFor(metadata, environment) {
+  return environment === 'preview' ? 'noindex, nofollow' : metadata.robots;
+}
+
+export function applyLegacyRouteMetadata(html, pathname, environment = process.env.VERCEL_ENV) {
   const metadata = LEGACY_ROUTE_METADATA[pathname];
   if (!metadata) return html;
   const canonical = `${origin}${pathname}`;
   let output = String(html).replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttribute(metadata.title)}</title>`);
   output = replaceMeta(output, ['name', 'description'], metadata.description);
-  output = replaceMeta(output, ['name', 'robots'], metadata.robots);
+  output = replaceMeta(output, ['name', 'robots'], robotsFor(metadata, environment));
   output = replaceMeta(output, ['property', 'og:title'], metadata.title);
   output = replaceMeta(output, ['property', 'og:description'], metadata.description);
   output = replaceMeta(output, ['property', 'og:url'], canonical);
@@ -161,11 +165,11 @@ export function applyLegacyRouteMetadata(html, pathname) {
   return replaceCanonical(output, canonical);
 }
 
-export function legacyRouteHeaders(pathname) {
+export function legacyRouteHeaders(pathname, environment = process.env.VERCEL_ENV) {
   const metadata = LEGACY_ROUTE_METADATA[pathname];
   return metadata ? Object.freeze({
     'Content-Type': 'text/html; charset=utf-8',
-    'X-Robots-Tag': metadata.robots,
+    'X-Robots-Tag': robotsFor(metadata, environment),
     'Cache-Control': 'public, max-age=0, must-revalidate'
   }) : null;
 }

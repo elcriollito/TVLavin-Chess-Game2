@@ -120,7 +120,7 @@
     },
     {
       "path": "api/_lib/legacy-route-metadata.js",
-      "sha256": "260d36110a100bb9bafacae6c01ebbc562b03422995b74657935e632068fd199"
+      "sha256": "6beda56f6415cef74d5c55f4367979584a6c5c1a85ecba8d4b3396edaccb5f72"
     },
     {
       "path": "api/_lib/lichess-board-policy.js",
@@ -7308,7 +7308,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "ff294d787fc6a89962f9a44072c14f68f6fbb6f9ac8f3ced43573a21d8fd88ad"
+      "sha256": "629c18b4173c8adc97d3cec7744596c467461ee5d3f5b91f00326ada50bb5713"
     },
     {
       "path": "worker/stats-worker.js",

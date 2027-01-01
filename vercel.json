@@ -370,6 +370,7 @@
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400" }
       ]
-    }
+    },
+    {"source": "/(.*)", "has": [{"type": "header", "key": "host", "value": "^[a-zA-Z0-9.-]+\\.vercel\\.app$"}], "headers": [{"key": "X-Robots-Tag", "value": "noindex, nofollow"}]}
   ]
 }

@@ -71,3 +71,21 @@ test('trainer boot and icons are independent from external CDNs', () => {
     assert.ok(read('.vercelignore').split(/\r?\n/).includes('!' + path));
   }
 });
+
+test('Preview excludes every shared route without changing the public policy', async () => {
+  const { legacyRouteHeaders } = await import('../api/_lib/legacy-route-metadata.js');
+  for (const [path, meta] of Object.entries(LEGACY_ROUTE_METADATA)) {
+    for (const mode of ['preview', 'production']) {
+      const expected = mode === 'preview' ? 'noindex, nofollow' : meta.robots;
+      assert.equal(legacyRouteHeaders(path, mode)['X-Robots-Tag'], expected);
+      assert.equal(load(applyLegacyRouteMetadata(shell, path, mode))('meta[name="robots"]').attr('content'), expected);
+    }
+  }
+  const override = JSON.parse(read('vercel.json')).headers.at(-1);
+  assert.equal(override.source, '/(.*)');
+  assert.equal(override.headers[0].key, 'X-Robots-Tag');
+  assert.equal(override.headers[0].value, 'noindex, nofollow');
+  const host = new RegExp(override.has[0].value);
+  assert.ok(host.test('tv-lavin-chess-game2-qa.vercel.app'));
+  for (const domain of ['www.caissa-chess.org', 'caissa-chess.org', 'foo.vercel.app.example.org']) assert.ok(!host.test(domain));
+});
