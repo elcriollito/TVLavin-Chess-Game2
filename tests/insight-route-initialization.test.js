@@ -156,6 +156,7 @@ test('Insight retries reuse the unresolved operation and never render across res
     const second = run();
     await waitForRequest(2);
     assert.equal(received[1].id, received[0].id);
+    assert.match(received[0].id, /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab]/);
     resolvers[1].resolve(true);
     await second;
     await run();
@@ -246,7 +247,8 @@ test('a confirmed receipt notifies the badge and supersedes older wallet reads',
             }
             const { feature, operationId } = JSON.parse(init.body);
             assert.equal(path, '/api/credits/consume');
-            assert.equal(feature, 'insight_v2');
+            assert.equal(feature, 'insight_v3');
+            if (operationId === 'unverified') return { ok: false, status: 409 };
             if (operationId === 'unfunded') return { ok: false, status: 402, json: async () => ({ credits: 1 }) };
             return { ok: true, status: 200, json: async () => {
                 if (operationId === 'late') await new Promise(resolve => { resolveReceipt = resolve; });
@@ -256,6 +258,8 @@ test('a confirmed receipt notifies the badge and supersedes older wallet reads',
     });
     vm.runInContext(fs.readFileSync(new URL('../js/caissa-access.js', import.meta.url), 'utf8'), context);
     const access = window.CAISSA_ACCESS;
+    await assert.rejects(access.consumeInsightOperation('A', 'unverified'), /INSIGHT_RECEIPT_REQUIRED/);
+    assert.equal(events.length, 0);
     const stale = access.refreshWallet();
     await reading;
     assert.equal(await access.consumeInsightOperation('A', 'first'), true);

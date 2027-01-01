@@ -752,7 +752,7 @@
     },
     {
       "path": "api/credits/consume.js",
-      "sha256": "3d41e35ba12733368986e530ed2a8eb509461cd6cf09d79f31e6db8f8f5c04da"
+      "sha256": "89b9e35d76c853b5d5947a3f0f9bfa79c2d800841e7241c89e23d9b86694c24e"
     },
     {
       "path": "api/cron/chronicles-s003.js",
@@ -1032,7 +1032,7 @@
     },
     {
       "path": "app.js",
-      "sha256": "f71f2fec16d19a3298450c0fc51c80d6fe36a3d1128bed6e0d55fb3586dd2bac"
+      "sha256": "302f71f2669153324088b9d8d4b3204434bf62d3e499c88e696aa66d87073d22"
     },
     {
       "path": "apple-touch-icon.png",
@@ -2256,7 +2256,7 @@
     },
     {
       "path": "js/caissa-access.js",
-      "sha256": "091efc17a4c6fe4c12ffb2a6e1e3bd9a26695f3ffe56be7633e6a536ca5de1a3"
+      "sha256": "94a6d88faf80e5fa2883f616d433d764dff861c340fbf235852d50a24966ac6d"
     },
     {
       "path": "js/caissa-arena.js",
@@ -7308,7 +7308,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "629c18b4173c8adc97d3cec7744596c467461ee5d3f5b91f00326ada50bb5713"
+      "sha256": "6fa3cf8cf73c9e850568a0e3872d4cd69a6b48034c5b7f34aa007373ec48dd2e"
     },
     {
       "path": "worker/stats-worker.js",

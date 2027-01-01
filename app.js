@@ -6511,7 +6511,9 @@ function setupInsightModal() {
                 const key = new Uint8Array(digest).join(',');
                 submitted = scope.get(key);
                 if (!submitted) {
-                    submitted = { id: crypto.randomUUID() };
+                    // Only a new import gets a receipt-era UUIDv8. Never convert an old retry.
+                    const fresh = crypto.randomUUID();
+                    submitted = { id: fresh.slice(0, 14) + '8' + fresh.slice(15) };
                     scope.set(key, submitted);
                 }
                 if (!submitted.accepted) {
@@ -6525,9 +6527,11 @@ function setupInsightModal() {
                     displayInsightResults(insightProfile);
                     return;
                 }
-            } catch {
+            } catch (error) {
                 if (current()) {
-                    showErrorNotification('Credit confirmation unavailable. Retry this import.');
+                    showErrorNotification(error?.message === 'INSIGHT_RECEIPT_REQUIRED'
+                        ? 'This import could not be verified. Check your credit history before starting another import.'
+                        : 'Credit confirmation unavailable. Retry this import.');
                 }
                 return;
             } finally {
