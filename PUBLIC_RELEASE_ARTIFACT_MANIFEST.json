@@ -1652,7 +1652,7 @@
     },
     {
       "path": "config/caissa-public-route-inventory.json",
-      "sha256": "d6e95805c1ecc7903a6d9d5cca5324d8df4c47f64b392b5b1fae6c30bc97a528"
+      "sha256": "463a2f4e705d58e1e95fcff78afc5d7142a809f95ac5e70567749a57eb56e86d"
     },
     {
       "path": "config/scanner-flags.js",
@@ -4313,6 +4313,14 @@
     {
       "path": "mentor.html",
       "sha256": "c6cd5d2a483c999f9f08f946dce73120a2a0c0c5ee5f7715450741d07339e71f"
+    },
+    {
+      "path": "meta/data-deletion.html",
+      "sha256": "b665a105fcc87d594ed760645f159896ac56c104a121eeee01a6b271a0f2cea3"
+    },
+    {
+      "path": "meta/privacy.html",
+      "sha256": "51364a13a22a1df131f75ebedf8b1d240fe35f69ffe4963a33567c0a95b73799"
     },
     {
       "path": "middleware.js",
@@ -7300,7 +7308,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "9acc68c0fb7d2bab304e62474723fd4fe5b75e66a13bcd02cf9eb7561cea66c1"
+      "sha256": "ff294d787fc6a89962f9a44072c14f68f6fbb6f9ac8f3ced43573a21d8fd88ad"
     },
     {
       "path": "worker/stats-worker.js",

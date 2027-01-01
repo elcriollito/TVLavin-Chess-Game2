@@ -13,11 +13,11 @@
   "counts": {
     "primaryNavigationEntries": 41,
     "internalPrimaryPages": 37,
-    "publicCanonicalRoutesNotInPrimaryNavigation": 26,
+    "publicCanonicalRoutesNotInPrimaryNavigation": 27,
     "externalDestinations": 4,
     "redirects": 34,
     "protectedRouteFamilies": 5,
-    "totalInventoriedRecords": 106
+    "totalInventoriedRecords": 107
   },
   "primaryNavigation": [
     {
@@ -809,6 +809,21 @@
       "navigationPosition": null,
       "visibleInPrimaryNavigation": false,
       "activeIdentity": "blog-free-chess-analysis-tools-beginners",
+      "owner": "public/sitemap.xml",
+      "target": "_self",
+      "rel": null,
+      "status": "public"
+    },
+    {
+      "id": "blog-mundial-ajedrez-rapidas-blitz-estambul-2026",
+      "label": "Mundial Ajedrez Rapidas Blitz Estambul 2026",
+      "canonicalPath": "/blog/mundial-ajedrez-rapidas-blitz-estambul-2026",
+      "absoluteUrl": "https://www.caissa-chess.org/blog/mundial-ajedrez-rapidas-blitz-estambul-2026",
+      "type": "internal-page",
+      "group": null,
+      "navigationPosition": null,
+      "visibleInPrimaryNavigation": false,
+      "activeIdentity": "blog-mundial-ajedrez-rapidas-blitz-estambul-2026",
       "owner": "public/sitemap.xml",
       "target": "_self",
       "rel": null,
