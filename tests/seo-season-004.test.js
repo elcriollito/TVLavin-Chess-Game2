@@ -89,3 +89,29 @@ test('Preview excludes every shared route without changing the public policy', a
   assert.ok(host.test('tv-lavin-chess-game2-qa.vercel.app'));
   for (const domain of ['www.caissa-chess.org', 'caissa-chess.org', 'foo.vercel.app.example.org']) assert.ok(!host.test(domain));
 });
+
+test('Play middleware keeps production discoverable and previews private for GET and HEAD', async () => {
+  const { default: middleware } = await import('../middleware.js');
+  const before = { ...process.env };
+  try {
+    process.env.CAISSA_PLAY_V2_BETA_STAGE = 'public-beta';
+    for (const mode of ['preview', 'production']) {
+      process.env.VERCEL_ENV = mode;
+      const expected = mode === 'preview' ? 'noindex, nofollow' : 'index, follow';
+      for (const path of ['/play', '/play/coach', '/play/bots', '/play/games']) {
+        for (const method of ['GET', 'HEAD']) {
+          const host = mode === 'preview' ? 'example.vercel.app' : 'www.caissa-chess.org';
+          const res = middleware(new Request('https://' + host + path, { method }));
+          assert.equal(res.status, 200, path);
+          assert.equal(res.headers.get('x-robots-tag'), expected);
+          if (method === 'GET') assert.equal(load(await res.text())('meta[name="robots"]').attr('content'), expected);
+        }
+      }
+    }
+  } finally {
+    for (const key of ['CAISSA_PLAY_V2_BETA_STAGE','VERCEL_ENV']) {
+      if (before[key] === undefined) delete process.env[key];
+      else process.env[key] = before[key];
+    }
+  }
+});
