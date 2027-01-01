@@ -163,8 +163,15 @@ test('saved repertoire validates complete legal lines and keeps a session copy',
     const saved = store.save(repertoire());
     assert.equal(store.get(saved.id).lines[0][3].san, 'Nc6');
     assert.throws(() => store.save(repertoire({ id: 'bad', lines: [[{ uci: 'e2e5', color: 'w' }]] })), /illegal move/i);
-    const merged = store.mergeRemote([{ ...saved, name: 'Cloud copy', updatedAt: '2027-01-01T00:00:00.000Z' }]);
-    assert.equal(merged[0].name, 'Cloud copy');
+    // Anchor conflict ordering to this save, independent of wall time and timezone.
+    const remote = { ...saved, name: 'Cloud copy' };
+    const savedTime = Date.parse(saved.updatedAt);
+    for (const offset of [-1, 0, 1]) {
+        const updatedAt = new Date(savedTime + offset).toISOString();
+        const [merged] = store.mergeRemote([{ ...remote, updatedAt }]);
+        assert.equal(merged.name, offset > 0 ? remote.name : saved.name);
+        assert.equal(merged.updatedAt, offset > 0 ? updatedAt : saved.updatedAt);
+    }
 });
 
 test('local repertoires are isolated by Clerk subject with a separate guest workspace', () => {
