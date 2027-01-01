@@ -65,4 +65,5 @@ test('FICS bridge forwards synthetic traffic without logging payloads or the pee
     await waitForLog('Session cleaned up');
     assert.ok(logs.includes('(' + Buffer.byteLength(command) + ' bytes)'));
     assert.doesNotMatch(logs, /synthetic_/);
+    assert.doesNotMatch(logs, /WS client connected: .*127\.0\.0\.1/);
 });

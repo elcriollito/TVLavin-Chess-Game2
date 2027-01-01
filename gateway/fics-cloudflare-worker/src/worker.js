@@ -1,3 +1,5 @@
+import { claimConnection } from './admission.js';
+export { FicsAdmission } from './admission.js';
 import { connect } from 'cloudflare:sockets';
 import {
   createRateLimiter,
@@ -45,13 +47,22 @@ async function createBridge(request, env, ctx) {
   const rateLimiter = createRateLimiter(positiveInteger(env.MAX_MESSAGES_PER_SECOND, 10));
   const sessionId = crypto.randomUUID().slice(0, 8);
 
+  const admission = await claimConnection(request, env);
+  if (!admission.allowed) return json({ ok: false, error: 'Gateway unavailable' }, admission.status);
   let tcpSocket;
+  let connectionTimer;
   try {
     tcpSocket = connect({ hostname: host, port }, { secureTransport: 'off', allowHalfOpen: false });
-    await tcpSocket.opened;
+    await Promise.race([tcpSocket.opened, new Promise((_, reject) => {
+      connectionTimer = setTimeout(() => reject(new Error()), 10000);
+    })]);
   } catch (error) {
-    log(sessionId, 'TCP error', error.message);
+    try { await tcpSocket?.close(); } catch { /* Already closed. */ }
+    await admission.release();
+    log(sessionId, 'TCP error');
     return json({ ok: false, error: 'Unable to connect to FICS' }, 502);
+  } finally {
+    clearTimeout(connectionTimer);
   }
 
   const [client, server] = Object.values(new WebSocketPair());
@@ -66,8 +77,8 @@ async function createBridge(request, env, ctx) {
   let idleTimer;
   let writeChain = Promise.resolve();
 
-  log(sessionId, 'connection opened', origin);
-  log(sessionId, 'TCP connected', `${host}:${port}`);
+  log(sessionId, 'connection opened');
+  log(sessionId, 'TCP connected');
 
   const cleanup = (code = 1000, reason = 'Session closed', closePeer = true) => {
     if (cleanupPromise) return cleanupPromise;
@@ -82,16 +93,17 @@ async function createBridge(request, env, ctx) {
         await writer.write(encoder.encode('quit\n'));
       } catch (error) {
         if (!isExpectedCloseError(error)) {
-          log(sessionId, 'TCP cleanup warning', error.message);
+          log(sessionId, 'TCP cleanup warning');
         }
       }
       try {
         await writer.close();
       } catch (error) {
         if (!isExpectedCloseError(error)) {
-          log(sessionId, 'TCP cleanup warning', error.message);
+          log(sessionId, 'TCP cleanup warning');
         }
       }
+      await admission.release();
     })();
 
     return cleanupPromise;
@@ -111,12 +123,12 @@ async function createBridge(request, env, ctx) {
   }, maxSessionMs);
 
   server.addEventListener('message', (event) => {
-    resetIdleTimer();
+    if (closed) return;
     if (typeof event.data !== 'string') {
       server.send('Gateway error: only text commands are supported.');
       return;
     }
-    if (event.data.length > maxMessageLength) {
+    if (event.data.length > maxMessageLength || encoder.encode(event.data).byteLength > maxMessageLength) {
       server.send('Gateway error: message too long.');
       return;
     }
@@ -125,22 +137,23 @@ async function createBridge(request, env, ctx) {
       return;
     }
 
+    resetIdleTimer();
     writeChain = writeChain
-      .then(() => writer.write(encoder.encode(`${event.data}\n`)))
+      .then(() => !closed && writer.write(encoder.encode(`${event.data}\n`)))
       .catch((error) => {
-        log(sessionId, 'TCP write error', error.message);
+        log(sessionId, 'TCP write error');
         server.send('Gateway error: FICS connection failed.');
         cleanup(1011, 'TCP write failed');
       });
   });
 
   server.addEventListener('close', (event) => {
-    log(sessionId, 'WebSocket closed', `${event.code} ${event.reason || ''}`.trim());
-    cleanup(event.code || 1000, event.reason || 'WebSocket closed', false);
+    log(sessionId, 'WebSocket closed', Number.isInteger(event.code) ? String(event.code) : 'unknown');
+    cleanup(event.code || 1000, 'WebSocket closed', false);
   });
 
   server.addEventListener('error', (event) => {
-    log(sessionId, 'WebSocket error', event.message || 'unknown error');
+    log(sessionId, 'WebSocket error');
     cleanup(1011, 'WebSocket error');
   });
 
@@ -162,7 +175,7 @@ async function createBridge(request, env, ctx) {
         log(sessionId, 'TCP closed');
         return;
       }
-      log(sessionId, 'TCP read error', error.message);
+      log(sessionId, 'TCP read error');
       if (server.readyState === WebSocket.OPEN) {
         server.send('Gateway error: FICS connection failed.');
       }

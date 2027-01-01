@@ -123,6 +123,10 @@
       "sha256": "6beda56f6415cef74d5c55f4367979584a6c5c1a85ecba8d4b3396edaccb5f72"
     },
     {
+      "path": "api/_lib/library-guard.js",
+      "sha256": "b8e20065920e4d30d013c0faaa8814eaca37157f9aa3db399b6068245d9f520c"
+    },
+    {
       "path": "api/_lib/lichess-board-policy.js",
       "sha256": "904f6e9922531ec2129c27286fdc444cc07a27a16a8e645d8d047437d2b6e66e"
     },
@@ -140,7 +144,7 @@
     },
     {
       "path": "api/_lib/lichess-games.js",
-      "sha256": "835b00a73b6b63adcebce107a58806213a7a5c9a3cf6e03f2efbb816251eef53"
+      "sha256": "c11719601a7043ba7b289b5db82449f045bc7637a3bb320932a29683d96349f7"
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
@@ -291,6 +295,10 @@
       "sha256": "d2a1243f86dfcc2f5a6a7b4357ec24b51bd0aba1e5c65a3dd4d6fc151d760a4e"
     },
     {
+      "path": "api/_lib/resource-admission.js",
+      "sha256": "be092db8504c4f202872e99b212bd50d1a1d536a44d37bacf96e9b13631ceb50"
+    },
+    {
       "path": "api/_lib/scanner-beta-inference.js",
       "sha256": "3651b1d30444b8a974469b051ca4e68421dd03a85e467f053635849bf2e8a40d"
     },
@@ -300,7 +308,7 @@
     },
     {
       "path": "api/_lib/scanner-beta-recognition-service.js",
-      "sha256": "eb5e6d5c2b69e7d8e2901035be8459891da4fe29292d34cb5603ba7a26e51d77"
+      "sha256": "a4965f52a9afc255de383ce8ca886517ded3a2d17b6159d875c67523d184e485"
     },
     {
       "path": "api/_lib/scanner-beta-service.js",
@@ -332,7 +340,7 @@
     },
     {
       "path": "api/_lib/scanner-public-recognition-service.js",
-      "sha256": "4a05b7aee6692cdcb217efeb070da142d44f3bc1063fee7c240ca96996e01c30"
+      "sha256": "fc7b971f3408330b4614bfc77fc0ae1d3ecc61ed42ac0a45b39b0eca5114eb09"
     },
     {
       "path": "api/_lib/scanner-public-service.js",
@@ -804,15 +812,15 @@
     },
     {
       "path": "api/library/delete.js",
-      "sha256": "cf10d919f2a12b1c1f4ebdb1afca1f0cefbdb91d9e52a3fdb0bd95ff3e3e02b7"
+      "sha256": "f2b9ca6074b090c831db27ed417040baa10d970dfc4d9bbd1f65bcfba105d006"
     },
     {
       "path": "api/library/pull.js",
-      "sha256": "a2ed9f627afa4a6b6371ec48807684d8afc3815b34aebde5238ffeeda1b83a1f"
+      "sha256": "a3bf08562350b0d98c429fb907e0c2586911174729d44816ce94f7dddfac15c4"
     },
     {
       "path": "api/library/push.js",
-      "sha256": "a5915001b8fa003ab6127897bd6e2c4840fbfa5b3d7750c5324ae6e72893d63d"
+      "sha256": "d675e4a9015faa50facd16ed280288de25e6ec9f4eeb6917a9217f0b91028c41"
     },
     {
       "path": "api/lichess/board.js",
@@ -828,7 +836,7 @@
     },
     {
       "path": "api/lichess/games.js",
-      "sha256": "5fa89365f3e738c0fccf21e1158008634778194d6760ee984b4bbba2fd331ef8"
+      "sha256": "72f5794196c3cc079ed05b5927d564edbaf14c53d4130a6e4f8900b3635a4761"
     },
     {
       "path": "api/mentor/chat.js",
@@ -1600,7 +1608,7 @@
     },
     {
       "path": "caissa-library-ui.js",
-      "sha256": "7c1ec392e04a49780e579400edc1b312c669575b69741d83dc75515dc26ad669"
+      "sha256": "71752d49a7b35d5f8a2d3f8a8f23aa71b37aac3a407a20419ec7179863bd2e8f"
     },
     {
       "path": "caissa-library.css",
@@ -2264,7 +2272,7 @@
     },
     {
       "path": "js/caissa-auth.js",
-      "sha256": "621e3a8ba5fe5af17d7499b45a07ff48868c39cb58588b14d19fb1b103f9322b"
+      "sha256": "0aee3cd7e98a1ee0d7b2a2e54417b40553a5c9ce0f1eddfee911dd07c0f9ebb0"
     },
     {
       "path": "js/caissa-board-interaction.js",
@@ -2336,7 +2344,7 @@
     },
     {
       "path": "js/caissa-sync.js",
-      "sha256": "73675d83424d9d9b388e5d25e1a058388a7c5b2dc2405457f66000acc8b17fbf"
+      "sha256": "39092c96e968a2030ed343add1ff11e25a0fcebcb16fbfefacf4f440da9bc196"
     },
     {
       "path": "js/caissa-ui-auth.js",
@@ -3904,7 +3912,7 @@
     },
     {
       "path": "js/tournament-chronicles.js",
-      "sha256": "23f9dcc4dcac69959889ba18fe1bfd63c0c513834669b057ee51f764c69bc49d"
+      "sha256": "9791ddbe2ff705f6f8a7d111435a9a6fdbe0f9315f8948f414077947af2ece34"
     },
     {
       "path": "js/yahoo-classic-section.js",
@@ -7308,7 +7316,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "629c18b4173c8adc97d3cec7744596c467461ee5d3f5b91f00326ada50bb5713"
+      "sha256": "af88b087e9fbc19a588d80340643e45fc61c681a195b32b1e8436f6df06ae64b"
     },
     {
       "path": "worker/stats-worker.js",

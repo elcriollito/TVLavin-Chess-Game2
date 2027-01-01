@@ -16,18 +16,32 @@ const detail = id => '/tournaments/' + encodeURIComponent(id);
 const date = value => value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '';
 const notice = text => element('p', text, { role: 'status', class: 'chronicles-notice' });
 
+function viewerKey(auth = globalThis.CAISSA_AUTH) {
+    if (!auth && localControls) return 'local-fixture';
+    if (!auth?.isSignedIn || auth.isGuest || typeof auth.userId !== 'string' || !auth.userId.trim()) return null;
+    return JSON.stringify([auth.userId, auth.clerk?.session?.id ?? auth.sessionId ?? null]);
+}
+
 async function read(params, signal) {
+    const viewer = viewerKey();
     const headers = new Headers();
     if (['daily', 'personal', 'game', 'detail'].includes(params.view) && globalThis.CAISSA_AUTH) {
         await globalThis.CAISSA_AUTH.whenReady();
+        signal?.throwIfAborted();
         const token = await globalThis.CAISSA_AUTH.getToken();
         signal?.throwIfAborted();
+        if (viewer !== viewerKey()) throw new Error('Sign in again to load this view.');
+        if (!token && params.view === 'personal' && !localControls) {
+            throw Object.assign(new Error('Sign in to see My Tournaments.'), { status: 401 });
+        }
         if (token) headers.set('Authorization', 'Bearer ' + token);
     }
     const response = await fetch('/api/tournament-chronicles?' + new URLSearchParams(params), {
         headers, signal, credentials: 'same-origin', cache: 'no-store'
     });
     const data = await response.json();
+    signal?.throwIfAborted();
+    if (viewer !== viewerKey() && params.view) throw new Error('Sign in again to load this view.');
     if (!response.ok) throw Object.assign(new Error(data.error || 'Unable to load tournaments.'), { status: response.status });
     return data;
 }
@@ -55,7 +69,7 @@ function formatText(row) {
     ].filter(Boolean).join(' · ');
 }
 
-function cards(rows, daily = false) {
+function cards(rows, daily = false, signal) {
     return element('ul', '', { class: 'chronicles-list' }, rows.map(row => {
         const hasDetail = ['completed', 'cancelled'].includes(row.status);
         const heading = element('h3', hasDetail ? '' : row.name);
@@ -74,7 +88,15 @@ function cards(rows, daily = false) {
                 join.disabled = true;
                 try {
                     const { createOnlineApi } = await import('./online/online-api.js');
-                    await createOnlineApi().command('daily.join', { tournamentId: row.tournamentId });
+                    signal.throwIfAborted();
+                    const api = createOnlineApi({
+                        fetchImpl(url, options) {
+                            signal.throwIfAborted();
+                            return fetch(url, { ...options, signal });
+                        }
+                    });
+                    await api.command('daily.join', { tournamentId: row.tournamentId });
+                    signal.throwIfAborted();
                     await showDaily();
                 } catch (error) {
                     feedback.textContent = error.code === 'AUTH_REQUIRED' ? 'Sign in to join.' : error.message;
@@ -156,23 +178,38 @@ function archive() {
     return load(false);
 }
 
-async function daily() {
+async function daily(signal) {
     document.title = 'Daily Hub | CAISSA Chess';
-    const data = await read({ view: 'daily' });
+    const data = await read({ view: 'daily' }, signal);
     const sections = [['open', 'Open'], ['upcoming', 'Upcoming'], ['active', 'In progress'], ['completed', 'Completed']];
     page.replaceChildren(title('Daily Hub'), element('p', 'Correspondence chess with days to make each move.'), fixtureBanner(data),
         ...sections.map(([key, label]) => {
             const rows = data.events.filter(row => row.lifecycle === key);
             return element('section', '', { 'aria-labelledby': 'daily-' + key }, [
-                element('h2', label, { id: 'daily-' + key }), rows.length ? cards(rows, true) : notice('No events in this state.')
+                element('h2', label, { id: 'daily-' + key }), rows.length ? cards(rows, true, signal) : notice('No events in this state.')
             ]);
         }));
 }
 
-async function showDaily() {
+let pageController;
+async function loadViewerPage(render) {
+    pageController?.abort();
+    const active = new AbortController();
+    pageController = active;
     page.setAttribute('aria-busy', 'true');
-    try { await daily(); } finally { page.setAttribute('aria-busy', 'false'); }
+    try {
+        await render(active.signal);
+    } catch (error) {
+        if (!active.signal.aborted) {
+            page.replaceChildren(title('Tournament Chronicles'), notice(error.message),
+                link('Tournament Archive', '/tournaments/history'));
+        }
+    } finally {
+        if (pageController === active) page.setAttribute('aria-busy', 'false');
+    }
 }
+
+const showDaily = () => loadViewerPage(daily);
 
 function standings(scope, format) {
     const columns = format === 'daily' ? ['Player', 'Place', 'Pts', 'W/D/L', 'SB', 'Advance'] : ['Player', 'Place', 'Pts', 'W/D/L'];
@@ -208,8 +245,8 @@ function games(rows) {
     ])));
 }
 
-async function showDetail(id) {
-    const data = await read({ view: 'detail', id });
+async function showDetail(id, signal) {
+    const data = await read({ view: 'detail', id }, signal);
     document.title = data.name + ' | CAISSA Chess';
     const from = new URLSearchParams(location.search).get('from');
     const [backLabel, backUrl] = from === 'mine' ? ['My Tournaments', '/history?view=tournaments']
@@ -226,8 +263,8 @@ async function showDetail(id) {
         ...data.standings.map(scope => standings(scope, data.format)), element('h2', 'Games'), games(data.games));
 }
 
-async function showGame(id) {
-    const data = await read({ view: 'game', id });
+async function showGame(id, signal) {
+    const data = await read({ view: 'game', id }, signal);
     page.replaceChildren(link('Back to tournament', detail(data.tournamentId)), title('Tournament game'),
         fixtureBanner(data), element('p', data.result + ' · ' + data.termination), element('p', data.notation || 'Game record available.'));
 }
@@ -237,14 +274,7 @@ function bindPersonal() {
     const buttons = [...document.querySelectorAll('[data-chronicles-tab]')];
     let controller;
     let identityGeneration = 0;
-    let identityKey = personalIdentityKey(globalThis.CAISSA_AUTH);
-
-    function personalIdentityKey(auth) {
-        if (!auth && localControls) return 'local-fixture';
-        if (!auth?.isSignedIn || auth.isGuest) return null;
-        return typeof auth.userId === 'string' && auth.userId.trim()
-            ? 'user:' + auth.userId : null;
-    }
+    let identityKey = viewerKey(globalThis.CAISSA_AUTH);
 
     function personalShell(message, { signIn = false } = {}) {
         const children = [element('h2', 'My Tournaments'), link('Browse Tournament Archive', '/tournaments/history'), notice(message)];
@@ -265,8 +295,8 @@ function bindPersonal() {
             else url.searchParams.delete('view');
             history.replaceState(history.state, '', url);
         }
-        if (!mine) return;
-        if (!identityKey || identityKey !== personalIdentityKey(globalThis.CAISSA_AUTH)) {
+        if (!mine) { personal.replaceChildren(); return; }
+        if (!identityKey || identityKey !== viewerKey(globalThis.CAISSA_AUTH)) {
             personalShell('Sign in to see My Tournaments.', { signIn: true });
             return;
         }
@@ -279,7 +309,7 @@ function bindPersonal() {
         try {
             const data = await read({ view: 'personal' }, active.signal);
             if (active.signal.aborted || generation !== identityGeneration
-                || requestIdentity !== personalIdentityKey(globalThis.CAISSA_AUTH)) return;
+                || requestIdentity !== viewerKey(globalThis.CAISSA_AUTH)) return;
             personal.replaceChildren(heading, archiveLink, fixtureBanner(data));
             if (!data.events.length) personal.append(notice('No tournament participation is available.'));
             for (const row of data.events) {
@@ -293,7 +323,7 @@ function bindPersonal() {
                 ]));
             }
         } catch (error) {
-            if (!active.signal.aborted && generation === identityGeneration) {
+            if (!active.signal.aborted && generation === identityGeneration && requestIdentity === viewerKey()) {
                 personal.replaceChildren(heading, archiveLink, notice(error.message));
                 if (error.status === 401) personal.append(link('Sign in', '/signin?redirect_url=%2Fhistory%3Fview%3Dtournaments'));
                 if (localControls) {
@@ -308,7 +338,7 @@ function bindPersonal() {
     }
 
     function onIdentityChange(event) {
-        const nextKey = personalIdentityKey(event.detail);
+        const nextKey = viewerKey(event.detail);
         if (nextKey === identityKey) return;
         identityKey = nextKey;
         identityGeneration += 1;
@@ -322,16 +352,38 @@ function bindPersonal() {
 
     for (const button of buttons) button.addEventListener('click', () => selectView(button.dataset.chroniclesTab === 'mine', true));
     window.addEventListener('caissa-auth-change', onIdentityChange);
+    window.addEventListener('pagehide', () => {
+        identityGeneration++;
+        controller?.abort();
+        personal.replaceChildren();
+    });
     if (location.pathname === '/history' && new URLSearchParams(location.search).get('view') === 'tournaments') selectView(true);
 }
 
 if (page) {
     const path = location.pathname.replace(/\/$/u, '');
     const gameId = new URLSearchParams(location.search).get('game');
-    const route = path === '/tournaments/history' ? (gameId ? showGame(gameId) : archive())
-        : path === '/tournaments/daily' ? daily() : showDetail(path.split('/').at(-1));
-    route.catch(error => page.replaceChildren(title('Tournament Chronicles'), notice(error.message),
-        link('Tournament Archive', '/tournaments/history'))).finally(() => page.setAttribute('aria-busy', 'false'));
+    if (path === '/tournaments/history' && !gameId) {
+        void loadViewerPage(archive);
+    } else {
+        const render = path === '/tournaments/daily' ? daily : path === '/tournaments/history'
+            ? signal => showGame(gameId, signal) : signal => showDetail(path.split('/').at(-1), signal);
+        let viewer = viewerKey();
+        const clear = () => {
+            pageController?.abort();
+            page.replaceChildren();
+            document.title = 'Tournament Chronicles | CAISSA Chess';
+        };
+        window.addEventListener('caissa-auth-change', event => {
+            const next = viewerKey(event.detail);
+            if (next === viewer) return;
+            viewer = next;
+            clear();
+            void loadViewerPage(render);
+        });
+        window.addEventListener('pagehide', clear);
+        void loadViewerPage(render);
+    }
 }
 if (personal) bindPersonal();
 if (page || personal) {

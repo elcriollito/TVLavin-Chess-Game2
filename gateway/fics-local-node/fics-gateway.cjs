@@ -9,6 +9,7 @@
 
 const WebSocket = require('ws');
 const net = require('net');
+const { randomUUID } = require('node:crypto');
 const { StringDecoder } = require('string_decoder');
 
 const FICS_HOST = process.env.FICS_HOST || 'freechess.org';
@@ -36,8 +37,8 @@ wss.on('listening', () => {
     console.log(`[FICS Gateway] WebSocket server listening on ws://${WS_HOST}:${WS_PORT}/ws`);
 });
 
-wss.on('connection', (ws, req) => {
-    const clientId = `${req.socket.remoteAddress}:${req.socket.remotePort}`;
+wss.on('connection', (ws) => {
+    const clientId = randomUUID();
     const decoder = new StringDecoder('utf8');
     const tcp = new net.Socket();
     const state = {

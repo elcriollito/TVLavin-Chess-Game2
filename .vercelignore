@@ -534,6 +534,7 @@
 !/api/_lib/insights-runtime.js
 !/api/_lib/insights-validation.js
 !/api/_lib/legacy-route-metadata.js
+!/api/_lib/library-guard.js
 !/api/_lib/lichess-board-policy.js
 !/api/_lib/lichess-client.js
 !/api/_lib/lichess-connect-config.js
@@ -576,6 +577,7 @@
 !/api/_lib/public-registration.js
 !/api/_lib/puzzle-catalog.js
 !/api/_lib/rate-limit.js
+!/api/_lib/resource-admission.js
 !/api/_lib/scanner-beta-inference.js
 !/api/_lib/scanner-beta-policy.js
 !/api/_lib/scanner-beta-recognition-service.js

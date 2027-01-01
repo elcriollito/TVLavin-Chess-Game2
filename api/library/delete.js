@@ -7,10 +7,13 @@
  */
 
 import { verifyAuth, respondAuthFailure, setCorsHeaders } from '../_lib/auth.js';
+import { validLibraryDeletions } from '../_lib/library-guard.js';
+import { claimResource, rejectResource } from '../_lib/resource-admission.js';
 import { getSupabase } from '../_lib/supabase.js';
 import { logAction, logError } from '../_lib/logger.js';
 
 export default async function handler(req, res, dependencies = {}) {
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     if (!setCorsHeaders(req, res, ['POST'])) return;
 
     if (req.method === 'OPTIONS') return res.status(200).end();
@@ -20,10 +23,14 @@ export default async function handler(req, res, dependencies = {}) {
     if (!auth.authenticated) return respondAuthFailure(res, auth);
 
     const { items } = req.body || {};
-    if (!Array.isArray(items) || items.length === 0) {
-        return res.status(400).json({ error: 'Items array is required' });
+    if (!validLibraryDeletions(items) || !items.length) {
+        return res.status(400).json({ error: 'Invalid library deletion list' });
     }
 
+    const shared = await claimResource('library', auth.userId, 60, {
+        env: dependencies.env, getDatabase: dependencies.getSupabase
+    });
+    if (!shared.allowed) return rejectResource(res, shared);
     try {
         const supabase = (dependencies.getSupabase || getSupabase)();
 
@@ -47,17 +54,20 @@ export default async function handler(req, res, dependencies = {}) {
                 .from(table)
                 .delete()
                 .eq('user_id', userId)
-                .eq('local_id', item.local_id || item.localId);
+                .eq('local_id', item.local_id ?? item.localId);
 
             if (!error) deleted++;
         }
 
-        logAction('library_delete', { userId: auth.userId, detail: { deleted } });
+        if (deleted !== items.length) return res.status(503).json({ error: 'Library deletion incomplete' });
+        logAction('library_delete', { detail: { deleted } });
 
         return res.status(200).json({ deleted });
 
     } catch (err) {
-        logError('library_delete', err, { userId: auth.userId });
+        logError('library_delete', 'Library operation failed');
         return res.status(500).json({ error: 'Failed to delete library items' });
+    } finally {
+        await shared.release();
     }
 }

@@ -1,5 +1,5 @@
 {
-  "git": { "deploymentEnabled": { "recovery/seo-s004": false } },
+  "git": { "deploymentEnabled": { "recovery/security-s004": false, "recovery/seo-s004": false } },
   "installCommand": "ONNXRUNTIME_NODE_INSTALL=skip npm ci",
   "outputDirectory": ".",
   "functions": {
