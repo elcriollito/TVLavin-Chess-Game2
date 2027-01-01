@@ -28,6 +28,8 @@
 /js/*
 !/knowledge
 /knowledge/*
+!/meta
+/meta/*
 !/pgn
 /pgn/*
 !/public
@@ -1580,6 +1582,8 @@
 !/mentor-ai.js
 !/mentor-prompts.js
 !/mentor.html
+!/meta/data-deletion.html
+!/meta/privacy.html
 !/middleware.js
 !/online.html
 !/opening-database.html

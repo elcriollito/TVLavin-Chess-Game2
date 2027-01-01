@@ -58,6 +58,32 @@ begin
     return query select false, 0, 0, false;
     return;
   end if;
+  -- Pre-cutover UUIDs have no reliable negative proof of prior use.
+  if exists (select 1 from public.credit_events e
+             where e.user_id=account.id and e.insight_operation_id=p_operation_id) then
+    return query select true, account.credits, 0, true;
+    return;
+  end if;
+  raise exception 'INSIGHT_RECEIPT_REQUIRED' using errcode='P0001';
+end $$;
+revoke all on function public.consume_insight_once(text,uuid) from public,anon,authenticated;
+grant execute on function public.consume_insight_once(text,uuid) to service_role;
+
+create function public.consume_insight_receipted(p_clerk_id text, p_operation_id uuid)
+returns table(success boolean, new_balance integer, consumed integer, replayed boolean)
+language plpgsql security definer set search_path = pg_catalog as $$
+declare
+  account public.users%rowtype;
+begin
+  if p_operation_id is null or p_clerk_id is null or length(p_clerk_id) not between 1 and 255 then
+    raise exception 'INSIGHT_OPERATION_REQUIRED' using errcode = '22023';
+  end if;
+  -- Serialize with consume_credits and every other writer of this wallet.
+  select u.* into account from public.users u where u.clerk_id=p_clerk_id for update;
+  if not found then
+    return query select false, 0, 0, false;
+    return;
+  end if;
   if exists (select 1 from public.credit_events e
              where e.user_id=account.id and e.insight_operation_id=p_operation_id)
      or exists (select 1 from caissa_insight_private.premium_receipts r
@@ -65,8 +91,11 @@ begin
     return query select true, account.credits, 0, true;
     return;
   end if;
+  if substr(p_operation_id::text,15,1) <> '8' or substr(p_operation_id::text,20,1) not in ('8','9','a','b') then
+    raise exception 'INSIGHT_RECEIPT_REQUIRED' using errcode='P0001';
+  end if;
+  perform public.caissa_account_assert_writable(account.id);
   if account.is_premium then
-    perform public.caissa_account_assert_writable(account.id);
     insert into caissa_insight_private.premium_receipts(user_id,operation_id)
       values(account.id,p_operation_id);
     return query select true, account.credits, 0, false;
@@ -82,6 +111,6 @@ begin
     values(account.id,'insight',-2,account.credits-2,p_operation_id);
   return query select true, account.credits-2, 2, false;
 end $$;
-revoke all on function public.consume_insight_once(text,uuid) from public,anon,authenticated;
-grant execute on function public.consume_insight_once(text,uuid) to service_role;
+revoke all on function public.consume_insight_receipted(text,uuid) from public,anon,authenticated;
+grant execute on function public.consume_insight_receipted(text,uuid) to service_role;
 commit;

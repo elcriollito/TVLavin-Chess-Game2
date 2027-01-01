@@ -1,5 +1,5 @@
 {
-  "git": { "deploymentEnabled": { "recovery/insight-receipt-s004": false } },
+  "git": { "deploymentEnabled": { "recovery/insight-receipt-s004": false, "recovery/seo-s004": false } },
   "installCommand": "ONNXRUNTIME_NODE_INSTALL=skip npm ci",
   "outputDirectory": ".",
   "functions": {
@@ -91,6 +91,8 @@
     { "source": "/vault.html", "destination": "/downloads", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/meta/privacy", "destination": "/meta/privacy.html" },
+    { "source": "/meta/data-deletion", "destination": "/meta/data-deletion.html" },
     { "source": "/", "destination": "/home.html" },
     { "source": "/play-hub", "destination": "/play-hub.html" },
     { "source": "/play-hub/", "destination": "/play-hub.html" },
@@ -368,6 +370,7 @@
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400" }
       ]
-    }
+    },
+    {"source": "/(.*)", "has": [{"type": "header", "key": "host", "value": "^[a-zA-Z0-9.-]+\\.vercel\\.app$"}], "headers": [{"key": "X-Robots-Tag", "value": "noindex, nofollow"}]}
   ]
 }

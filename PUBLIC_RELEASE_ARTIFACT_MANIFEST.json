@@ -120,7 +120,7 @@
     },
     {
       "path": "api/_lib/legacy-route-metadata.js",
-      "sha256": "a7830eb04530dc880bb191a102f8819aaaa0434aecac90c01a65c6c20bb8e2ae"
+      "sha256": "6beda56f6415cef74d5c55f4367979584a6c5c1a85ecba8d4b3396edaccb5f72"
     },
     {
       "path": "api/_lib/lichess-board-policy.js",
@@ -752,7 +752,7 @@
     },
     {
       "path": "api/credits/consume.js",
-      "sha256": "3d41e35ba12733368986e530ed2a8eb509461cd6cf09d79f31e6db8f8f5c04da"
+      "sha256": "89b9e35d76c853b5d5947a3f0f9bfa79c2d800841e7241c89e23d9b86694c24e"
     },
     {
       "path": "api/cron/chronicles-s003.js",
@@ -1032,7 +1032,7 @@
     },
     {
       "path": "app.js",
-      "sha256": "f71f2fec16d19a3298450c0fc51c80d6fe36a3d1128bed6e0d55fb3586dd2bac"
+      "sha256": "302f71f2669153324088b9d8d4b3204434bf62d3e499c88e696aa66d87073d22"
     },
     {
       "path": "apple-touch-icon.png",
@@ -1652,7 +1652,7 @@
     },
     {
       "path": "config/caissa-public-route-inventory.json",
-      "sha256": "d6e95805c1ecc7903a6d9d5cca5324d8df4c47f64b392b5b1fae6c30bc97a528"
+      "sha256": "463a2f4e705d58e1e95fcff78afc5d7142a809f95ac5e70567749a57eb56e86d"
     },
     {
       "path": "config/scanner-flags.js",
@@ -1760,7 +1760,7 @@
     },
     {
       "path": "css/endgame-trainer.css",
-      "sha256": "184cdc07c6437ddb26b7100c0cf5e2efbcfd4697c98ca1c7cf291cde78b88a65"
+      "sha256": "598291ee6e4ba5210413d628c4e3d91860f42863eb6836d7273243d805124d09"
     },
     {
       "path": "css/fics-client.css",
@@ -2004,7 +2004,7 @@
     },
     {
       "path": "endgame-trainer.html",
-      "sha256": "80a31aa50ff0013df42c87d922c954d38c2ce2e57653dca550d21994510ce948"
+      "sha256": "3d7efc5ef02d15197fb4feb5b5ec5d28c7d1c4706afba01f7996b9266ea0474c"
     },
     {
       "path": "engine/STOCKFISH-NOTICE.md",
@@ -2256,7 +2256,7 @@
     },
     {
       "path": "js/caissa-access.js",
-      "sha256": "091efc17a4c6fe4c12ffb2a6e1e3bd9a26695f3ffe56be7633e6a536ca5de1a3"
+      "sha256": "94a6d88faf80e5fa2883f616d433d764dff861c340fbf235852d50a24966ac6d"
     },
     {
       "path": "js/caissa-arena.js",
@@ -2500,7 +2500,7 @@
     },
     {
       "path": "js/endgame-trainer/endgame-trainer-presentation.js",
-      "sha256": "9000a50c486b71ed58fcc376d5999aa7c78120206ef5706ba804625ede04c765"
+      "sha256": "cb5867ab8e6b93926f6927020efa9190372d7b9e0e7aa02f3625c6d76ba970c5"
     },
     {
       "path": "js/endgame-trainer/endgame-trainer-runtime.js",
@@ -4315,8 +4315,16 @@
       "sha256": "c6cd5d2a483c999f9f08f946dce73120a2a0c0c5ee5f7715450741d07339e71f"
     },
     {
+      "path": "meta/data-deletion.html",
+      "sha256": "b665a105fcc87d594ed760645f159896ac56c104a121eeee01a6b271a0f2cea3"
+    },
+    {
+      "path": "meta/privacy.html",
+      "sha256": "51364a13a22a1df131f75ebedf8b1d240fe35f69ffe4963a33567c0a95b73799"
+    },
+    {
       "path": "middleware.js",
-      "sha256": "6b049d9a7b56b882ff3c8301d9851c5bb242d25ad531bb9d2dc3abec07f3470e"
+      "sha256": "1b47e928784420ba378a2539577e340ad53ea6194333a0c912ebedf0001286d4"
     },
     {
       "path": "online.html",
@@ -7300,7 +7308,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "d876df1d3b3a7c72e913d4c5017dfbf8917a1c6059886dac8499b2b3fcb33daa"
+      "sha256": "6fa3cf8cf73c9e850568a0e3872d4cd69a6b48034c5b7f34aa007373ec48dd2e"
     },
     {
       "path": "worker/stats-worker.js",
@@ -7312,7 +7320,7 @@
     },
     {
       "path": "yahoo-classic.html",
-      "sha256": "075d88f969bd88d4a80cac1721aca206441c6553fb182a655d48931af810c090"
+      "sha256": "a4fde9b71a985a8fd66691b26a32bd45ea14bcb044d5a76e47f17b2cfeb5ce84"
     }
   ]
 }

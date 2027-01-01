@@ -35,8 +35,9 @@ export default async function handler(req, res) {
     }
 
     const { feature: requestedFeature, operationId } = req.body || {};
-    // Old servers reject insight_v2. Keep the #173 UUID contract on new servers.
-    const feature = requestedFeature === 'insight_v2' ? 'insight' : requestedFeature;
+    // Old handlers reject v3. Old clients can only look up a confirmed payment.
+    const receiptEra = requestedFeature === 'insight_v3';
+    const feature = receiptEra || requestedFeature === 'insight_v2' ? 'insight' : requestedFeature;
 
     if (typeof feature !== 'string' || !Object.hasOwn(FEATURE_COSTS, feature)) {
         return res.status(400).json({ error: 'Invalid or missing feature name' });
@@ -44,8 +45,11 @@ export default async function handler(req, res) {
 
     const isInsight = feature === 'insight';
     if (isInsight && (typeof operationId !== 'string' ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId))) {
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[48][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId))) {
         return res.status(400).json({ error: 'A valid Insight operation ID is required' });
+    }
+    if (isInsight && receiptEra !== (operationId[14] === '8')) {
+        return res.status(409).json({ error: 'INSIGHT_RECEIPT_REQUIRED' });
     }
     const cost = FEATURE_COSTS[feature];
 
@@ -54,13 +58,16 @@ export default async function handler(req, res) {
 
         // Call atomic RPC
         const { data, error } = isInsight
-            ? await supabase.rpc('consume_insight_once', { p_clerk_id: auth.userId, p_operation_id: operationId })
+            ? await supabase.rpc('consume_insight_receipted', { p_clerk_id: auth.userId, p_operation_id: operationId })
             : await supabase.rpc('consume_credits', {
             p_clerk_id: auth.userId,
             p_cost: cost,
             p_action: feature
         });
 
+        if (isInsight && error?.message === 'INSIGHT_RECEIPT_REQUIRED') {
+            return res.status(409).json({ error: 'INSIGHT_RECEIPT_REQUIRED' });
+        }
         if (error) {
             logError('credits_consume', error, { userId: auth.userId });
             return res.status(500).json({ error: 'Failed to consume credits' });

@@ -395,9 +395,12 @@
             const response = await fetch('/api/credits/consume', {
                 method: 'POST', headers,
                 // A rolled-back handler must reject this request before charging.
-                body: JSON.stringify({ feature: 'insight_v2', operationId })
+                body: JSON.stringify({ feature: 'insight_v3', operationId })
             });
             if (!current()) return false;
+            if (response.status === 409) {
+                throw new Error('INSIGHT_RECEIPT_REQUIRED');
+            }
             if (response.status === 402) {
                 const { credits } = await response.json();
                 if (!current()) return false;

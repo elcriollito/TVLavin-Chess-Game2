@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>User Data Deletion | CAISSA Chess for Facebook Instant Games</title>
+  <meta name="description" content="Request deletion of information held by CAISSA Chess, remove the game from Facebook and manage records held by Meta.">
+  <meta name="theme-color" content="#0d2037">
+  <link rel="canonical" href="https://www.caissa-chess.org/meta/data-deletion">
+  <style>
+    * { box-sizing: border-box }
+    html { color: #1c3249; background: #fffefa; font: 100%/1.65 system-ui, sans-serif; }
+    body, h1, h2, p, ol { margin: 0 }
+    body { overflow-wrap: anywhere }
+    .wrap { width: min(45rem, calc(100% - 2.5rem)); margin: auto }
+    a { color: #115486; text-underline-offset: .18em; text-decoration-thickness: .08em }
+    a:hover { text-decoration-thickness: .15em }
+    :focus-visible { outline: 3px solid #b3730b; outline-offset: .25rem; border-radius: 2px }
+    .skip { position: absolute; z-index: 3; top: -20rem; left: 1rem; background: white; padding: .65rem 1rem }
+    .skip:focus { top: 1rem }
+    header { background: #0d2037; color: #fffefa; border-bottom: 3px solid #cea358 }
+    header a { color: #f1d49e }
+    .top, footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; padding-block: 1rem; font-size: .94rem }
+    .top { border-bottom: 1px solid #384960 }
+    .brand { display: inline-flex; gap: .55rem; align-items: center; color: inherit; text-decoration: none; font: bold 1.25rem/1.6 Georgia, serif; letter-spacing: .03em }
+    .brand svg { width: 1.7rem; height: 2rem; color: #f1cf8c }
+    .title { padding-block: clamp(1.7rem, 4vw, 2.8rem); position: relative; isolation: isolate }
+    .title::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 38%; z-index: -1;
+      background: conic-gradient(#f1cf8c12 25%, transparent 0 50%, #f1cf8c12 0 75%, transparent 0) right top / 4.5rem 4.5rem;
+      mask-image: linear-gradient(to right, transparent, black) }
+    .eyebrow { color: #f1cf8c; letter-spacing: .1em; font-size: .8rem; font-weight: 650; text-transform: uppercase }
+    h1, h2 { font-family: Georgia, 'Times New Roman', serif; color: #0d2037; text-wrap: balance }
+    h1 { color: inherit; font-size: clamp(2rem, 5.6vw, 3.25rem); font-weight: 500; line-height: 1.12; margin: .55rem 0 .8rem; letter-spacing: -.02em }
+    .date { color: #d9e1eb; font-size: .95rem }
+    main { padding-block: 2rem 3rem; font-size: 1.0625rem }
+    main > p { font-size: 1.13rem }
+    section { margin-top: 1.8rem }
+    h2 { font-size: 1.5rem; line-height: 1.28; margin-bottom: .5rem }
+    p + p, li + li { margin-top: .7rem }
+    ol { padding-left: 1.4rem }
+    li { padding-left: .35rem }
+    li::marker { color: #80581b; font-weight: bold }
+    .contact { background: #f4f0e5; border-left: .25rem solid #b38331; padding: 1.2rem clamp(.9rem, 3vw, 1.4rem) }
+    .contact h2 { margin-bottom: .65rem }
+    footer { background: #f2f5f7; border-top: 1px solid #d8dfe5 }
+    footer .wrap { padding-block: 1.4rem }
+    @media (max-width: 29rem) {
+      main { font-size: 1rem; padding-top: 1.4rem }
+      main > p { font-size: 1.06rem }
+      .top { font-size: .9rem }
+      .brand { font-size: 1.1rem }
+      .eyebrow { letter-spacing: .06em; font-size: .75rem }
+      h2 { font-size: 1.35rem }
+    }
+    @media print {
+      html, header, footer, .contact { background: white; color: black }
+      header a, .date, .eyebrow { color: black }
+      .title::before { display: none }
+      .title { padding-block: .8rem }
+      h2 { break-after: avoid }
+      .contact { break-inside: avoid }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="/" aria-label="CAISSA Chess home">
+        <svg viewBox="0 0 32 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M6 29c0-6 9-8 10-14l-7 5-5-3 4-7 4-3V2l5 4c8 1 11 9 10 23H6ZM4 33h25"/>
+          <path d="M18 10c4 3 5 9 4 14"/><circle cx="11.5" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+        </svg>
+        <span>CAISSA Chess</span>
+      </a>
+      <a href="/meta/privacy">Privacy Policy</a>
+    </div>
+    <div class="wrap title">
+      <p class="eyebrow">Instant Games · Facebook &amp; Messenger</p>
+      <h1>User Data Deletion</h1>
+    </div>
+  </header>
+  <main class="wrap" id="content" tabindex="-1">
+    <p>Contact <a href="mailto:privacy@caissa-chess.org">privacy@caissa-chess.org</a></p>
+    <section>
+      <h2>What data exists</h2>
+      <p>This edition does not collect or store personal data about players: no account, no Facebook name, profile picture, player ID or locale requested, no analytics or tracking, no game data sent to or stored on a CAISSA server. Game state exists only in memory on your device while you play. There is therefore normally no CAISSA-held data to delete.</p>
+    </section>
+    <section class="contact">
+      <h2>How to request deletion</h2>
+      <ol>
+        <li>Email <a href="mailto:privacy@caissa-chess.org?subject=CAISSA%20Chess%20data%20deletion%20request">privacy@caissa-chess.org</a> with subject "<strong>CAISSA Chess data deletion request</strong>".</li>
+        <li>Describe what data you believe we hold. <strong>Do not send your Facebook password or any password.</strong></li>
+        <li>We will confirm receipt, check whether any data associated with you exists, delete any such data, and confirm the outcome by email, normally within 30 days.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Removing the game from Facebook</h2>
+      <p>Facebook Settings → Apps and Websites / Instant Games → CAISSA Chess → Remove.</p>
+    </section>
+    <section>
+      <h2>Data held by Meta</h2>
+      <p>Governed by <a href="https://www.facebook.com/privacy/policy/">Meta's policies</a> and your Facebook privacy settings; CAISSA Chess cannot delete Meta's own records. Manage those through your Facebook account settings.</p>
+      <p>See also our <a href="/meta/privacy">Privacy Policy</a>.</p>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a href="/">CAISSA Chess home</a>
+      <a href="/meta/privacy">Privacy Policy</a>
+    </div>
+  </footer>
+</body>
+</html>

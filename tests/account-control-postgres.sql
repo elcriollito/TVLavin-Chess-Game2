@@ -272,6 +272,13 @@ create table storage.buckets (
 \ir ../supabase/migrations/20261031152722_caissa_account_control_scanner_public_evidence_guard.sql
 \ir ../supabase/migrations/20261031152722_caissa_account_control_scanner_public_evidence_guard.sql
 
+\if :{?caissa_test_insight_receipts}
+\ir ../supabase/migrations/20261224020000_insight_credit_operations.sql
+\ir insight-credit-operations-postgres.sql
+\ir ../supabase/migrations/20261227051317_insight_premium_receipt.sql
+\ir insight-premium-receipt.sql
+\ir insight-receipt-cutover.sql
+\endif
 create or replace function pg_temp.assert_true(p_condition boolean, p_message text)
 returns void language plpgsql as $$
 begin
@@ -292,6 +299,12 @@ insert into public.users(id,clerk_id,email,credits) values
 update public.users set is_premium=true,stripe_customer_id='cus_synthetic_active_billing'
 where id='10000000-0000-4000-8000-000000000008';
 
+\if :{?caissa_test_insight_receipts}
+update public.users set is_premium=true where clerk_id='synthetic_dev_c';
+select * from public.consume_insight_receipted('synthetic_dev_c',overlay(gen_random_uuid()::text placing '8' from 15 for 1)::uuid);
+update public.users set is_premium=false where clerk_id='synthetic_dev_c';
+select pg_temp.assert_true((select count(*)=1 from caissa_insight_private.premium_receipts),'missing receipt');
+\endif
 -- The foundation backfill ran before these fixtures, so create exact synthetic bindings.
 insert into public.identity_bindings(user_id,environment,external_subject,status,proof_method,activated_at)
 select id,'legacy_development',clerk_id,'ACTIVE','LEGACY_BACKFILL',pg_catalog.clock_timestamp()
@@ -1347,3 +1360,7 @@ end
 $$;
 
 \echo CAISSA_ACCOUNT_CONTROL_POSTGRES_PASS
+
+\if :{?caissa_test_insight_receipts}
+select pg_temp.assert_true(not exists (select from caissa_insight_private.premium_receipts),'receipt left after erasure');
+\endif
