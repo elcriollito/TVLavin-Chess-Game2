@@ -52,9 +52,9 @@ test('route schemas parse and agree with visible metadata', () => {
 });
 
 test('homepage metadata remains unchanged and distinct', () => {
-  const home = load(read('index.html'));
+  const home = load(read('home.html'));
   const classic = load(read('yahoo-classic.html'));
-  assert.equal(home('title').text(), 'CAISSA Chess – Play Online, Stockfish Analysis & Training');
+  assert.equal(home('title').text(), 'Play Chess Online, Solve Puzzles & Analyze Games | CAISSA Chess');
   assert.equal(home('link[rel="canonical"]').attr('href'), `${production}/`);
   assert.notEqual(home('title').text(), classic('title').text());
   assert.notEqual(home('meta[name="description"]').attr('content'), classic('meta[name="description"]').attr('content'));
@@ -69,11 +69,14 @@ test('canonical route and legacy query state consolidate without sitemap duplica
   assert.ok(!sitemap.includes('?section=yahooClassic'));
   assert.ok(vercel.rewrites.some(rule => rule.source === '/yahoo-classic' && rule.destination === '/yahoo-classic.html'));
   const middleware = read('middleware.js');
-  // The original single-root matcher was replaced when the existing edge
-  // middleware became the server-evaluated private availability endpoint.
+  // Check the complete edge routing contract, including private and metadata paths.
   assert.deepEqual(middlewareConfig.matcher, [
-    '/', '/api/endgame/private-run-availability', '/play', '/play/:path*',
-    '/play/beta/:path*', '/api/play-beta/:path*', '/play-v2(.*)'
+    '/', '/lichess', '/play-hub', '/llms.txt', '/analyze', '/gif-maker', '/about',
+    '/tools/polyglot', '/tools/polyglot-reader', '/scanner', '/pgn-replayer', '/endgame-tablebase',
+    '/llms-full.txt', '/.well-known/agent.json', '/index.md', '/sitemap.xml', '/public/sitemap.xml',
+    '/api/endgame/private-run-availability', '/play', '/play/:path*',
+    '/play/beta/:path*', '/api/play-beta/:path*', '/play-v2(.*)', '/beta/:path*',
+    '/scanner/beta/:path*', '/api/_private/:path*'
   ]);
   assert.match(middleware, /searchParams\.get\('section'\) === 'yahooClassic'/);
   assert.match(server, /searchParams\.get\('section'\) === 'yahooClassic'/);
@@ -89,8 +92,9 @@ test('legacy query redirect returns a clean permanent canonical location', () =>
 test('routing middleware ignores every unrelated homepage state', () => {
   for (const section of ['play', 'fics', 'analyze', 'arena']) {
     const response = classicMiddleware(new Request(`${production}/?section=${section}`));
-    assert.equal(response.status, 308);
-    assert.equal(response.headers.get('location'), `${production}/play`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal(response.headers.get('x-middleware-rewrite'), `${production}/home.html?section=${section}`);
   }
 });
 

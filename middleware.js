@@ -153,11 +153,16 @@ export default function middleware(request) {
         const build = /^[a-f0-9]{7,40}$/i.test(process.env.VERCEL_GIT_COMMIT_SHA || '')
             ? process.env.VERCEL_GIT_COMMIT_SHA.toLowerCase() : 'unknown';
         const gameplayPreview = resolvePlayGameplayDeploymentConfig(process.env);
-        const routeDocument = applyPlayRouteMetadata(PLAY_V2_PUBLIC_BETA_DOCUMENT, url.pathname);
+        const isPreview = process.env.VERCEL_ENV === 'preview';
+        const page = applyPlayRouteMetadata(PLAY_V2_PUBLIC_BETA_DOCUMENT, url.pathname);
+        const routeDocument = isPreview
+            ? page.replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="noindex, nofollow">')
+            : page;
         const document = injectPlayGameplayPreviewMarker(routeDocument.replace(
             '</head>', `    <meta name="caissa-build" content="${build}">\n</head>`
         ), gameplayPreview);
         const headers = { ...playHeaders, 'X-Caissa-Gameplay-Provider': gameplayPreview.providerKey };
+        if (isPreview) headers['X-Robots-Tag'] = 'noindex, nofollow';
         return new Response(request.method === 'HEAD' ? null : document, { status: 200, headers });
     }
     if (url.pathname === '/api/endgame/private-run-availability') {

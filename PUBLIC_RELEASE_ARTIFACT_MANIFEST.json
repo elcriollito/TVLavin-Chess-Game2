@@ -120,7 +120,7 @@
     },
     {
       "path": "api/_lib/legacy-route-metadata.js",
-      "sha256": "a7830eb04530dc880bb191a102f8819aaaa0434aecac90c01a65c6c20bb8e2ae"
+      "sha256": "6beda56f6415cef74d5c55f4367979584a6c5c1a85ecba8d4b3396edaccb5f72"
     },
     {
       "path": "api/_lib/lichess-board-policy.js",
@@ -1652,7 +1652,7 @@
     },
     {
       "path": "config/caissa-public-route-inventory.json",
-      "sha256": "d6e95805c1ecc7903a6d9d5cca5324d8df4c47f64b392b5b1fae6c30bc97a528"
+      "sha256": "463a2f4e705d58e1e95fcff78afc5d7142a809f95ac5e70567749a57eb56e86d"
     },
     {
       "path": "config/scanner-flags.js",
@@ -1760,7 +1760,7 @@
     },
     {
       "path": "css/endgame-trainer.css",
-      "sha256": "184cdc07c6437ddb26b7100c0cf5e2efbcfd4697c98ca1c7cf291cde78b88a65"
+      "sha256": "598291ee6e4ba5210413d628c4e3d91860f42863eb6836d7273243d805124d09"
     },
     {
       "path": "css/fics-client.css",
@@ -2004,7 +2004,7 @@
     },
     {
       "path": "endgame-trainer.html",
-      "sha256": "80a31aa50ff0013df42c87d922c954d38c2ce2e57653dca550d21994510ce948"
+      "sha256": "3d7efc5ef02d15197fb4feb5b5ec5d28c7d1c4706afba01f7996b9266ea0474c"
     },
     {
       "path": "engine/STOCKFISH-NOTICE.md",
@@ -2500,7 +2500,7 @@
     },
     {
       "path": "js/endgame-trainer/endgame-trainer-presentation.js",
-      "sha256": "9000a50c486b71ed58fcc376d5999aa7c78120206ef5706ba804625ede04c765"
+      "sha256": "cb5867ab8e6b93926f6927020efa9190372d7b9e0e7aa02f3625c6d76ba970c5"
     },
     {
       "path": "js/endgame-trainer/endgame-trainer-runtime.js",
@@ -4324,7 +4324,7 @@
     },
     {
       "path": "middleware.js",
-      "sha256": "6b049d9a7b56b882ff3c8301d9851c5bb242d25ad531bb9d2dc3abec07f3470e"
+      "sha256": "1b47e928784420ba378a2539577e340ad53ea6194333a0c912ebedf0001286d4"
     },
     {
       "path": "online.html",
@@ -7308,7 +7308,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "0cd413971e6f465979c69912217d23e7e44422fcfe341cbe49716027a8fc4c47"
+      "sha256": "629c18b4173c8adc97d3cec7744596c467461ee5d3f5b91f00326ada50bb5713"
     },
     {
       "path": "worker/stats-worker.js",
@@ -7320,7 +7320,7 @@
     },
     {
       "path": "yahoo-classic.html",
-      "sha256": "075d88f969bd88d4a80cac1721aca206441c6553fb182a655d48931af810c090"
+      "sha256": "a4fde9b71a985a8fd66691b26a32bd45ea14bcb044d5a76e47f17b2cfeb5ce84"
     }
   ]
 }
