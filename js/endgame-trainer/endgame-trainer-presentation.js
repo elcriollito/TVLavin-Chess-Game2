@@ -33,6 +33,6 @@ export function renderEndgameTrainerLoadError(doc = globalThis.document, win = g
     const panel = root.querySelector('[data-trainer-load-error]');
     if (panel) panel.hidden = false;
     panel?.querySelector('[data-trainer-retry]')?.addEventListener('click', () => win.location?.reload?.(), { once: true });
-    panel?.querySelector('h1')?.focus?.();
+    panel?.querySelector('#trainer-load-error-title')?.focus?.();
     return true;
 }

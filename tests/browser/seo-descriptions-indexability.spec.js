@@ -36,7 +36,10 @@ test('Opening Explorer evidence captures approved copy at every required width',
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
     await page.goto('/opening-database', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.openingdb-intro-copy')).toContainText('free online chess database');
+    await expect(page.locator('.openingdb-intro-copy')).toHaveText(
+      'Identify a chess opening by playing its moves. Try 1.e4 e5 2.Nf3 Nc6 3.Bb5 for the Ruy Lopez, then compare replies, game statistics and ECO codes. Check your ideas with Stockfish.'
+    );
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /free online chess database/);
     await page.screenshot({ path: testInfo.outputPath(`opening-explorer-${viewport.width}.png`), fullPage: true });
   }
   for (const route of [

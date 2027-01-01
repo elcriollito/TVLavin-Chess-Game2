@@ -1,5 +1,5 @@
 {
-  "git": { "deploymentEnabled": { "recovery/security-s004": false } },
+  "git": { "deploymentEnabled": { "recovery/security-s004": false, "recovery/seo-s004": false } },
   "installCommand": "ONNXRUNTIME_NODE_INSTALL=skip npm ci",
   "outputDirectory": ".",
   "functions": {
@@ -370,6 +370,7 @@
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400" }
       ]
-    }
+    },
+    {"source": "/(.*)", "has": [{"type": "header", "key": "host", "value": "^[a-zA-Z0-9.-]+\\.vercel\\.app$"}], "headers": [{"key": "X-Robots-Tag", "value": "noindex, nofollow"}]}
   ]
 }
