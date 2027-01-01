@@ -640,6 +640,10 @@ test('Clerk A to B to Guest to A isolates unsaved analysis drafts and stale asyn
 
 test('Quiet Drag remains single-piece and responsive layout has no serious accessibility violations', async ({ page, browserName }) => {
     await openTrainer(page, { mobile: true });
+    const toggle = page.locator('#trainerEngineStripToggle');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAccessibleName('Stockfish 19 Lite analysis');
+    await expect(toggle).toHaveText('Stockfish 19 Lite');
     const board = page.locator('#openingTrainerBoard');
     const source = await page.locator('.caissa-board__square[data-square="e2"]').boundingBox();
     const target = await page.locator('.caissa-board__square[data-square="e4"]').boundingBox();

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -140,7 +141,19 @@ test('route shell exposes exactly the five required tabs and fixed footer action
 test('global navigation publishes Opening Trainer once in Learn & Improve', () => {
     const navigation = read('js/caissa-primary-navigation.js');
     assert.equal((navigation.match(/id: 'opening-trainer'/g) || []).length, 1);
-    assert.match(navigation, /CaissaGlobalNavigationOrderPolicy@1\.20\.0/);
+    const window = {};
+    vm.runInNewContext(navigation, { window, document: { querySelectorAll: () => [] } });
+    const { contractId, groupLabels, inventory } = window.CaissaPrimaryNavigation;
+    assert.equal(contractId, 'CaissaGlobalNavigationOrderPolicy@1.22.0');
+    const learn = groupLabels.indexOf('Learn & Improve');
+    assert.ok(learn >= 0);
+    const entries = inventory.groups[learn];
+    const index = entries.findIndex(item => item.id === 'opening-trainer');
+    assert.equal(inventory.all.filter(item => item.id === 'opening-trainer').length, 1);
+    assert.ok(index > 0 && index < entries.length - 1);
+    assert.equal(entries[index].route, '/opening-trainer');
+    assert.deepEqual(Array.from(entries.slice(index - 1, index + 2), item => item.id),
+        ['chess-gym', 'opening-trainer', 'academy']);
     assert.ok(navigation.indexOf("id: 'opening-trainer'") > navigation.indexOf("id: 'chess-gym'"));
     assert.ok(navigation.indexOf("id: 'opening-trainer'") < navigation.indexOf("id: 'academy'"));
 });
@@ -150,8 +163,15 @@ test('saved repertoire validates complete legal lines and keeps a session copy',
     const saved = store.save(repertoire());
     assert.equal(store.get(saved.id).lines[0][3].san, 'Nc6');
     assert.throws(() => store.save(repertoire({ id: 'bad', lines: [[{ uci: 'e2e5', color: 'w' }]] })), /illegal move/i);
-    const merged = store.mergeRemote([{ ...saved, name: 'Cloud copy', updatedAt: '2027-01-01T00:00:00.000Z' }]);
-    assert.equal(merged[0].name, 'Cloud copy');
+    // Anchor conflict ordering to this save, independent of wall time and timezone.
+    const remote = { ...saved, name: 'Cloud copy' };
+    const savedTime = Date.parse(saved.updatedAt);
+    for (const offset of [-1, 0, 1]) {
+        const updatedAt = new Date(savedTime + offset).toISOString();
+        const [merged] = store.mergeRemote([{ ...remote, updatedAt }]);
+        assert.equal(merged.name, offset > 0 ? remote.name : saved.name);
+        assert.equal(merged.updatedAt, offset > 0 ? updatedAt : saved.updatedAt);
+    }
 });
 
 test('local repertoires are isolated by Clerk subject with a separate guest workspace', () => {
