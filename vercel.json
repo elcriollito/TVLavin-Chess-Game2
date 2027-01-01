@@ -91,6 +91,8 @@
     { "source": "/vault.html", "destination": "/downloads", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/meta/privacy", "destination": "/meta/privacy.html" },
+    { "source": "/meta/data-deletion", "destination": "/meta/data-deletion.html" },
     { "source": "/", "destination": "/home.html" },
     { "source": "/play-hub", "destination": "/play-hub.html" },
     { "source": "/play-hub/", "destination": "/play-hub.html" },

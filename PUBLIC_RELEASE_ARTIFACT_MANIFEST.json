@@ -4323,6 +4323,14 @@
       "sha256": "c6cd5d2a483c999f9f08f946dce73120a2a0c0c5ee5f7715450741d07339e71f"
     },
     {
+      "path": "meta/data-deletion.html",
+      "sha256": "b665a105fcc87d594ed760645f159896ac56c104a121eeee01a6b271a0f2cea3"
+    },
+    {
+      "path": "meta/privacy.html",
+      "sha256": "51364a13a22a1df131f75ebedf8b1d240fe35f69ffe4963a33567c0a95b73799"
+    },
+    {
       "path": "middleware.js",
       "sha256": "6b049d9a7b56b882ff3c8301d9851c5bb242d25ad531bb9d2dc3abec07f3470e"
     },
@@ -7308,7 +7316,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "40c9aa15c1ce696490fc7991d23a3622ef090792ea1fa6fbb1bf8779259d7334"
+      "sha256": "6e47065104a5e763f008ae61c013ad944d0f35e51e42b78e940762d03ae97c4c"
     },
     {
       "path": "worker/stats-worker.js",
