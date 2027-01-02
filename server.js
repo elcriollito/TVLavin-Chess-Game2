@@ -842,6 +842,9 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/about' || pathname === '/about/') {
     filePath = './about.html';
   }
+  if (pathname === '/research' || pathname === '/research/') {
+    filePath = './research.html';
+  }
   if (pathname === '/help' || pathname === '/help/') {
     filePath = './help.html';
   }

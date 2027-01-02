@@ -6,6 +6,13 @@
 
 A feature-rich, professional chess application with Fritz-classic 2D design, Stockfish engine integration, and comprehensive analysis tools.
 
+## Research & publications
+
+- [CAISSA Chess](https://www.caissa-chess.org/) · [Research & publications](https://www.caissa-chess.org/research)
+- [Research Paper 001: From PGN to Polyglot: Experimental Development, Scalability, and Interoperability Challenges in Chess Opening Book Generation](https://doi.org/10.5281/zenodo.25889458) — Alexander Lavin (2026), independent technical preprint, version 1, CC BY 4.0.
+- [Zenodo](https://zenodo.org/records/25889458) · [DataCite](https://api.datacite.org/dois/10.5281/zenodo.25889458) · [ORCID](https://orcid.org/0009-0003-4188-9133) · [Academia.edu](https://www.academia.edu/184761707/From_PGN_to_Polyglot_Experimental_Development_Scalability_and_Interoperability_Challenges_in_Chess_Opening_Book_Generation)
+- [Polyglot Creator](https://www.caissa-chess.org/tools/polyglot) · [Reader & Validator](https://www.caissa-chess.org/tools/polyglot-reader)
+
 ## 🚀 INICIO RÁPIDO - SIN SERVIDOR
 
 ### Método 1: Doble Clic (Más Fácil) ⚡
