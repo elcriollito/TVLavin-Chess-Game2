@@ -4,7 +4,7 @@
   "files": [
     {
       "path": "about.html",
-      "sha256": "a6aa43bb006f4ecc557f9db3706f6c2a8f7766bad555e4dd0d6064fe345a7cfb"
+      "sha256": "21767c57fb5f3c0d66a9394021a68129ef8db0d206e65e864a928bf2801faae0"
     },
     {
       "path": "api/_lib/account-control.js",
@@ -144,7 +144,7 @@
     },
     {
       "path": "api/_lib/lichess-presentation-documents.js",
-      "sha256": "ae5793bb9e5981d820819662d88f21cbf9869b956419bdbd528bf2a6be7827ee"
+      "sha256": "457b4de20a65019b8946e5c40462a0e7adf91e039af6c439a9f19c530b915340"
     },
     {
       "path": "api/_lib/lichess-presentation.js",
@@ -1913,6 +1913,10 @@
     {
       "path": "css/registration-paused.css",
       "sha256": "ac59943667dc78bc07fe10e42537cb04ebadf2e2c537236de90da41b33c2a495"
+    },
+    {
+      "path": "css/research.css",
+      "sha256": "68e4bed6890cf95b6cd11cfec8d88880d12a54858dacc2a3e6ac241491598dad"
     },
     {
       "path": "css/spectator-tv-2.css",
@@ -4516,11 +4520,11 @@
     },
     {
       "path": "polyglot-reader.html",
-      "sha256": "9734710c87da5cc35024a543c1f8a92949db14ebce5f0284af832715e43a2b8b"
+      "sha256": "8cf672893ea6900c27716ebd26f6d3845760444e3f029c8df3d8b61b26caf326"
     },
     {
       "path": "polyglot.html",
-      "sha256": "1c5c9c40db62ea21e2d95b35ff4200db5f20644f4d61bc292df0fcc19119ef22"
+      "sha256": "cff06a2afc43e67c638f4ff71418c4973ff48b9d5211792161e3220986144776"
     },
     {
       "path": "position-forge-ui.js",
@@ -5948,7 +5952,7 @@
     },
     {
       "path": "public/sitemap.xml",
-      "sha256": "0223b81f837ae04327ac584a8c0b1a8d82b2adab03c72f5bedc7e35f54c6860e"
+      "sha256": "358904562b7d9849f712a853f963d0973ef6c5389b4ac95566f42324e1fb48f0"
     },
     {
       "path": "puzzles.html",
@@ -5965,6 +5969,10 @@
     {
       "path": "query-engine.js",
       "sha256": "7b7d864219ca2a96182d31421b0ac996103d42fd0a2883cf8abaa9b91d417ab0"
+    },
+    {
+      "path": "research.html",
+      "sha256": "dd25282d9762929c1a7d5a89ad1b99cab6364927cf6e1ee5e1025b97127f52ee"
     },
     {
       "path": "roadmap.html",
@@ -7280,7 +7288,7 @@
     },
     {
       "path": "server.js",
-      "sha256": "37a156f33901377771b348f7aa53af79766c6fa018ee79e24d421238796bba9c"
+      "sha256": "1f7704e9f17aa140f5dd9aeb65ccd7398ae492fc5f99819f00a386f45a223ce1"
     },
     {
       "path": "signin.html",
@@ -7308,7 +7316,7 @@
     },
     {
       "path": "vercel.json",
-      "sha256": "629c18b4173c8adc97d3cec7744596c467461ee5d3f5b91f00326ada50bb5713"
+      "sha256": "7669361f475dad08819fc3f4904b3e6bedbc2763630ace4167ffa5dca4b076ff"
     },
     {
       "path": "worker/stats-worker.js",

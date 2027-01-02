@@ -982,6 +982,7 @@
 !/css/public-identity.css
 !/css/puzzles.css
 !/css/registration-paused.css
+!/css/research.css
 !/css/spectator-tv-2.css
 !/css/tournament-chronicles.css
 !/css/yahoo-classic.css
@@ -1995,6 +1996,7 @@
 !/query-engine-ui.js
 !/query-engine.css
 !/query-engine.js
+!/research.html
 !/roadmap.html
 !/scanner/SCANNER_VISUAL_FREEZE.json
 !/scanner/beta/beta-app.js

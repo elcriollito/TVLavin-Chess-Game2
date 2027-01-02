@@ -57,6 +57,8 @@
   "redirects": [
     { "source": "/index.html", "destination": "/", "permanent": true },
     { "source": "/home.html", "destination": "/", "permanent": true },
+    { "source": "/research/", "destination": "/research", "permanent": true },
+    { "source": "/research.html", "destination": "/research", "permanent": true },
     { "source": "/blog/", "destination": "/blog", "permanent": true },
     { "source": "/blog/index.html", "destination": "/blog", "permanent": true },
     { "source": "/opening-database.html", "destination": "/opening-database", "permanent": true },
@@ -133,6 +135,7 @@
     { "source": "/downloads", "destination": "/downloads.html" },
     { "source": "/downloads/", "destination": "/downloads.html" },
     { "source": "/about", "destination": "/about.html" },
+    { "source": "/research", "destination": "/research.html" },
     { "source": "/help", "destination": "/help.html" },
     { "source": "/roadmap", "destination": "/roadmap.html" },
     { "source": "/yahoo-classic", "destination": "/yahoo-classic.html" },
